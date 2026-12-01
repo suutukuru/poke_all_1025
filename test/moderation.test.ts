@@ -181,7 +181,20 @@ describe("管理パスワード", () => {
     expect((await adminReq(ctx, "/me")).status).toBe(403);
   });
   it("短すぎるパスワードは設定しても無効", async () => {
-    const ctx = setup({ ENVIRONMENT: "production", ADMIN_PASSWORD: "short" });
-    expect((await adminReq(ctx, "/me", { headers: { Authorization: "Bearer short" } })).status).toBe(403);
+    const ctx = setup({ ENVIRONMENT: "production", ADMIN_PASSWORD: "short-pw-15char" });
+    expect((await adminReq(ctx, "/me", { headers: { Authorization: "Bearer short-pw-15char" } })).status).toBe(403);
+  });
+});
+
+describe("お題CSVのアップロード（管理画面）", () => {
+  it("CSVを読み込むと件数が変わり、不正なCSVは400", async () => {
+    const ctx = setup();
+    const headers = { "Content-Type": "text/csv", "X-Admin-Request": "1" };
+    const ok = await adminReq(ctx, "/pokemons/import", { method: "POST", headers, body: "order,dex,name,generation\n1,25,ピカチュウ,1\n2,149,カイリュー,1\n" });
+    expect(ok.body).toEqual({ ok: true, count: 2 });
+    expect((await adminReq(ctx, "/pokemons")).body).toEqual({ total: 2, active: 2, first: "ピカチュウ" });
+    const bad = await adminReq(ctx, "/pokemons/import", { method: "POST", headers, body: "order,dex,name,generation\n1,25,ピカチュウ,1\n1,149,カイリュー,1\n" });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toMatch(/重複/);
   });
 });

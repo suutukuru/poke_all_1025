@@ -1,93 +1,86 @@
-# デプロイ手順（Cloudflare 無料枠・カード登録なし）
+# 公開手順（画面操作だけ・カード登録なし）
 
-使うのは **Workers（サイト本体）・D1（データベース。絵もここに保存）・Turnstile（ボット対策）** だけです。
-どれもクレジットカードの登録なしで使えます。
+Cloudflare の「GitHub 連携」で公開します。コマンド入力は不要です。
+データベースは初回の公開時に自動で作られ、テーブルもサイトが自動で作ります。
 
-> Worker 名・workers.dev のサブドメインに「pokemon」「ポケモン」「1025」を入れないでください。
+> 名前（Worker 名・サブドメイン）に「pokemon」「ポケモン」「1025」を入れないでください。
 
-## 0. 準備
+## 1. Cloudflare に登録
 
-- Cloudflare アカウント（無料）：https://dash.cloudflare.com/sign-up
-- Node.js 22 以上、git
-- お題CSV を `data/pokemons.csv` に置く（歌詞順なので**コミットしない**。`.gitignore` 済み）
+https://dash.cloudflare.com/sign-up でメールアドレスとパスワードを入れて登録 → 届いたメールのリンクを押す。
+（プランを聞かれたら Free。カード登録は不要）
+
+## 2. GitHub のリポジトリから公開する
+
+1. https://dash.cloudflare.com を開く
+2. 左のメニューから **Workers & Pages**（「コンピューティング」の中にあることもあります）
+3. **作成（Create）** → **Workers** タブの **リポジトリをインポート（Import a repository）**
+4. **GitHub に接続（Connect GitHub）** → GitHub の画面で、`poke_all_1025` へのアクセスを許可
+5. リポジトリ一覧から **poke_all_1025** を選ぶ
+6. 設定画面：
+   - **プロジェクト名 / Worker 名**：`uroboe-relay`（これと同じにしないと失敗します）
+   - **ビルドコマンド**：空欄のまま
+   - **デプロイコマンド**：`npx wrangler deploy`（最初から入っていればそのまま）
+   - ブランチ：`claude/affectionate-pascal-nbaq8j`（最初から選ばれていればそのまま）
+7. **作成して公開（Create and deploy）** を押す → 2〜3分待つ
+8. 完了すると `https://uroboe-relay.〇〇.workers.dev` のようなURLが表示される
+
+この時点でサイトは開けますが、お題がまだ入っていないので「準備中です」と表示されます。
+
+## 3. 管理パスワードを決める
+
+1. Workers & Pages → **uroboe-relay** → **設定（Settings）** → **変数とシークレット（Variables and Secrets）**
+2. **追加（Add）**
+   - 種類（Type）：**シークレット（Secret）**
+   - 変数名：`ADMIN_PASSWORD`
+   - 値：自分で決めたパスワード（**16文字以上**。英数字をまぜて長めに。どこかに控えておく）
+3. **デプロイ（Deploy）** を押す
+
+（任意）同じ画面で、種類「テキスト」・変数名 `CONTACT_EMAIL`・値に連絡先メールを入れると、規約ページの問い合わせ先に表示されます。
+
+## 4. お題を入れる
+
+1. `https://uroboe-relay.〇〇.workers.dev/admin` を開く
+2. 3で決めたパスワードを入れて **ログイン**
+3. 「お題データ」の **CSVファイルを選んで読み込む** → `pokemons.csv` を選ぶ
+4. 「お題データを読み込みました（1025匹）」と出れば完了
+
+## 5. 遊ぶ
+
+トップページを開くと「0 / 1025 匹」と出て、ピカチュウから始められます。
+
+---
+
+## あとから追加できるもの（任意）
+
+| やりたいこと | やり方（3と同じ画面で追加） |
+| --- | --- |
+| サイトを緊急停止 | テキスト `MAINTENANCE_MODE` = `true`（戻すときは `false`） |
+| ボット対策（Turnstile） | ダッシュボード → Turnstile → ウィジェット追加（ホスト名はサイトのURL）→ テキスト `TURNSTILE_SITE_KEY`、シークレット `TURNSTILE_SECRET_KEY` |
+| 通報で非表示になる件数 | テキスト `REPORT_HIDE_THRESHOLD`（既定3） |
+| 迷子のバトンになるまでの時間 | テキスト `BATON_HOURS`（既定48） |
+| 広告 | テキスト `ADS_ENABLED`=`true`、`ADSENSE_CLIENT`、`ADSENSE_SLOT` |
+
+変数を変えたあとは、その画面の **デプロイ** を押すと反映されます。
+
+## 更新
+
+GitHub のブランチにプッシュすると、自動でもう一度公開されます。
+
+## 容量の目安
+
+- 絵1枚あたり約70KB。データベースの無料枠（500MB）で**約7,000枚**まで。
+- データベースは直近7日間の任意の時点に戻せます（D1 Time Travel）。
+
+---
+
+## コマンドで公開したい場合（上級者向け）
 
 ```bash
-git clone https://github.com/suutukuru/poke_all_1025.git
-cd poke_all_1025
-git checkout claude/affectionate-pascal-nbaq8j
 npm install
-node scripts/seed-pokemons.mjs data/pokemons.csv   # 「1025匹を検証しました」でOK
+npx wrangler login
+npx wrangler deploy                       # データベースは自動作成
+npx wrangler secret put ADMIN_PASSWORD
 ```
 
-## 1. ログイン
-
-```bash
-npx wrangler login       # ブラウザで Allow
-```
-
-（APIトークンでやる場合は `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を環境変数に入れる。
-トークンの権限：Account / Workers Scripts / Edit、Account / D1 / Edit、Account / Turnstile / Edit、Account / Account Settings / Read、User / User Details / Read、User / Memberships / Read）
-
-## 2. データベースを作る
-
-```bash
-npx wrangler d1 create uroboe-relay
-```
-
-出てきた `database_id` を `wrangler.jsonc` の `database_id` に貼る。
-
-```bash
-npm run db:migrate:remote     # テーブルを作る（y で確定）
-npm run db:seed:remote        # お題1025匹を入れる
-```
-
-## 3. 最初のデプロイ
-
-`wrangler.jsonc` の `CONTACT_EMAIL` に連絡先メールを入れてから：
-
-```bash
-npm run deploy
-```
-
-`https://uroboe-relay.<あなたのサブドメイン>.workers.dev` が表示されれば成功。
-
-## 4. 秘密の値を登録
-
-```bash
-openssl rand -base64 48 | npx wrangler secret put TOKEN_PEPPER     # 匿名トークン用。一度決めたら変えない
-openssl rand -base64 24 | tee /dev/stderr | npx wrangler secret put ADMIN_PASSWORD   # 管理画面のパスワード（表示された値を控える。20文字以上）
-```
-
-## 5. Turnstile（ボット対策）
-
-1. ダッシュボード → **Turnstile** → **Add widget**
-2. Hostname：`uroboe-relay.<サブドメイン>.workers.dev`、Mode：Managed
-3. **Site Key** → `wrangler.jsonc` の `TURNSTILE_SITE_KEY`
-4. **Secret Key** → `npx wrangler secret put TURNSTILE_SECRET_KEY`
-5. `npm run deploy`
-
-## 6. 確認
-
-- ホームに「0 / 1025 匹」
-- ピカチュウから描いて投稿 → 共有リンクを別ブラウザで開く → 「描く」で次のお題がカイリュー
-- `/admin` でパスワードを入れると管理画面に入れる
-
-## 緊急停止
-
-ダッシュボード → Workers & Pages → `uroboe-relay` → Settings → Variables → `MAINTENANCE_MODE` を `true` → Deploy。
-あわせて `wrangler.jsonc` も `true` にしておく（次のデプロイで戻らないように）。
-
-## 更新するとき
-
-```bash
-git pull && npm install
-npm run db:migrate:remote
-npm run deploy
-```
-
-## 容量の目安と注意
-
-- 絵1枚あたり約70KB（絵＋共有カード画像）。D1 無料枠は1DB 500MB なので**約7,000枚**まで。増えてきたら R2 への移行（`wrangler.jsonc` の `r2_buckets` を有効化。こちらはカード登録が必要）を検討。
-- D1 には「Time Travel」（直近7日間の任意の時点に戻せる）が無料で付いているので、バックアップはそれに頼る：
-  `npx wrangler d1 time-travel restore uroboe-relay --timestamp=2026-12-01T00:00:00Z`
-- workers.dev ではエッジキャッシュが効かないため、無料枠（1日10万リクエスト）を超えるほど人が来たら独自ドメインの導入を検討。
+お題は管理画面から入れるか、`node scripts/seed-pokemons.mjs data/pokemons.csv && npx wrangler d1 execute DB --remote --file=.seed/pokemons.sql`。

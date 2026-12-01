@@ -1,12 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import type { Db, SqlValue, Statement } from "../src/worker/adapters/db";
 import type { Storage, StoredObject } from "../src/worker/adapters/storage";
 import { parseConfig, type AppConfig, type Deps, type Env } from "../src/worker/env";
 import { createApp } from "../src/worker/app";
-// @ts-expect-error JS module
-import { parsePokemonCsv, toSql } from "../scripts/seed-pokemons.mjs";
+import { buildSeedStatements, parsePokemonCsv } from "../src/shared/pokemonCsv";
+import { MIGRATIONS } from "../src/worker/schema.generated";
 
 /** テスト用：Node 組み込みの SQLite で Db アダプターを実装（D1 と同じ SQL がそのまま動く） */
 export class SqliteDb implements Db {
@@ -81,9 +79,8 @@ export const SAMPLE_CSV = `order,dex,name,generation
 
 export function setupDb(csv = SAMPLE_CSV) {
   const db = new SqliteDb();
-  const dir = join(import.meta.dirname, "../migrations");
-  for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) db.raw.exec(readFileSync(join(dir, f), "utf8"));
-  db.raw.exec(toSql(parsePokemonCsv(csv)));
+  for (const m of MIGRATIONS) db.raw.exec(m.sql);
+  for (const sql of buildSeedStatements(parsePokemonCsv(csv))) db.raw.exec(sql);
   return db;
 }
 

@@ -33,8 +33,7 @@ test/                  サーバー側ロジックのテスト（Node 組み込�
 ```bash
 npm install
 cp .dev.vars.example .dev.vars
-npm run db:migrate:local
-npm run db:seed:sample          # 開発用サンプル5匹（order はダミー）
+npm run db:seed:sample          # 開発用サンプル5匹（order はダミー）。テーブルは Worker が自動で作る
 npm run preview                 # フロントをビルドして wrangler dev（http://localhost:8787）
 ```
 
@@ -44,7 +43,11 @@ npm run preview                 # フロントをビルドして wrangler dev（
 
 ## 本番の準備
 
-[docs/DEPLOY.md](docs/DEPLOY.md) を参照（カード登録なしの手順）。
+[docs/DEPLOY.md](docs/DEPLOY.md) を参照（Cloudflare の GitHub 連携で、画面操作だけ・カード登録なし）。
+
+- テーブルは Worker が起動時に自動で作る（`migrations/*.sql` を `npm run gen:schema` で埋め込み。build 時に自動実行）
+- お題CSVは管理画面 `/admin` からアップロード（歌詞順のデータを公開リポジトリに置かないため）
+- `TOKEN_PEPPER` は未設定なら初回に自動生成してDBに保存
 
 ## 要件定義からの変更・判断した点
 

@@ -70,7 +70,7 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     adsenseSlot: env.ADSENSE_SLOT ?? "",
     turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? "",
     turnstileSecret: env.TURNSTILE_SECRET_KEY ?? "",
-    tokenPepper: env.TOKEN_PEPPER || (isDev ? "dev-pepper" : ""),
+    tokenPepper: env.TOKEN_PEPPER ?? "", // 未設定なら初回にDBで自動生成
     reportHideThreshold: int(env.REPORT_HIDE_THRESHOLD, 3),
     batonHours: int(env.BATON_HOURS, 48),
     adminEmails: (env.ADMIN_EMAILS ?? "")

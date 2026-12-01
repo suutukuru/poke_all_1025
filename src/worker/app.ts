@@ -4,6 +4,7 @@ import { api } from "./routes/api";
 import { admin } from "./routes/admin";
 import { maintenancePage, pages } from "./routes/pages";
 import { HttpError } from "./services/relay";
+import { ensureSchema, loadOrCreatePepper } from "./lib/schema";
 
 export type AppEnv = { Bindings: Env; Variables: { deps: Deps; adminEmail: string } };
 
@@ -20,6 +21,9 @@ export function createApp(makeDeps: (env: Env) => Deps) {
       }
       return c.html(maintenancePage(deps.config.siteName, deps.config.contactEmail), 503, { "Retry-After": "3600" });
     }
+    // 初回は足りないテーブルを自動で作る（以降はWorkerのメモリに覚えておくので速い）
+    await ensureSchema(deps.db);
+    if (!deps.config.tokenPepper && c.req.method !== "GET") deps.config.tokenPepper = await loadOrCreatePepper(deps.db);
     await next();
   });
 

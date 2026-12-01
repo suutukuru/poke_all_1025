@@ -15,10 +15,13 @@ function makeDeps(env: Env): Deps {
     now: () => new Date(),
     verifyTurnstile: async (token, ip) => {
       if (config.turnstileSecret) return verifyTurnstileToken(config.turnstileSecret, token, ip);
-      // 秘密鍵未設定で検証を飛ばしてよいのは開発環境だけ
-      if (config.isDev) return true;
-      console.error("TURNSTILE_SECRET_KEY が設定されていません");
-      return false;
+      // サイトキーだけ設定されていて秘密鍵がないのは設定ミスなので通さない
+      if (config.turnstileSiteKey) {
+        console.error("TURNSTILE_SECRET_KEY が設定されていません");
+        return false;
+      }
+      // Turnstile を使わない設定（最初はこれで公開し、あとから追加できる）
+      return true;
     },
   };
 }

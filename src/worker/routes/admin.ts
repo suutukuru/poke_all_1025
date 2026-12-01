@@ -4,6 +4,7 @@ import { HttpError, getSubmissionById, ogpKey, setStatus, type SubmissionRow } f
 import { verifyAccessJwt } from "../lib/access";
 import { ULID_RE } from "../lib/ids";
 import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
+import { buildSeedStatements, parsePokemonCsv } from "../../shared/pokemonCsv";
 
 export const admin = new Hono<AppEnv>();
 
@@ -18,7 +19,7 @@ async function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 
-const MIN_PASSWORD_LENGTH = 20;
+const MIN_PASSWORD_LENGTH = 16;
 
 // 認証（どちらか）：
 // 1. ADMIN_PASSWORD：Authorization: Bearer <パスワード>。カード登録不要
@@ -125,4 +126,27 @@ admin.post("/ngwords", async (c) => {
 admin.delete("/ngwords/:word", async (c) => {
   await c.var.deps.db.run(`DELETE FROM ng_words WHERE word = ?`, [c.req.param("word")]);
   return c.json({ ok: true });
+});
+
+/** お題データの件数 */
+admin.get("/pokemons", async (c) => {
+  const row = await c.var.deps.db.first<{ total: number; active: number }>(
+    `SELECT COUNT(*) AS total, COALESCE(SUM(is_active), 0) AS active FROM pokemons`,
+  );
+  const first = await c.var.deps.db.first<{ name: string }>(`SELECT name FROM pokemons WHERE is_active = 1 ORDER BY "order" LIMIT 1`);
+  return c.json({ total: row?.total ?? 0, active: row?.active ?? 0, first: first?.name ?? null });
+});
+
+/** お題CSVのアップロード（歌詞順のデータを公開リポジトリに置かずに済むよう、管理画面から入れる） */
+admin.post("/pokemons/import", async (c) => {
+  const text = await c.req.text();
+  if (text.length > 500_000) throw new HttpError(413, "CSVが大きすぎます", "too_large");
+  let rows;
+  try {
+    rows = parsePokemonCsv(text);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : "CSVを読み取れませんでした", "bad_csv");
+  }
+  await c.var.deps.db.batch(buildSeedStatements(rows).map((sql) => ({ sql })));
+  return c.json({ ok: true, count: rows.length });
 });

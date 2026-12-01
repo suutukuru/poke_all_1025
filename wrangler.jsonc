@@ -5,6 +5,10 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // デプロイ（wrangler deploy）の前に画面をビルドする。Cloudflare の GitHub 連携でもこれが自動で動く
+  "build": { "command": "npm run build:client" },
+  // ダッシュボードで設定した変数（MAINTENANCE_MODE など）をデプロイで消さない
+  "keep_vars": true,
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
@@ -14,10 +18,9 @@
   },
   "d1_databases": [
     {
+      // database_id を書かなくても、初回デプロイ時に Cloudflare が自動で作る。テーブルも Worker が自動で作る
       "binding": "DB",
       "database_name": "uroboe-relay",
-      // `npx wrangler d1 create uroboe-relay` で発行された ID に置き換える
-      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
@@ -29,19 +32,8 @@
   // 1日1回、古い通報レート制限レコードを掃除する
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
-    "SITE_NAME": "うろ覚えリレー",
-    "MAINTENANCE_MODE": "false",
-    "ADS_ENABLED": "false",
-    "ADSENSE_CLIENT": "",
-    "ADSENSE_SLOT": "",
-    "TURNSTILE_SITE_KEY": "",
-    "REPORT_HIDE_THRESHOLD": "3",
-    "BATON_HOURS": "48",
-    "ADMIN_EMAILS": "",
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
-    "IMAGE_BASE_URL": "",
-    "CONTACT_EMAIL": ""
+    "SITE_NAME": "うろ覚えリレー"
   }
-  // シークレット（`npx wrangler secret put <NAME>`）: TOKEN_PEPPER, TURNSTILE_SECRET_KEY, ADMIN_PASSWORD
+  // そのほかの設定はダッシュボード（Settings → Variables and Secrets）で追加する。一覧は docs/DEPLOY.md
+  // 必須のシークレット：ADMIN_PASSWORD（16文字以上）
 }

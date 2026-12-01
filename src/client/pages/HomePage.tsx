@@ -16,6 +16,14 @@ export function HomePage() {
   if (error) return <ErrorView message={error.message} />;
   if (!data) return <Loading />;
   const { progress } = data;
+  if (progress.total === 0) {
+    return (
+      <div className="panel center">
+        <h1 className="title">準備中です</h1>
+        <p>もうすぐ遊べるようになります。しばらくお待ちください。</p>
+      </div>
+    );
+  }
   const pct = progress.total ? Math.round((progress.posted / progress.total) * 1000) / 10 : 0;
 
   return (

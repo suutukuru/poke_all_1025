@@ -222,3 +222,4 @@ html.is-drawing .main { padding-top: 10px; padding-bottom: 8px; }
 .admin-info { flex: 1; min-width: 0; }
 .admin-info p { margin: 0 0 4px; }
 .admin-info .row { justify-content: flex-start; }
+.needs-setup { border-color: var(--danger); box-shadow: 4px 4px 0 var(--danger); }

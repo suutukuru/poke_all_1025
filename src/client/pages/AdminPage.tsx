@@ -22,6 +22,8 @@ export function AdminPage() {
   const [items, setItems] = useState<AdminSubmission[]>([]);
   const [words, setWords] = useState<{ word: string; created_at: string }[]>([]);
   const [newWord, setNewWord] = useState("");
+  const [pokemons, setPokemons] = useState<{ total: number; active: number; first: string | null } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const [pwInput, setPwInput] = useState("");
@@ -45,6 +47,7 @@ export function AdminPage() {
     ]);
     setItems(s.items);
     setWords(w.items);
+    setPokemons(await adminFetch<{ total: number; active: number; first: string | null }>("/pokemons"));
   }, [filter]);
 
   useEffect(() => {
@@ -67,6 +70,19 @@ export function AdminPage() {
     await adminFetch("/ngwords", { method: "POST", body: { word: newWord } }).catch((e) => setMsg(e.message));
     setNewWord("");
     await reload();
+  };
+
+  const importCsv = async (file: File) => {
+    setImporting(true);
+    try {
+      const r = await adminFetch<{ count: number }>("/pokemons/import", { method: "POST", body: await file.text() });
+      setMsg(`お題データを読み込みました（${r.count}匹）`);
+      await reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? `読み込めませんでした：${e.message}` : "読み込めませんでした");
+    } finally {
+      setImporting(false);
+    }
   };
 
   const removeWord = async (w: string) => {
@@ -114,6 +130,34 @@ export function AdminPage() {
         </button>
       </p>
       {msg && <p className="notice">{msg}</p>}
+
+      <section className={`panel${pokemons && pokemons.active === 0 ? " needs-setup" : ""}`}>
+        <h2 className="section-title">お題データ</h2>
+        {pokemons && pokemons.active > 0 ? (
+          <p>
+            現在 <strong>{pokemons.active}匹</strong>（1匹目：{pokemons.first}）
+          </p>
+        ) : pokemons ? (
+          <p className="error">まだお題データが入っていません。CSVファイルを選んでください。</p>
+        ) : (
+          <p className="muted">確認中…</p>
+        )}
+        <label className="btn btn-small">
+          {importing ? "読み込み中…" : "CSVファイルを選んで読み込む"}
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            hidden
+            disabled={importing}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void importCsv(f);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <p className="fine">形式：order,dex,name,generation（1行目は見出し）。読み込み直すと順番・名前が更新されます。すでにある投稿は消えません。</p>
+      </section>
 
       <div className="tabs">
         {FILTERS.map((f) => (

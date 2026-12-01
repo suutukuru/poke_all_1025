@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p . && vite build",
-    "build:client": "vite build",
+    "build:client": "node scripts/gen-schema.mjs && vite build",
+    "gen:schema": "node scripts/gen-schema.mjs",
     "preview": "npm run build:client && wrangler dev",
     "deploy": "npm run build:client && wrangler deploy",
     "typecheck": "tsc -p .",
@@ -16,7 +17,7 @@
     "seed:sql": "node scripts/seed-pokemons.mjs",
     "db:seed:local": "node scripts/seed-pokemons.mjs data/pokemons.csv && wrangler d1 execute DB --local --file=.seed/pokemons.sql",
     "db:seed:remote": "node scripts/seed-pokemons.mjs data/pokemons.csv && wrangler d1 execute DB --remote --file=.seed/pokemons.sql",
-    "db:seed:sample": "node scripts/seed-pokemons.mjs data/pokemons.sample.csv && wrangler d1 execute DB --local --file=.seed/pokemons.sql"
+    "db:seed:sample": "npm run db:migrate:local && node scripts/seed-pokemons.mjs data/pokemons.sample.csv && wrangler d1 execute DB --local --file=.seed/pokemons.sql"
   },
   "dependencies": {
     "hono": "^4.13.23",
