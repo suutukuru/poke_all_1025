@@ -106,3 +106,18 @@ export interface PublicConfig {
   maintenance: boolean;
   allowEmptyStart: boolean;
 }
+
+/** リレーのつながり上の1枚。非表示の絵は画像を出さない */
+export type LineageItem =
+  | (SubmissionSummary & { hidden: false })
+  | { id: string; hidden: true; pokemon: PokemonRef; depth: number };
+
+export interface LineageData {
+  theme: ThemeRef;
+  /** 最初の絵から、この絵を通って、いちばん先まで続いている枝の最後の絵まで */
+  items: LineageItem[];
+  /** items の中で、いま見ている絵の位置 */
+  currentIndex: number;
+  /** 最後の絵の続きが描けるか（最後のポケモンでなければ true） */
+  lastHasNext: boolean;
+}

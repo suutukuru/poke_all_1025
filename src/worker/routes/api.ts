@@ -6,6 +6,7 @@ import {
   createSubmission,
   getDetail,
   getHome,
+  getLineage,
   getNextPokemon,
   getPokemon,
   getVisibleByToken,
@@ -141,6 +142,17 @@ api.get("/s/:id", (c) =>
     const detail = await getDetail(c.var.deps, id);
     if (!detail) throw new HttpError(404, "投稿が見つからないか、非表示になっています", "not_found");
     return c.json(detail);
+  }),
+);
+
+/** つながり：最初の絵から、この絵を通って、いちばん先まで続いている枝の最後まで */
+api.get("/s/:id/lineage", (c) =>
+  edgeCached(c, LIST_TTL, async () => {
+    const id = c.req.param("id");
+    if (!ULID_RE.test(id)) throw new HttpError(404, "投稿が見つかりません", "not_found");
+    const data = await getLineage(c.var.deps, id);
+    if (!data) throw new HttpError(404, "投稿が見つからないか、非表示になっています", "not_found");
+    return c.json(data);
   }),
 );
 

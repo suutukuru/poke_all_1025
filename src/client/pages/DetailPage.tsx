@@ -1,12 +1,13 @@
 import { Link, useParams } from "react-router-dom";
 import { useApi, useTitle } from "../hooks";
 import { SubmissionGrid } from "../components/SubmissionGrid";
+import { Filmstrip } from "../components/Filmstrip";
 import { ShareButtons, shareUrlFor } from "../components/ShareButtons";
 import { ReportButton } from "../components/ReportButton";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
-import type { SubmissionDetail } from "../../shared/types";
+import type { LineageData, SubmissionDetail } from "../../shared/types";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
@@ -15,6 +16,7 @@ function formatDate(iso: string) {
 export function DetailPage() {
   const { id = "" } = useParams();
   const { data, error } = useApi<SubmissionDetail>(`/s/${id}`);
+  const { data: lineage } = useApi<LineageData>(`/s/${id}/lineage`);
   useTitle(data ? `うろ覚えの「${data.pokemon.name}」— ${config.siteName}` : null);
 
   if (error) return <ErrorView message={error.message} status={error.status} />;
@@ -45,18 +47,13 @@ export function DetailPage() {
       <AdSlot show={data.adsAllowed} />
 
       <section className="panel">
-        <h2 className="section-title">つながり</h2>
-        {data.parent ? (
-          <div className="relation">
-            <span className="muted">ひとつ前</span>
-            <Link to={`/s/${data.parent.id}`} className="relation-card">
-              <img src={data.parent.imageUrl} alt={`うろ覚えの${data.parent.pokemon.name}`} width={96} height={96} loading="lazy" />
-              <span>{data.parent.pokemon.name}</span>
-            </Link>
-          </div>
-        ) : (
-          <p className="muted">この絵がリレーのスタートです。</p>
-        )}
+        <h2 className="section-title">
+          つながり{lineage && `（${lineage.items.length}匹）`}
+          <Link to={`/s/${data.id}/chain#current`} className="more">
+            最初から順に見る ▶
+          </Link>
+        </h2>
+        {lineage ? <Filmstrip data={lineage} /> : <p className="muted small">読み込み中…</p>}
         <h3 className="sub-title">この絵から続いた絵（{data.childCount}）</h3>
         <SubmissionGrid items={data.children} empty="まだ続きはありません。最初につなぐのはあなたかも！" />
       </section>

@@ -270,3 +270,28 @@ html.is-drawing .main { padding-top: 10px; padding-bottom: 8px; }
 .xform-panel { background: #fff; border: 2px solid var(--primary); border-radius: 12px; padding: 8px 12px; display: grid; gap: 6px; }
 .xform-help { margin: 0; font-size: .78rem; line-height: 1.5; }
 .xform-buttons { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* つながり：横に並べたフィルム（詳細ページ） */
+.film { list-style: none; margin: 8px 0 0; padding: 4px 4px 10px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; }
+.film-item { position: relative; flex: 0 0 auto; scroll-snap-align: center; }
+.film-item + .film-item::before { content: "›"; position: absolute; left: -9px; top: 34px; font-weight: 900; color: var(--muted); }
+.film-card { display: flex; flex-direction: column; align-items: center; width: 84px; text-decoration: none; color: var(--ink); }
+.film-thumb { width: 76px; height: 76px; border-radius: 8px; border: 2px solid var(--ink); background: #fff; object-fit: cover; display: grid; place-items: center; font-size: .7rem; color: var(--muted); }
+.film-card.is-hidden .film-thumb { background: #eee; border-style: dashed; }
+.film-name { font-size: .7rem; font-weight: 700; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.film-no { position: absolute; top: -6px; left: 0; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; background: var(--ink); color: var(--accent); font-size: .66rem; font-weight: 900; display: grid; place-items: center; }
+.film-item.is-current .film-thumb { border-color: var(--primary); border-width: 3px; box-shadow: 0 0 0 3px var(--accent); }
+.film-item.is-current .film-name { color: var(--primary); }
+
+/* つながり：縦に並べて見るページ */
+.chain-list { list-style: none; padding: 0; margin: 0 auto 20px; max-width: 460px; }
+.chain-item { position: relative; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); padding: 10px 12px 8px; margin-bottom: 34px; }
+.chain-item:not(:last-child)::after { content: "↓"; position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); font-size: 1.3rem; font-weight: 900; color: var(--muted); }
+.chain-item.is-current { border-color: var(--primary); box-shadow: 0 0 0 4px var(--accent); }
+.chain-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.chain-no { min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: var(--accent); font-weight: 900; display: grid; place-items: center; font-size: .85rem; }
+.chain-name { font-size: 1.1rem; }
+.chain-here { margin-left: auto; background: var(--primary); color: #fff; border-radius: 999px; padding: 0 10px; font-size: .72rem; font-weight: 800; }
+.chain-img { display: block; width: 100%; aspect-ratio: 1; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.chain-img.is-hidden { display: grid; place-items: center; background: #eee; color: var(--muted); font-size: .85rem; }
+.chain-by { margin: 4px 0 0; font-size: .78rem; color: var(--muted); text-align: right; }

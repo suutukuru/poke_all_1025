@@ -215,3 +215,44 @@ describe("ニックネーム", () => {
     expect((await get(ctx, `/api/s/${ok.body.id}`)).body.nickname).toBe("ピカ好き");
   });
 });
+
+describe("つながり（系譜）", () => {
+  it("最初の絵から、この絵を通って、いちばん先まで続く枝の最後までを順に返す", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
+    const b2 = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1, anon: anonToken(2) }); // 別の枝
+    const c = await post(ctx, { parentToken: b.body.shareToken, pokemonId: 4 });
+    const d = await post(ctx, { parentToken: c.body.shareToken, pokemonId: 7 });
+
+    const fromB = (await get(ctx, `/api/s/${b.body.id}/lineage`)).body;
+    expect(fromB.items.map((i: any) => i.id)).toEqual([a.body.id, b.body.id, c.body.id, d.body.id]);
+    expect(fromB.currentIndex).toBe(1);
+    expect(fromB.items.map((i: any) => i.pokemon.name)).toEqual(["ピカチュウ", "フシギダネ", "ヒトカゲ", "ゼニガメ"]);
+    expect(fromB.lastHasNext).toBe(true);
+    expect(fromB.theme.name).toBe("オールスターズ1025");
+
+    // 別の枝から見ると、その枝までのつながり
+    const fromB2 = (await get(ctx, `/api/s/${b2.body.id}/lineage`)).body;
+    expect(fromB2.items.map((i: any) => i.id)).toEqual([a.body.id, b2.body.id]);
+
+    // 最初の絵から見ると、いちばん長い枝をたどる
+    const fromA = (await get(ctx, `/api/s/${a.body.id}/lineage`)).body;
+    expect(fromA.items).toHaveLength(4);
+    expect(fromA.currentIndex).toBe(0);
+  });
+
+  it("途中の絵が非表示なら画像を出さず、その先の枝はたどらない", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
+    const c = await post(ctx, { parentToken: b.body.shareToken, pokemonId: 4 });
+    await setStatus(ctx.deps, b.body.id!, "hidden");
+    const fromC = (await get(ctx, `/api/s/${c.body.id}/lineage`)).body;
+    expect(fromC.items[1]).toEqual({ id: b.body.id, hidden: true, pokemon: { id: 1, name: "フシギダネ" }, depth: 2 });
+    expect(fromC.items[1].imageUrl).toBeUndefined();
+    const fromA = (await get(ctx, `/api/s/${a.body.id}/lineage`)).body;
+    expect(fromA.items).toHaveLength(1);
+    expect((await get(ctx, `/api/s/${b.body.id}/lineage`)).status).toBe(404);
+  });
+});

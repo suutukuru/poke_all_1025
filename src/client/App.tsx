@@ -6,6 +6,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { DrawPage } from "./pages/DrawPage";
 import { DonePage } from "./pages/DonePage";
 import { DetailPage } from "./pages/DetailPage";
+import { ChainPage } from "./pages/ChainPage";
 import { PokemonPage } from "./pages/PokemonPage";
 import { DexPage } from "./pages/DexPage";
 import { ListPage } from "./pages/ListPage";
@@ -32,6 +33,7 @@ export function App() {
           <Route path="p/:dex/draw" element={<DrawPage mode="start" />} />
           <Route path="s/:id" element={<DetailPage />} />
           <Route path="s/:id/done" element={<DonePage />} />
+          <Route path="s/:id/chain" element={<ChainPage />} />
           <Route path="p/:dex" element={<PokemonPage />} />
           <Route path="dex" element={<DexPage />} />
           <Route path="batons" element={<ListPage kind="batons" />} />

@@ -4,6 +4,8 @@ import type { AppConfig, Deps } from "../env";
 import type {
   DexEntry,
   HomeData,
+  LineageData,
+  LineageItem,
   Page,
   PokemonRef,
   SubmissionDetail,
@@ -262,6 +264,58 @@ export function listDex(db: Db) {
      FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id
      WHERE p.is_active = 1 ORDER BY p.id`,
   );
+}
+
+// ---------- つながり（系譜） ----------
+
+/** 指定した絵から親をたどって、最初の絵までを古い順に返す（非表示の絵も含む） */
+function ancestors(db: Db, id: string) {
+  return db.all<SubmissionRow>(
+    `WITH RECURSIVE up(id, parent_id) AS (
+       SELECT id, parent_id FROM submissions WHERE id = ?
+       UNION ALL
+       SELECT s.id, s.parent_id FROM submissions s JOIN up ON s.id = up.parent_id
+     )
+     SELECT s.*, p.name AS pokemon_name, p."order" AS pokemon_order
+     FROM up JOIN submissions s ON s.id = up.id JOIN pokemons p ON p.id = s.pokemon_id
+     ORDER BY s.depth`,
+    [id],
+  );
+}
+
+/** 指定した絵の子孫のうち、いちばん先まで続いている visible な絵（同じ深さなら古いもの） */
+async function deepestDescendant(db: Db, id: string) {
+  const row = await db.first<{ id: string }>(
+    `WITH RECURSIVE down(id, depth) AS (
+       SELECT id, depth FROM submissions WHERE id = ?
+       UNION ALL
+       SELECT s.id, s.depth FROM submissions s JOIN down ON s.parent_id = down.id WHERE s.status = 'visible'
+     )
+     SELECT id FROM down ORDER BY depth DESC, id ASC LIMIT 1`,
+    [id],
+  );
+  return row?.id ?? id;
+}
+
+export async function getLineage(deps: Deps, id: string): Promise<LineageData | null> {
+  const self = await getSubmissionById(deps.db, id);
+  if (!self || self.status !== "visible") return null;
+  const leafId = await deepestDescendant(deps.db, id);
+  const rows = await ancestors(deps.db, leafId);
+  const currentIndex = rows.findIndex((r) => r.id === id);
+  const last = rows[rows.length - 1];
+  const next = await getNextPokemon(deps.db, last.pokemon_order);
+  const theme = THEMES[DEFAULT_THEME];
+  return {
+    theme: { slug: theme.slug, name: theme.name },
+    items: rows.map((r): LineageItem =>
+      r.status === "visible"
+        ? { ...toSummary(deps.config, r), hidden: false }
+        : { id: r.id, hidden: true, pokemon: { id: r.pokemon_id, name: r.pokemon_name }, depth: r.depth },
+    ),
+    currentIndex,
+    lastHasNext: next !== null,
+  };
 }
 
 // ---------- 投稿の作成 ----------
