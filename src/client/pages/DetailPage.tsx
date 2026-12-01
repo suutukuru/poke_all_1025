@@ -24,7 +24,7 @@ export function DetailPage() {
     <div className="detail">
       <div className="panel center">
         <p className="landing-head">
-          <span className="badge badge-big">{data.depth}代目</span>
+          <span className="theme-tag big">{data.theme.name}</span>
           <Link to={`/p/${data.pokemon.id}`}>
             <strong>「{data.pokemon.name}」</strong>
           </Link>
@@ -35,7 +35,7 @@ export function DetailPage() {
         </p>
         {data.hasNext ? (
           <Link className="btn btn-big" to={`/r/${data.shareToken}`}>
-            この絵の続き（{data.depth + 1}代目）を描く
+            「{data.pokemon.name}」の続きを描く
           </Link>
         ) : (
           <p>🏁 最後のポケモンです！</p>
@@ -48,7 +48,7 @@ export function DetailPage() {
         <h2 className="section-title">つながり</h2>
         {data.parent ? (
           <div className="relation">
-            <span className="muted">ひとつ前（{data.parent.depth}代目）</span>
+            <span className="muted">ひとつ前</span>
             <Link to={`/s/${data.parent.id}`} className="relation-card">
               <img src={data.parent.imageUrl} alt={`うろ覚えの${data.parent.pokemon.name}`} width={96} height={96} loading="lazy" />
               <span>{data.parent.pokemon.name}</span>
@@ -63,7 +63,7 @@ export function DetailPage() {
 
       <section className="panel">
         <h2 className="section-title">シェアする</h2>
-        <ShareButtons url={shareUrlFor(data.shareToken)} text={`うろ覚えの「${data.pokemon.name}」（${data.depth}代目）次は何のポケモン？👇`} />
+        <ShareButtons url={shareUrlFor(data.shareToken)} text={`うろ覚えの「${data.pokemon.name}」次は何のポケモン？👇`} />
       </section>
 
       <div className="center">

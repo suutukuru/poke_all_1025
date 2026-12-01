@@ -178,7 +178,7 @@ export function AdminPage() {
               </a>
               <div className="admin-info">
                 <p>
-                  <strong>{s.pokemon.name}</strong>（{s.depth}代目）・{STATUS_LABEL[s.status]}
+                  <strong>{s.pokemon.name}</strong>（{s.depth}匹目）・{STATUS_LABEL[s.status]}
                 </p>
                 <p className="small">ニックネーム：{s.nickname ?? "—"}</p>
                 <p className="small">

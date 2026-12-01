@@ -23,14 +23,13 @@ export function DonePage() {
 
   const token = data?.shareToken ?? state?.shareToken;
   const name = data?.pokemon.name ?? state?.pokemonName;
-  const depth = data?.depth ?? state?.depth;
   const image = state?.imageUrl ?? data?.imageUrl;
 
   if (error && !state) return <ErrorView message={error.message} status={error.status} />;
   if (!token || !name) return <Loading />;
 
   const url = shareUrlFor(token);
-  const text = `うろ覚えで「${name}」を描いたよ！（${depth}代目）次は何のポケモン？👇 続きを描いてね`;
+  const text = `うろ覚えで「${name}」を描いたよ！次は何のポケモン？👇 続きを描いてね`;
   const canContinue = data?.hasNext === true;
 
   return (
@@ -39,7 +38,7 @@ export function DonePage() {
         <p className="done-title">🎉 投稿できました！</p>
         {image && <img className="hero-img small" src={image} alt={`描いた${name}`} width={512} height={512} />}
         <p>
-          <strong>{depth}代目「{name}」</strong>
+          <strong>「{name}」</strong>
         </p>
         <h2 className="section-title">バトンを次の人へ</h2>
         <p className="muted">このリンクを開いた人は、次のポケモンを描くことになります（お題は開くまでヒミツ）。</p>

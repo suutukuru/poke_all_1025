@@ -11,6 +11,7 @@ import type {
   SubmissionSummary,
 } from "../../shared/types";
 import { randomToken, ulid } from "../lib/ids";
+import { DEFAULT_THEME, THEMES } from "../../shared/constants";
 
 export interface PokemonRow {
   id: number;
@@ -59,8 +60,10 @@ export function imageUrl(config: AppConfig, key: string) {
 }
 
 export function toSummary(config: AppConfig, r: SubmissionRow): SubmissionSummary {
+  const theme = THEMES[DEFAULT_THEME];
   return {
     id: r.id,
+    theme: { slug: theme.slug, name: theme.name },
     imageUrl: imageUrl(config, r.image_key),
     pokemon: { id: r.pokemon_id, name: r.pokemon_name },
     depth: r.depth,

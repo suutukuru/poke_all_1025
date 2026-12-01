@@ -47,8 +47,8 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     const s = await getVisibleByToken(db, m[1]);
     if (!s) return { ...base, noindex: true };
     return {
-      title: `${s.depth}代目「${s.pokemon_name}」からのバトン｜次は何のポケモン？ — ${site}`,
-      description: `${s.pokemon_name}をうろ覚えで描いた${s.depth}代目の絵からバトンが届きました。次のお題はリンクを開くまでヒミツ。うろ覚えで描いてつなごう！ #${site}`,
+      title: `「${s.pokemon_name}」からバトンが届きました｜次は何のポケモン？ — ${site}`,
+      description: `うろ覚えで描いた「${s.pokemon_name}」からバトンが届きました。次のお題はリンクを開くまでヒミツ。うろ覚えで描いてつなごう！ #${site}`,
       image: imageUrl(config, ogpKey(s.id)),
       noindex: true,
     };
@@ -57,7 +57,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     const s = await getSubmissionById(db, m[1]);
     if (!s || s.status !== "visible") return { ...base, noindex: true };
     return {
-      title: `うろ覚えの「${s.pokemon_name}」（${s.depth}代目）— ${site}`,
+      title: `うろ覚えの「${s.pokemon_name}」— ${site}`,
       description: `${s.nickname ? `${s.nickname}さんが` : ""}うろ覚えで描いた${s.pokemon_name}。次は何のポケモン？`,
       image: imageUrl(config, ogpKey(s.id)),
     };

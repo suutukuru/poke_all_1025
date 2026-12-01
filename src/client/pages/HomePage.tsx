@@ -80,13 +80,6 @@ export function HomePage() {
         </section>
       )}
 
-      <section>
-        <h2 className="section-title">
-          迷子のバトン <Link to="/batons" className="more">もっと見る</Link>
-        </h2>
-        <p className="muted">しばらく続きが描かれていない絵です。誰でも続きを描けます。</p>
-        <SubmissionGrid items={data.batons} empty="迷子のバトンはありません" />
-      </section>
 
       <AdSlot />
 
@@ -97,6 +90,14 @@ export function HomePage() {
         <SubmissionGrid items={data.recent} empty="まだ投稿がありません。最初の1枚を描こう！" />
       </section>
 
+      <section>
+        <h2 className="section-title">
+          迷子のバトン <Link to="/batons" className="more">もっと見る</Link>
+        </h2>
+        <p className="muted">しばらく続きが描かれていない絵です。誰でも続きを描けます。</p>
+        <SubmissionGrid items={data.batons} empty="迷子のバトンはありません" />
+      </section>
+
       {data.longest.length > 0 && (
         <section>
           <h2 className="section-title">長く続いているリレー</h2>
@@ -105,6 +106,7 @@ export function HomePage() {
               <li key={s.id}>
                 <span className="rank">{i + 1}</span>
                 <SubmissionCard s={s} />
+                <span className="rank-length">{s.depth}匹つながっています</span>
               </li>
             ))}
           </ol>

@@ -18,3 +18,13 @@ export const REPORT_REASONS = {
   other: "その他",
 } as const;
 export type ReportReason = keyof typeof REPORT_REASONS;
+
+/**
+ * テーマ（モード）。いまは「オールスターズ1025」だけ。
+ * 将来ランダム・図鑑順・地方別などを足すときは、投稿ごとにどのテーマかを持たせる。
+ */
+export const THEMES = {
+  allstars: { slug: "allstars", name: "オールスターズ1025", short: "オールスターズ" },
+} as const;
+export type ThemeSlug = keyof typeof THEMES;
+export const DEFAULT_THEME: ThemeSlug = "allstars";

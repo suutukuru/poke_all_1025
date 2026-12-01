@@ -9,7 +9,7 @@ export function LandingPage() {
   const { token = "" } = useParams();
   const navigate = useNavigate();
   const { data, error } = useApi<LandingData>(`/r/${encodeURIComponent(token)}`);
-  useTitle(data ? `${data.parent.depth}代目からのバトン — ${config.siteName}` : null);
+  useTitle(data ? `「${data.parent.pokemon.name}」からのバトン — ${config.siteName}` : null);
 
   if (error) return <ErrorView message={error.message} status={error.status} />;
   if (!data) return <Loading />;
@@ -20,7 +20,7 @@ export function LandingPage() {
       <p className="eyebrow center">バトンが届きました！</p>
       <div className="panel center">
         <p className="landing-head">
-          <span className="badge badge-big">{parent.depth}代目</span>
+          <span className="theme-tag big">{parent.theme.name}</span>
           <strong>「{parent.pokemon.name}」</strong>
           {parent.nickname && <span className="muted">（{parent.nickname}）</span>}
         </p>
@@ -33,7 +33,7 @@ export function LandingPage() {
               お手本なしのうろ覚えで描いて、バトンをつなごう！
             </p>
             <button type="button" className="btn btn-big" onClick={() => navigate(`/r/${token}/draw?go=1`)}>
-              {parent.depth + 1}代目として描く
+              「{parent.pokemon.name}」の次を描く
             </button>
           </>
         ) : (

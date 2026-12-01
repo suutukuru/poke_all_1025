@@ -7,8 +7,15 @@ export interface PokemonRef {
   name: string;
 }
 
+export interface ThemeRef {
+  slug: string;
+  name: string;
+}
+
 export interface SubmissionSummary {
   id: string;
+  /** どのテーマ（モード）のリレーか */
+  theme: ThemeRef;
   imageUrl: string;
   pokemon: PokemonRef;
   depth: number;
@@ -23,6 +30,7 @@ export interface SubmissionDetail extends SubmissionSummary {
   parent: SubmissionSummary | null;
   children: SubmissionSummary[];
   hasNext: boolean;
+  /** 次のポケモン名は出さない（共有リンクを開いて「描く」を押すまでヒミツ） */
   /** 通報がある投稿のページには広告を出さない */
   adsAllowed: boolean;
 }

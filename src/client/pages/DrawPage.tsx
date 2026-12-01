@@ -7,7 +7,7 @@ import { config } from "../config";
 import { Turnstile } from "../components/Turnstile";
 import { ErrorView, Loading } from "../components/Status";
 import { load, rememberMySubmission, save } from "../storage";
-import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
+import { DEFAULT_THEME, NICKNAME_MAX_LENGTH, THEMES } from "../../shared/constants";
 import type { CreateSubmissionResult, NextData, PokemonRef, StartData } from "../../shared/types";
 import { useTitle } from "../hooks";
 
@@ -112,7 +112,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       const cv = handle.exportCanvas();
       const [image, ogp] = await Promise.all([
         exportDrawing(cv),
-        composeOgp(cv, { pokemonName: topic.pokemon.name, depth: topic.depth, siteName: config.siteName }),
+        composeOgp(cv, { pokemonName: topic.pokemon.name, themeName: THEMES[DEFAULT_THEME].name, siteName: config.siteName }),
       ]);
       const form = new FormData();
       if (mode === "relay") form.set("parent_token", token);
@@ -192,7 +192,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       <div className="topic-bar">
         <div className="topic-text">
           <span className="eyebrow">
-            {topic!.depth}代目のお題{streak > 1 && `（連続 ${streak}匹目）`}
+            お題（{THEMES[DEFAULT_THEME].name}）{streak > 1 && `・連続 ${streak}匹目`}
           </span>
           <strong className="topic-inline">{topic!.pokemon.name}</strong>
         </div>

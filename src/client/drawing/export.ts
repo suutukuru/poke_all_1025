@@ -42,8 +42,8 @@ function fitText(c: CanvasRenderingContext2D, text: string, maxWidth: number, ma
   return size;
 }
 
-/** SNSカード用のOGP画像（1200x630 JPEG。DB容量を節約するため）。自分の絵＋お題名＋○代目＋「次は何のポケモン？」 */
-export async function composeOgp(drawing: HTMLCanvasElement, opts: { pokemonName: string; depth: number; siteName: string }) {
+/** SNSカード用のOGP画像（1200x630 JPEG。DB容量を節約するため）。自分の絵＋お題名＋テーマ＋「次は何のポケモン？」 */
+export async function composeOgp(drawing: HTMLCanvasElement, opts: { pokemonName: string; themeName: string; siteName: string }) {
   const cv = document.createElement("canvas");
   cv.width = OGP_WIDTH;
   cv.height = OGP_HEIGHT;
@@ -87,7 +87,7 @@ export async function composeOgp(drawing: HTMLCanvasElement, opts: { pokemonName
   c.fillText(opts.siteName, tx, 92);
 
   c.font = `700 34px ${FONT}`;
-  c.fillText(`${opts.depth}代目のお題`, tx, 176);
+  c.fillText(`お題（${opts.themeName}）`, tx, 176, tw);
 
   const nameSize = fitText(c, opts.pokemonName, tw, 92);
   c.fillText(opts.pokemonName, tx, 176 + nameSize + 12);

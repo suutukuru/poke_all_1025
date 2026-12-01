@@ -13,13 +13,22 @@ const MAX_SCALE = 12;
 export const PALETTE = [
   "#222222", "#5f5f5f", "#a3a3a3", "#ffffff",
   "#e53935", "#ff8a80", "#f48fb1", "#ad1457",
-  "#fb8c00", "#ffcc80", "#fdd835", "#fff59d",
+  "#fb8c00", "#fdd835", "#fff59d",
   "#43a047", "#a5d6a7", "#00897b", "#80deea",
   "#1e88e5", "#90caf9", "#3949ab", "#8e24aa",
   "#ce93d8", "#795548", "#d7a77a", "#ffe0c4",
 ];
 
 export type Tool = "pen" | "eraser" | "fill" | "picker" | "hand";
+
+/** 「絵の大きさ」調整中の状態（s：倍率、dx/dy：中心からのずれ。キャンバス座標） */
+interface Xform {
+  s: number;
+  dx: number;
+  dy: number;
+}
+const XFORM_MIN = 0.1;
+const XFORM_MAX = 3;
 
 export interface DrawCanvasHandle {
   /** 投稿用：512x512 に縮小したキャンバス */
@@ -81,10 +90,10 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const [pressure, setPressure] = useState<boolean>(() => loadSetting("pressure", true));
   const [penOnly, setPenOnly] = useState<boolean>(() => loadSetting("penOnly", false));
   const [penSeen, setPenSeen] = useState<boolean>(() => loadSetting("penSeen", false));
-  const [recent, setRecent] = useState<string[]>(() => loadSetting("recent", []));
+  /** 実際に描くのに使った色の履歴（新しい順） */
+  const [used, setUsed] = useState<string[]>(() => loadSetting("used", []));
   const [view, setViewState] = useState<View>({ scale: 1, tx: 0, ty: 0 });
   const [showSettings, setShowSettings] = useState(false);
-  const [showPalette, setShowPalette] = useState(false);
   const [, setTick] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const rerender = () => setTick((n) => n + 1);
@@ -122,7 +131,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   useEffect(() => saveSetting("pressure", pressure), [pressure]);
   useEffect(() => saveSetting("penOnly", penOnly), [penOnly]);
   useEffect(() => saveSetting("penSeen", penSeen), [penSeen]);
-  useEffect(() => saveSetting("recent", recent), [recent]);
+  useEffect(() => saveSetting("used", used), [used]);
 
   const mainCtx = () => mainRef.current!.getContext("2d", { willReadFrequently: true })!;
 
@@ -193,10 +202,11 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   // ---------- 色 ----------
   const pickColor = (c: string) => {
     setColor(c);
-    setRecent((r) => [c, ...r.filter((x) => x !== c)].slice(0, 8));
-    setShowPalette(false);
     if (toolRef.current === "eraser" || toolRef.current === "picker" || toolRef.current === "hand") setTool("pen");
   };
+
+  /** 描いたり塗ったりしたときに、その色を「使った色」に記録する */
+  const recordUsed = (c: string) => setUsed((u) => [c, ...u.filter((x) => x !== c)].slice(0, 12));
 
   // ---------- 描画（ストローク） ----------
   const stroke = useRef<{
@@ -324,6 +334,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     c.restore();
     history.current.push({ x, y, before, after: c.getImageData(x, y, w, h) });
     cancelStroke();
+    if (!s.erase) recordUsed(color);
     afterChange();
   };
 
@@ -338,6 +349,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     const before = c.getImageData(x, y, w, h);
     c.putImageData(img, 0, 0, x, y, w, h);
     history.current.push({ x, y, before, after: c.getImageData(x, y, w, h) });
+    recordUsed(color);
     afterChange();
   };
 
@@ -371,6 +383,73 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     afterChange();
   };
 
+  // ---------- 絵の大きさ調整（描いたもの全体を縮小・拡大・移動して、描くスペースを作る） ----------
+  const [xform, setXformState] = useState<Xform | null>(null);
+  const xformRef = useRef<Xform | null>(null);
+  const xformSrc = useRef<HTMLCanvasElement | null>(null);
+  const xformBefore = useRef<ImageData | null>(null);
+
+  const renderXform = (x: Xform) => {
+    const c = mainCtx();
+    c.fillStyle = BG;
+    c.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    const w = CANVAS_SIZE * x.s;
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    c.drawImage(xformSrc.current!, (CANVAS_SIZE - w) / 2 + x.dx, (CANVAS_SIZE - w) / 2 + x.dy, w, w);
+  };
+
+  const setXform = (x: Xform) => {
+    const lim = CANVAS_SIZE;
+    const next = {
+      s: Math.min(XFORM_MAX, Math.max(XFORM_MIN, x.s)),
+      dx: Math.min(lim, Math.max(-lim, x.dx)),
+      dy: Math.min(lim, Math.max(-lim, x.dy)),
+    };
+    xformRef.current = next;
+    setXformState(next);
+    renderXform(next);
+  };
+
+  const enterXform = () => {
+    if (stroke.current || xformRef.current) return;
+    const src = document.createElement("canvas");
+    src.width = src.height = CANVAS_SIZE;
+    src.getContext("2d")!.drawImage(mainRef.current!, 0, 0);
+    xformSrc.current = src;
+    xformBefore.current = mainCtx().getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    setShowSettings(false);
+    setXform({ s: 1, dx: 0, dy: 0 });
+  };
+
+  const endXform = () => {
+    xformRef.current = null;
+    xformSrc.current = null;
+    xformBefore.current = null;
+    setXformState(null);
+  };
+
+  const commitXform = () => {
+    const before = xformBefore.current;
+    const x = xformRef.current;
+    if (!before || !x) return endXform();
+    if (x.s !== 1 || x.dx !== 0 || x.dy !== 0) {
+      history.current.push({ x: 0, y: 0, before, after: mainCtx().getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE) });
+      endXform();
+      afterChange();
+    } else {
+      endXform();
+    }
+  };
+
+  const cancelXform = () => {
+    if (xformBefore.current) mainCtx().putImageData(xformBefore.current, 0, 0);
+    endXform();
+  };
+
+  /** 画面上のpx → キャンバス座標の倍率 */
+  const canvasPerPx = () => CANVAS_SIZE / mainRef.current!.getBoundingClientRect().width;
+
   // ---------- 拡大縮小 ----------
   const zoomAt = (factor: number, cx?: number, cy?: number) => {
     const vp = viewportRef.current!;
@@ -390,6 +469,8 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const pan = useRef<{ x: number; y: number; view: View; pointerId: number } | null>(null);
   const pendingTap = useRef<{ pointerId: number; x: number; y: number; tool: Tool } | null>(null);
   const blocked = useRef(false); // 2本指操作のあと、全部の指が離れるまで描かない
+  const xDrag = useRef<{ pointerId: number; x: number; y: number; from: Xform } | null>(null);
+  const xGesture = useRef<{ dist: number; midX: number; midY: number; from: Xform } | null>(null);
 
   const startGesture = () => {
     const [a, b] = [...pointers.current.values()];
@@ -415,6 +496,18 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       }
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
       if (e.pointerType === "pen" && !penSeen) setPenSeen(true);
+
+      // 絵の大きさ調整中：1本指（マウス）で移動、2本指で拡大縮小
+      if (xformRef.current) {
+        if (pointers.current.size >= 2) {
+          const [a, b] = [...pointers.current.values()];
+          xDrag.current = null;
+          xGesture.current = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2, from: xformRef.current };
+        } else {
+          xDrag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, from: xformRef.current };
+        }
+        return;
+      }
 
       const touchNavOnly = e.pointerType === "touch" && penOnly;
       const touches = [...pointers.current.values()].filter((p) => p.type === "touch");
@@ -442,6 +535,22 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     const onMove = (e: PointerEvent) => {
       if (!pointers.current.has(e.pointerId)) return;
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      if (xformRef.current) {
+        const k = canvasPerPx();
+        if (xGesture.current && pointers.current.size >= 2) {
+          const [a, b] = [...pointers.current.values()];
+          const g = xGesture.current;
+          setXform({
+            s: g.from.s * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist),
+            dx: g.from.dx + ((a.x + b.x) / 2 - g.midX) * k,
+            dy: g.from.dy + ((a.y + b.y) / 2 - g.midY) * k,
+          });
+        } else if (xDrag.current && xDrag.current.pointerId === e.pointerId) {
+          const d = xDrag.current;
+          setXform({ s: d.from.s, dx: d.from.dx + (e.clientX - d.x) * k, dy: d.from.dy + (e.clientY - d.y) * k });
+        }
+        return;
+      }
       if (gesture.current && pointers.current.size >= 2) {
         const [a, b] = [...pointers.current.values()];
         const r = vp.getBoundingClientRect();
@@ -481,12 +590,21 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
         }
       }
       if (pan.current?.pointerId === e.pointerId) pan.current = null;
-      if (pointers.current.size < 2) gesture.current = null;
+      if (xDrag.current?.pointerId === e.pointerId) xDrag.current = null;
+      if (pointers.current.size < 2) {
+        gesture.current = null;
+        xGesture.current = null;
+      }
       if (pointers.current.size === 0) blocked.current = false;
     };
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (xformRef.current) {
+        const x = xformRef.current;
+        setXform({ ...x, s: x.s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)) });
+        return;
+      }
       const isTrackpadPan = !e.ctrlKey && (e.deltaX !== 0 || (e.deltaMode === 0 && Math.abs(e.deltaY) < 40));
       if (isTrackpadPan) {
         const v = viewRef.current;
@@ -524,6 +642,11 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
+      if (xformRef.current) {
+        if (k === "enter") commitXform();
+        else if (k === "escape") cancelXform();
+        return;
+      }
       if (mod && k === "z") {
         e.preventDefault();
         if (e.shiftKey) redo();
@@ -563,7 +686,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const TOOLS: { id: Tool; icon: string; label: string }[] = [
     { id: "pen", icon: "✏️", label: "ペン" },
     { id: "eraser", icon: "🧽", label: "消しゴム" },
-    { id: "fill", icon: "🪣", label: "塗りつぶし" },
+    { id: "fill", icon: "🪣", label: "塗る" },
     { id: "picker", icon: "💧", label: "スポイト" },
     { id: "hand", icon: "✋", label: "移動" },
   ];
@@ -571,10 +694,10 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   return (
     <div className="studio">
       <div className="studio-top">
-        <button type="button" className="icon-btn" onClick={undo} disabled={!history.current.canUndo} aria-label="元に戻す" title="元に戻す (Ctrl+Z)">
+        <button type="button" className="icon-btn" onClick={undo} disabled={!!xform || !history.current.canUndo} aria-label="元に戻す" title="元に戻す (Ctrl+Z)">
           ↶
         </button>
-        <button type="button" className="icon-btn" onClick={redo} disabled={!history.current.canRedo} aria-label="やり直し" title="やり直し (Ctrl+Shift+Z)">
+        <button type="button" className="icon-btn" onClick={redo} disabled={!!xform || !history.current.canRedo} aria-label="やり直し" title="やり直し (Ctrl+Shift+Z)">
           ↷
         </button>
         <span className="spacer" />
@@ -588,7 +711,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
           ＋
         </button>
         <span className="spacer" />
-        <button type="button" className="icon-btn" onClick={clearAll} aria-label="全消去" title="全消去">
+        <button type="button" className="icon-btn" onClick={clearAll} disabled={!!xform} aria-label="全消去" title="全消去">
           🗑
         </button>
         <button type="button" className={`icon-btn${showSettings ? " is-on" : ""}`} onClick={() => setShowSettings((v) => !v)} aria-label="設定" title="設定">
@@ -596,11 +719,23 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
         </button>
       </div>
 
-      <div ref={viewportRef} className={`viewport tool-${spaceRef.current ? "hand" : tool}`}>
+      <div ref={viewportRef} className={`viewport tool-${xform ? "xform" : spaceRef.current ? "hand" : tool}`}>
         <div className="stage" style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}>
           <canvas ref={mainRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer" aria-label="お絵描きキャンバス" />
           <canvas ref={strokeRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer stroke-layer" aria-hidden />
+          {xform && (
+            <div
+              className="xform-frame"
+              style={{
+                left: `${(((CANVAS_SIZE - CANVAS_SIZE * xform.s) / 2 + xform.dx) / CANVAS_SIZE) * 100}%`,
+                top: `${(((CANVAS_SIZE - CANVAS_SIZE * xform.s) / 2 + xform.dy) / CANVAS_SIZE) * 100}%`,
+                width: `${xform.s * 100}%`,
+                height: `${xform.s * 100}%`,
+              }}
+            />
+          )}
         </div>
+        {xform && <div className="xform-banner">絵の大きさを調整中</div>}
         {notice && <div className="studio-notice">{notice}</div>}
       </div>
 
@@ -631,76 +766,122 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
         </div>
       )}
 
-      <div className="studio-tools" role="toolbar" aria-label="道具">
-        {TOOLS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`tool-btn${tool === t.id ? " is-on" : ""}`}
-            onClick={() => setTool(t.id)}
-            aria-pressed={tool === t.id}
-            title={t.label}
-          >
-            <span aria-hidden>{t.icon}</span>
-            <span className="tool-name">{t.label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="studio-row">
-        <span className="size-preview" aria-hidden>
-          <span
-            style={{
-              width: Math.max(2, Math.min(36, curSize / 2)),
-              height: Math.max(2, Math.min(36, curSize / 2)),
-              background: isEraser ? "#fff" : color,
-              opacity: isEraser ? 1 : opacity / 100,
-            }}
-          />
-        </span>
-        <label className="slider">
-          <span>太さ {curSize}</span>
-          <input
-            type="range"
-            min={1}
-            max={isEraser ? 160 : 80}
-            value={curSize}
-            onChange={(e) => (isEraser ? setEraserSize : setSize)(Number(e.target.value))}
-          />
-        </label>
-        {!isEraser && (
+      {xform ? (
+        <div className="xform-panel">
+          <p className="xform-help">
+            絵をドラッグで<strong>移動</strong>、2本指（PCはホイール）かスライダーで<strong>大きさ</strong>を変えられます。小さくすると描くスペースが空きます。
+          </p>
           <label className="slider">
-            <span>濃さ {opacity}%</span>
-            <input type="range" min={5} max={100} step={5} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
+            <span>絵の大きさ {Math.round(xform.s * 100)}%</span>
+            <input
+              type="range"
+              min={XFORM_MIN * 100}
+              max={XFORM_MAX * 100}
+              value={Math.round(xform.s * 100)}
+              onChange={(e) => setXform({ ...xform, s: Number(e.target.value) / 100 })}
+            />
           </label>
-        )}
-      </div>
+          <div className="xform-buttons">
+            <button type="button" className="btn btn-small btn-ghost" onClick={() => setXform({ s: 1, dx: 0, dy: 0 })}>
+              元の大きさ
+            </button>
+            <button type="button" className="btn btn-small btn-ghost" onClick={cancelXform}>
+              やめる
+            </button>
+            <button type="button" className="btn btn-small" onClick={commitXform}>
+              決定
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="studio-tools" role="toolbar" aria-label="道具">
+            {TOOLS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`tool-btn${tool === t.id ? " is-on" : ""}`}
+                onClick={() => setTool(t.id)}
+                aria-pressed={tool === t.id}
+                title={t.label}
+              >
+                <span aria-hidden>{t.icon}</span>
+                <span className="tool-name">{t.label}</span>
+              </button>
+            ))}
+            <button type="button" className="tool-btn" onClick={enterXform} title="描いた絵の大きさ・位置を変える">
+              <span aria-hidden>⤡</span>
+              <span className="tool-name">大きさ</span>
+            </button>
+          </div>
 
-      <div className="studio-row colors-row">
-        <button
-          type="button"
-          className={`current-color${showPalette ? " is-open" : ""}`}
-          style={{ background: color }}
-          onClick={() => setShowPalette((v) => !v)}
-          aria-label="色を選ぶ"
-          title="色を選ぶ"
-        />
-        <div className="recent-colors">
-          {[...new Set([...recent, ...PALETTE.slice(0, 12)])].slice(0, 10).map((c) => (
-            <button key={c} type="button" className={`swatch${c === color ? " is-on" : ""}`} style={{ background: c }} onClick={() => pickColor(c)} aria-label={c} />
-          ))}
-        </div>
-      </div>
-      {showPalette && (
-        <div className="palette">
-          {PALETTE.map((c) => (
-            <button key={c} type="button" className={`swatch${c === color ? " is-on" : ""}`} style={{ background: c }} onClick={() => pickColor(c)} aria-label={c} />
-          ))}
-          <label className="swatch custom-color" title="自由に色を選ぶ">
-            🎨
-            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} onBlur={(e) => pickColor(e.target.value)} aria-label="自由に色を選ぶ" />
-          </label>
-        </div>
+          <div className="studio-row">
+            <span className="size-preview" aria-hidden>
+              <span
+                style={{
+                  width: Math.max(2, Math.min(36, curSize / 2)),
+                  height: Math.max(2, Math.min(36, curSize / 2)),
+                  background: isEraser ? "#fff" : color,
+                  opacity: isEraser ? 1 : opacity / 100,
+                }}
+              />
+            </span>
+            <label className="slider">
+              <span>太さ {curSize}</span>
+              <input
+                type="range"
+                min={1}
+                max={isEraser ? 160 : 80}
+                value={curSize}
+                onChange={(e) => (isEraser ? setEraserSize : setSize)(Number(e.target.value))}
+              />
+            </label>
+            {!isEraser && (
+              <label className="slider">
+                <span>濃さ {opacity}%</span>
+                <input type="range" min={5} max={100} step={5} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
+              </label>
+            )}
+          </div>
+
+          <div className="palette-grid" role="radiogroup" aria-label="色">
+            {PALETTE.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={c === color}
+                className={`chip-color${c === color ? " is-on" : ""}`}
+                style={{ background: c }}
+                onClick={() => pickColor(c)}
+                aria-label={c}
+              />
+            ))}
+            <label
+              className={`chip-color custom-color${PALETTE.includes(color) ? "" : " is-on is-custom"}`}
+              style={PALETTE.includes(color) ? undefined : { background: color }}
+              title="自由に色を選ぶ"
+            >
+              <span aria-hidden>＋</span>
+              <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} aria-label="自由に色を選ぶ" />
+            </label>
+          </div>
+          {used.length > 0 && (
+            <div className="used-colors">
+              <span className="used-label">使った色</span>
+              {used.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`chip-color small${c === color ? " is-on" : ""}`}
+                  style={{ background: c }}
+                  onClick={() => pickColor(c)}
+                  aria-label={`使った色 ${c}`}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
