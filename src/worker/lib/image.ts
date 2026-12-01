@@ -1,0 +1,63 @@
+// アップロード画像の形式・サイズ検証（ヘッダーを読んで本当に WebP / PNG か、寸法が合っているかを見る）
+
+export type ImageFormat = "webp" | "png";
+export interface ImageInfo {
+  format: ImageFormat;
+  width: number;
+  height: number;
+}
+
+const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+function ascii(b: Uint8Array, off: number, len: number) {
+  return String.fromCharCode(...b.subarray(off, off + len));
+}
+
+export function sniffImage(buf: ArrayBuffer): ImageInfo | null {
+  const b = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  // PNG: シグネチャ + 最初のチャンクが IHDR
+  if (b.length >= 33 && PNG_SIG.every((v, i) => b[i] === v) && ascii(b, 12, 4) === "IHDR") {
+    return { format: "png", width: dv.getUint32(16), height: dv.getUint32(20) };
+  }
+  // WebP: RIFF....WEBP + VP8 / VP8L / VP8X
+  if (b.length >= 30 && ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 4) === "WEBP") {
+    const riffSize = dv.getUint32(4, true);
+    if (riffSize + 8 !== b.length) return null;
+    const chunk = ascii(b, 12, 4);
+    if (chunk === "VP8 ") {
+      // 20: frame tag(3) / 23: start code 9d 01 2a / 26: width / 28: height
+      if (b[23] !== 0x9d || b[24] !== 0x01 || b[25] !== 0x2a) return null;
+      return { format: "webp", width: dv.getUint16(26, true) & 0x3fff, height: dv.getUint16(28, true) & 0x3fff };
+    }
+    if (chunk === "VP8L") {
+      if (b[20] !== 0x2f) return null;
+      const bits = dv.getUint32(21, true);
+      return { format: "webp", width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+    }
+    if (chunk === "VP8X") {
+      const w = (b[24] | (b[25] << 8) | (b[26] << 16)) + 1;
+      const h = (b[27] | (b[28] << 8) | (b[29] << 16)) + 1;
+      return { format: "webp", width: w, height: h };
+    }
+  }
+  return null;
+}
+
+export interface ImageRule {
+  formats: ImageFormat[];
+  width: number;
+  height: number;
+  maxBytes: number;
+}
+
+export function validateImage(buf: ArrayBuffer, rule: ImageRule): { ok: true; info: ImageInfo } | { ok: false; error: string } {
+  if (buf.byteLength === 0) return { ok: false, error: "画像が空です" };
+  if (buf.byteLength > rule.maxBytes) return { ok: false, error: "画像サイズが大きすぎます" };
+  const info = sniffImage(buf);
+  if (!info || !rule.formats.includes(info.format)) return { ok: false, error: "画像の形式が不正です" };
+  if (info.width !== rule.width || info.height !== rule.height) return { ok: false, error: "画像の大きさが不正です" };
+  return { ok: true, info };
+}
+
+export const CONTENT_TYPES: Record<ImageFormat, string> = { webp: "image/webp", png: "image/png" };

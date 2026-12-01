@@ -1,0 +1,29 @@
+# D1 を週1回エクスポートして R2 に保存する。
+# Workers の Cron は無料枠だと CPU 10ms 制限で全件ダンプが難しいため、wrangler の d1 export を GitHub Actions から実行する。
+# 必要な Secrets: CLOUDFLARE_API_TOKEN（D1 Read + R2 Write）、CLOUDFLARE_ACCOUNT_ID
+name: Backup D1
+on:
+  schedule:
+    - cron: "23 19 * * 0" # 毎週月曜 4:23 JST
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    if: ${{ vars.BACKUP_ENABLED == 'true' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Export and upload
+        run: |
+          set -euo pipefail
+          FILE="d1-$(date -u +%Y%m%dT%H%M%SZ).sql"
+          npx wrangler d1 export DB --remote --output "$FILE"
+          gzip "$FILE"
+          npx wrangler r2 object put "uroboe-relay-private/backups/$FILE.gz" --file "$FILE.gz" --remote

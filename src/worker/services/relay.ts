@@ -1,0 +1,406 @@
+// リレーの中核ロジック：お題の検証、投稿作成、表示用の読み出し、モデレーション
+import type { Db, Statement } from "../adapters/db";
+import type { AppConfig, Deps } from "../env";
+import type {
+  DexEntry,
+  HomeData,
+  Page,
+  PokemonRef,
+  SubmissionDetail,
+  SubmissionStatus,
+  SubmissionSummary,
+} from "../../shared/types";
+import { randomToken, ulid } from "../lib/ids";
+
+export interface PokemonRow {
+  id: number;
+  order: number;
+  name: string;
+  generation: number;
+  is_active: number;
+}
+
+export interface SubmissionRow {
+  id: string;
+  pokemon_id: number;
+  parent_id: string | null;
+  root_id: string;
+  depth: number;
+  share_token: string;
+  image_key: string;
+  author_token_hash: string;
+  nickname: string | null;
+  status: SubmissionStatus;
+  report_count: number;
+  child_count: number;
+  created_at: string;
+  pokemon_name: string;
+  pokemon_order: number;
+}
+
+export class HttpError extends Error {
+  constructor(
+    public readonly status: 400 | 403 | 404 | 409 | 413 | 429 | 500 | 503,
+    message: string,
+    public readonly code = "error",
+  ) {
+    super(message);
+  }
+}
+
+const SUB_SELECT = `SELECT s.*, p.name AS pokemon_name, p."order" AS pokemon_order
+  FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id`;
+
+export const ogpKey = (id: string) => `o/${id}.png`;
+export const imageKeyFor = (id: string, ext: "webp" | "png") => `s/${id}.${ext}`;
+
+export function imageUrl(config: AppConfig, key: string) {
+  return config.imageBaseUrl ? `${config.imageBaseUrl}/${key}` : `/img/${key}`;
+}
+
+export function toSummary(config: AppConfig, r: SubmissionRow): SubmissionSummary {
+  return {
+    id: r.id,
+    imageUrl: imageUrl(config, r.image_key),
+    pokemon: { id: r.pokemon_id, name: r.pokemon_name },
+    depth: r.depth,
+    nickname: r.nickname,
+    childCount: r.child_count,
+    createdAt: r.created_at,
+  };
+}
+
+// ---------- お題 ----------
+
+/** お題順で次のポケモン（有効なもののみ）。最後なら null */
+export function getNextPokemon(db: Db, order: number) {
+  return db.first<PokemonRow>(
+    `SELECT id, "order", name, generation, is_active FROM pokemons WHERE is_active = 1 AND "order" > ? ORDER BY "order" LIMIT 1`,
+    [order],
+  );
+}
+
+export function getFirstPokemon(db: Db) {
+  return db.first<PokemonRow>(
+    `SELECT id, "order", name, generation, is_active FROM pokemons WHERE is_active = 1 ORDER BY "order" LIMIT 1`,
+  );
+}
+
+export function getPokemon(db: Db, id: number) {
+  return db.first<PokemonRow>(`SELECT id, "order", name, generation, is_active FROM pokemons WHERE id = ?`, [id]);
+}
+
+async function visibleCount(db: Db, pokemonId: number) {
+  const row = await db.first<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM submissions WHERE pokemon_id = ? AND status = 'visible'`,
+    [pokemonId],
+  );
+  return row?.n ?? 0;
+}
+
+/** リンクなしで描き始められるか（開始投稿のルール） */
+export async function checkStartable(db: Db, pokemon: PokemonRow): Promise<{ allowed: boolean; reason: string | null }> {
+  if (!pokemon.is_active) return { allowed: false, reason: "このポケモンは現在お題に含まれていません" };
+  const first = await getFirstPokemon(db);
+  if (first && first.id === pokemon.id) return { allowed: true, reason: null };
+  if ((await visibleCount(db, pokemon.id)) === 0) return { allowed: true, reason: null };
+  return { allowed: false, reason: "このポケモンにはもう投稿があります。共有リンクからリレーに参加してください" };
+}
+
+// ---------- 投稿の読み出し ----------
+
+export function getSubmissionById(db: Db, id: string) {
+  return db.first<SubmissionRow>(`${SUB_SELECT} WHERE s.id = ?`, [id]);
+}
+
+export function getSubmissionByToken(db: Db, token: string) {
+  return db.first<SubmissionRow>(`${SUB_SELECT} WHERE s.share_token = ?`, [token]);
+}
+
+export async function getVisibleByToken(db: Db, token: string) {
+  const row = await getSubmissionByToken(db, token);
+  return row && row.status === "visible" ? row : null;
+}
+
+export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetail | null> {
+  const row = await getSubmissionById(deps.db, id);
+  if (!row || row.status !== "visible") return null;
+  const [parent, children, next] = await Promise.all([
+    row.parent_id ? getSubmissionById(deps.db, row.parent_id) : Promise.resolve(null),
+    deps.db.all<SubmissionRow>(
+      `${SUB_SELECT} WHERE s.parent_id = ? AND s.status = 'visible' ORDER BY s.created_at DESC LIMIT 60`,
+      [row.id],
+    ),
+    getNextPokemon(deps.db, row.pokemon_order),
+  ]);
+  return {
+    ...toSummary(deps.config, row),
+    shareToken: row.share_token,
+    rootId: row.root_id,
+    parent: parent && parent.status === "visible" ? toSummary(deps.config, parent) : null,
+    children: children.map((c) => toSummary(deps.config, c)),
+    hasNext: next !== null,
+    adsAllowed: row.report_count === 0,
+  };
+}
+
+function encodeCursor(r: { created_at: string; id: string }) {
+  return `${r.created_at}_${r.id}`;
+}
+function decodeCursor(cursor: string | undefined | null): [string, string] | null {
+  if (!cursor) return null;
+  const i = cursor.lastIndexOf("_");
+  if (i <= 0) return null;
+  return [cursor.slice(0, i), cursor.slice(i + 1)];
+}
+
+async function pageQuery(
+  deps: Deps,
+  where: string,
+  params: (string | number)[],
+  cursor: string | null | undefined,
+  limit: number,
+): Promise<Page<SubmissionSummary>> {
+  const c = decodeCursor(cursor);
+  const cursorSql = c ? ` AND (s.created_at < ? OR (s.created_at = ? AND s.id < ?))` : "";
+  const cursorParams = c ? [c[0], c[0], c[1]] : [];
+  const rows = await deps.db.all<SubmissionRow>(
+    `${SUB_SELECT} WHERE ${where}${cursorSql} ORDER BY s.created_at DESC, s.id DESC LIMIT ?`,
+    [...params, ...cursorParams, limit + 1],
+  );
+  const items = rows.slice(0, limit);
+  return {
+    items: items.map((r) => toSummary(deps.config, r)),
+    nextCursor: rows.length > limit ? encodeCursor(items[items.length - 1]) : null,
+  };
+}
+
+export function listRecent(deps: Deps, cursor?: string | null, limit = 24) {
+  return pageQuery(deps, `s.status = 'visible'`, [], cursor, limit);
+}
+
+export function listByPokemon(deps: Deps, pokemonId: number, cursor?: string | null, limit = 30) {
+  return pageQuery(deps, `s.pokemon_id = ? AND s.status = 'visible'`, [pokemonId], cursor, limit);
+}
+
+/** 迷子のバトン：一定時間子がついていない visible 投稿（最後のポケモンは除く） */
+export function listBatons(deps: Deps, cursor?: string | null, limit = 24) {
+  const threshold = new Date(deps.now().getTime() - deps.config.batonHours * 3600_000).toISOString();
+  return pageQuery(
+    deps,
+    `s.status = 'visible' AND s.child_count = 0 AND s.created_at < ?
+     AND p."order" < (SELECT MAX("order") FROM pokemons WHERE is_active = 1)`,
+    [threshold],
+    cursor,
+    limit,
+  );
+}
+
+/** 系譜の長さランキング：木ごとに一番深い投稿 */
+export async function listLongest(deps: Deps, limit = 5): Promise<SubmissionSummary[]> {
+  const rows = await deps.db.all<SubmissionRow>(
+    `${SUB_SELECT} WHERE s.status = 'visible' ORDER BY s.depth DESC, s.created_at ASC LIMIT ?`,
+    [limit * 10],
+  );
+  const seen = new Set<string>();
+  const out: SubmissionSummary[] = [];
+  for (const r of rows) {
+    if (seen.has(r.root_id)) continue;
+    seen.add(r.root_id);
+    out.push(toSummary(deps.config, r));
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export async function getHome(deps: Deps): Promise<HomeData> {
+  const [progress, recent, batons, empty, longest, first] = await Promise.all([
+    deps.db.first<{ posted: number; total: number }>(
+      `SELECT COALESCE(SUM(CASE WHEN st.visible_count > 0 THEN 1 ELSE 0 END), 0) AS posted, COUNT(*) AS total
+       FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id WHERE p.is_active = 1`,
+    ),
+    listRecent(deps, null, 12),
+    listBatons(deps, null, 8),
+    deps.db.all<PokemonRef>(
+      `SELECT p.id, p.name FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id
+       WHERE p.is_active = 1 AND COALESCE(st.visible_count, 0) = 0 ORDER BY random() LIMIT 12`,
+    ),
+    listLongest(deps, 5),
+    getFirstPokemon(deps.db),
+  ]);
+  return {
+    progress: { posted: progress?.posted ?? 0, total: progress?.total ?? 0 },
+    recent: recent.items,
+    batons: batons.items,
+    empty,
+    longest,
+    firstPokemon: first ? { id: first.id, name: first.name } : null,
+  };
+}
+
+/** 全ポケモン一覧（図鑑番号順。お題順は出さない） */
+export function listDex(db: Db) {
+  return db.all<DexEntry>(
+    `SELECT p.id, p.name, p.generation, COALESCE(st.visible_count, 0) AS count
+     FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id
+     WHERE p.is_active = 1 ORDER BY p.id`,
+  );
+}
+
+// ---------- 投稿の作成 ----------
+
+export interface CreateInput {
+  parentToken: string | null;
+  startPokemonId: number | null;
+  pokemonId: number;
+  authorTokenHash: string;
+  nickname: string | null;
+  image: { data: ArrayBuffer; ext: "webp" | "png"; contentType: string };
+  ogp: { data: ArrayBuffer } | null;
+}
+
+/** お題の正しさを検証して、親・深さ・木の起点を決める */
+export async function resolvePlacement(db: Db, input: Pick<CreateInput, "parentToken" | "startPokemonId" | "pokemonId">) {
+  if (input.parentToken) {
+    const parent = await getSubmissionByToken(db, input.parentToken);
+    if (!parent || parent.status !== "visible") throw new HttpError(404, "このバトンは無効になっています", "parent_unavailable");
+    const next = await getNextPokemon(db, parent.pokemon_order);
+    if (!next) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
+    if (next.id !== input.pokemonId) throw new HttpError(409, "お題が一致しません。ページを開き直してください", "wrong_pokemon");
+    return { parent, pokemon: next, depth: parent.depth + 1, rootId: parent.root_id };
+  }
+  if (input.startPokemonId == null || input.startPokemonId !== input.pokemonId) {
+    throw new HttpError(400, "お題が指定されていません", "bad_request");
+  }
+  const pokemon = await getPokemon(db, input.pokemonId);
+  if (!pokemon) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
+  const check = await checkStartable(db, pokemon);
+  if (!check.allowed) throw new HttpError(409, check.reason ?? "ここからは描き始められません", "not_startable");
+  return { parent: null, pokemon, depth: 1, rootId: null };
+}
+
+export async function createSubmission(deps: Deps, input: CreateInput) {
+  const placement = await resolvePlacement(deps.db, input);
+  const now = deps.now();
+  const id = ulid(now.getTime());
+  const shareToken = randomToken(12);
+  const imageKey = imageKeyFor(id, input.image.ext);
+
+  await deps.storage.put(imageKey, input.image.data, input.image.contentType);
+  if (input.ogp) await deps.storage.put(ogpKey(id), input.ogp.data, "image/png");
+
+  const statements: Statement[] = [
+    {
+      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?)`,
+      params: [
+        id,
+        placement.pokemon.id,
+        placement.parent?.id ?? null,
+        placement.rootId ?? id,
+        placement.depth,
+        shareToken,
+        imageKey,
+        input.authorTokenHash,
+        input.nickname,
+        now.toISOString(),
+      ],
+    },
+    statsDelta(placement.pokemon.id, 1),
+  ];
+  if (placement.parent) {
+    statements.push({ sql: `UPDATE submissions SET child_count = child_count + 1 WHERE id = ?`, params: [placement.parent.id] });
+  }
+  try {
+    await deps.db.batch(statements);
+  } catch (e) {
+    await Promise.allSettled([deps.storage.delete(imageKey), input.ogp ? deps.storage.delete(ogpKey(id)) : null]);
+    throw e;
+  }
+  return { id, shareToken, pokemon: placement.pokemon, depth: placement.depth };
+}
+
+function statsDelta(pokemonId: number, delta: number): Statement {
+  return {
+    sql: `INSERT INTO pokemon_stats (pokemon_id, visible_count) VALUES (?, MAX(?, 0))
+          ON CONFLICT(pokemon_id) DO UPDATE SET visible_count = MAX(visible_count + ?, 0)`,
+    params: [pokemonId, delta, delta],
+  };
+}
+
+// ---------- レート制限 ----------
+
+/** 固定ウィンドウ方式。上限を超えたら false */
+export async function hitRateLimit(deps: Deps, key: string, max = deps.config.rateLimitMax, windowSec = deps.config.rateLimitWindowSec) {
+  const windowStart = Math.floor(deps.now().getTime() / 1000 / windowSec) * windowSec;
+  const row = await deps.db.first<{ count: number }>(
+    `INSERT INTO rate_limits (key, window_start, count) VALUES (?, ?, 1)
+     ON CONFLICT(key) DO UPDATE SET
+       count = CASE WHEN rate_limits.window_start = excluded.window_start THEN rate_limits.count + 1 ELSE 1 END,
+       window_start = excluded.window_start
+     RETURNING count`,
+    [key, windowStart],
+  );
+  return (row?.count ?? 1) <= max;
+}
+
+export function pruneRateLimits(deps: Deps) {
+  const cutoff = Math.floor(deps.now().getTime() / 1000) - 86400;
+  return deps.db.run(`DELETE FROM rate_limits WHERE window_start < ?`, [cutoff]);
+}
+
+// ---------- モデレーション ----------
+
+/** 投稿の公開状態を変える。visible ↔ 非公開の切り替えで画像の退避・集計の増減も行う */
+export async function setStatus(deps: Deps, id: string, status: SubmissionStatus) {
+  const row = await getSubmissionById(deps.db, id);
+  if (!row) throw new HttpError(404, "投稿が見つかりません", "not_found");
+  if (row.status === status) return row;
+  const wasVisible = row.status === "visible";
+  const willBeVisible = status === "visible";
+
+  if (wasVisible !== willBeVisible) {
+    // 画像を公開バケットから非公開バケットへ退避（復元時は戻す）。CDN上のキャッシュは最大10分で切れる
+    for (const key of [row.image_key, ogpKey(row.id)]) {
+      if (willBeVisible) await deps.storage.restore(key);
+      else await deps.storage.quarantine(key);
+    }
+  }
+
+  const statements: Statement[] = [{ sql: `UPDATE submissions SET status = ? WHERE id = ?`, params: [status, id] }];
+  if (wasVisible !== willBeVisible) {
+    const delta = willBeVisible ? 1 : -1;
+    statements.push(statsDelta(row.pokemon_id, delta));
+    if (row.parent_id) {
+      statements.push({
+        sql: `UPDATE submissions SET child_count = MAX(child_count + ?, 0) WHERE id = ?`,
+        params: [delta, row.parent_id],
+      });
+    }
+  }
+  await deps.db.batch(statements);
+  return { ...row, status };
+}
+
+export async function reportSubmission(deps: Deps, id: string, reason: string, reporterHash: string) {
+  const row = await getSubmissionById(deps.db, id);
+  if (!row || row.status !== "visible") throw new HttpError(404, "投稿が見つかりません", "not_found");
+  const inserted = await deps.db.run(
+    `INSERT OR IGNORE INTO reports (submission_id, reason, reporter_token_hash, created_at) VALUES (?, ?, ?, ?)`,
+    [id, reason, reporterHash, deps.now().toISOString()],
+  );
+  if (inserted.changes === 0) return { hidden: false, duplicate: true };
+  const updated = await deps.db.first<{ report_count: number }>(
+    `UPDATE submissions SET report_count = report_count + 1 WHERE id = ? RETURNING report_count`,
+    [id],
+  );
+  if ((updated?.report_count ?? 0) >= deps.config.reportHideThreshold) {
+    await setStatus(deps, id, "hidden");
+    return { hidden: true, duplicate: false };
+  }
+  return { hidden: false, duplicate: false };
+}
+
+export async function listNgWords(db: Db) {
+  return (await db.all<{ word: string }>(`SELECT word FROM ng_words ORDER BY word`)).map((r) => r.word);
+}

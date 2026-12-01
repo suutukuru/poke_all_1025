@@ -1,0 +1,38 @@
+import { Hono } from "hono";
+import type { Deps, Env } from "./env";
+import { api } from "./routes/api";
+import { admin } from "./routes/admin";
+import { maintenancePage, pages } from "./routes/pages";
+import { HttpError } from "./services/relay";
+
+export type AppEnv = { Bindings: Env; Variables: { deps: Deps; adminEmail: string } };
+
+export function createApp(makeDeps: (env: Env) => Deps) {
+  const app = new Hono<AppEnv>();
+
+  app.use("*", async (c, next) => {
+    const deps = makeDeps(c.env);
+    c.set("deps", deps);
+    // メンテナンスモード：環境変数ひとつで全ページ・全API・画像を止める
+    if (deps.config.maintenance) {
+      if (c.req.path.startsWith("/api/")) {
+        return c.json({ error: "メンテナンス中です", code: "maintenance" }, 503, { "Retry-After": "3600" });
+      }
+      return c.html(maintenancePage(deps.config.siteName, deps.config.contactEmail), 503, { "Retry-After": "3600" });
+    }
+    await next();
+  });
+
+  app.route("/api/admin", admin);
+  app.route("/api", api);
+  app.all("/api/*", (c) => c.json({ error: "Not Found", code: "not_found" }, 404));
+  app.route("/", pages);
+
+  app.onError((err, c) => {
+    if (err instanceof HttpError) return c.json({ error: err.message, code: err.code }, err.status);
+    console.error(err);
+    return c.json({ error: "サーバーでエラーが発生しました", code: "internal" }, 500);
+  });
+
+  return app;
+}

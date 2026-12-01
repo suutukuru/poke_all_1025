@@ -1,0 +1,169 @@
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Db, SqlValue, Statement } from "../src/worker/adapters/db";
+import type { Storage, StoredObject } from "../src/worker/adapters/storage";
+import { parseConfig, type AppConfig, type Deps, type Env } from "../src/worker/env";
+import { createApp } from "../src/worker/app";
+// @ts-expect-error JS module
+import { parsePokemonCsv, toSql } from "../scripts/seed-pokemons.mjs";
+
+/** テスト用：Node 組み込みの SQLite で Db アダプターを実装（D1 と同じ SQL がそのまま動く） */
+export class SqliteDb implements Db {
+  readonly raw = new DatabaseSync(":memory:");
+  async all<T>(sql: string, params: SqlValue[] = []) {
+    return this.raw.prepare(sql).all(...params) as T[];
+  }
+  async first<T>(sql: string, params: SqlValue[] = []) {
+    return (this.raw.prepare(sql).get(...params) as T | undefined) ?? null;
+  }
+  async run(sql: string, params: SqlValue[] = []) {
+    const r = this.raw.prepare(sql).run(...params);
+    return { changes: Number(r.changes) };
+  }
+  async batch(statements: Statement[]) {
+    this.raw.exec("BEGIN");
+    try {
+      const out = statements.map((s) => ({ changes: Number(this.raw.prepare(s.sql).run(...(s.params ?? [])).changes) }));
+      this.raw.exec("COMMIT");
+      return out;
+    } catch (e) {
+      this.raw.exec("ROLLBACK");
+      throw e;
+    }
+  }
+}
+
+export class MemoryStorage implements Storage {
+  readonly objects = new Map<string, { data: ArrayBuffer; contentType: string }>();
+  async put(key: string, data: ArrayBuffer, contentType: string) {
+    this.objects.set(key, { data, contentType });
+  }
+  async get(key: string): Promise<StoredObject | null> {
+    const o = this.objects.get(key);
+    return o ? { body: o.data, contentType: o.contentType, size: o.data.byteLength } : null;
+  }
+  async delete(key: string) {
+    this.objects.delete(key);
+  }
+  /** 非公開バケットの代わり */
+  readonly privateObjects = new Map<string, { data: ArrayBuffer; contentType: string }>();
+  async quarantine(key: string) {
+    const o = this.objects.get(key);
+    if (!o) return false;
+    this.privateObjects.set(key, o);
+    this.objects.delete(key);
+    return true;
+  }
+  async restore(key: string) {
+    const o = this.privateObjects.get(key);
+    if (!o) return false;
+    this.objects.set(key, o);
+    this.privateObjects.delete(key);
+    return true;
+  }
+  async getQuarantined(key: string) {
+    const o = this.privateObjects.get(key);
+    return o ? { body: o.data, contentType: o.contentType, size: o.data.byteLength } : null;
+  }
+}
+
+export const SAMPLE_CSV = `order,dex,name,generation
+1,25,ピカチュウ,1
+2,1,フシギダネ,1
+3,4,ヒトカゲ,1
+4,7,ゼニガメ,1
+5,133,イーブイ,1
+`;
+
+export function setupDb(csv = SAMPLE_CSV) {
+  const db = new SqliteDb();
+  const dir = join(import.meta.dirname, "../migrations");
+  for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) db.raw.exec(readFileSync(join(dir, f), "utf8"));
+  db.raw.exec(toSql(parsePokemonCsv(csv)));
+  return db;
+}
+
+export interface TestCtx {
+  db: SqliteDb;
+  storage: MemoryStorage;
+  config: AppConfig;
+  clock: { now: Date };
+  turnstile: { ok: boolean };
+  deps: Deps;
+  app: ReturnType<typeof createApp>;
+}
+
+export function setup(envOverrides: Partial<Env> = {}): TestCtx {
+  const db = setupDb();
+  const storage = new MemoryStorage();
+  const config = parseConfig({ ENVIRONMENT: "development", TOKEN_PEPPER: "test", ...envOverrides });
+  const clock = { now: new Date("2026-12-01T00:00:00Z") };
+  const turnstile = { ok: true };
+  const deps: Deps = { db, storage, config, now: () => clock.now, verifyTurnstile: async () => turnstile.ok };
+  const app = createApp(() => deps);
+  return { db, storage, config, clock, turnstile, deps, app };
+}
+
+/** ヘッダーだけ本物の最小 PNG（寸法検証用） */
+export function fakePng(width: number, height: number, padTo = 64): Uint8Array<ArrayBuffer> {
+  const b = new Uint8Array(Math.max(33, padTo));
+  b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const dv = new DataView(b.buffer);
+  dv.setUint32(8, 13);
+  b.set([0x49, 0x48, 0x44, 0x52], 12); // IHDR
+  dv.setUint32(16, width);
+  dv.setUint32(20, height);
+  return b;
+}
+
+/** ヘッダーだけ本物の最小 WebP（VP8L） */
+export function fakeWebp(width: number, height: number, total = 64): Uint8Array<ArrayBuffer> {
+  const b = new Uint8Array(total);
+  const dv = new DataView(b.buffer);
+  b.set([...new TextEncoder().encode("RIFF")], 0);
+  dv.setUint32(4, total - 8, true);
+  b.set([...new TextEncoder().encode("WEBPVP8L")], 8);
+  dv.setUint32(16, total - 20, true);
+  b[20] = 0x2f;
+  dv.setUint32(21, ((width - 1) & 0x3fff) | (((height - 1) & 0x3fff) << 14), true);
+  return b;
+}
+
+export function anonToken(n = 1) {
+  return `test-anon-token-${String(n).padStart(4, "0")}`;
+}
+
+export interface PostOpts {
+  parentToken?: string;
+  start?: number;
+  pokemonId: number;
+  nickname?: string;
+  anon?: string;
+  ip?: string;
+  image?: Uint8Array<ArrayBuffer>;
+  ogp?: Uint8Array<ArrayBuffer>;
+}
+
+export async function post(ctx: TestCtx, o: PostOpts) {
+  const form = new FormData();
+  if (o.parentToken) form.set("parent_token", o.parentToken);
+  if (o.start != null) form.set("start_pokemon_id", String(o.start));
+  form.set("pokemon_id", String(o.pokemonId));
+  if (o.nickname) form.set("nickname", o.nickname);
+  form.set("cf-turnstile-response", "x");
+  form.set("image", new Blob([o.image ?? fakeWebp(512, 512)], { type: "image/webp" }), "a.webp");
+  form.set("ogp", new Blob([o.ogp ?? fakePng(1200, 630)], { type: "image/png" }), "o.png");
+  const res = await ctx.app.request(
+    "/api/submissions",
+    { method: "POST", body: form, headers: { "X-Anon-Token": o.anon ?? anonToken(), "CF-Connecting-IP": o.ip ?? "203.0.113.1" } },
+    {} as Env,
+  );
+  const body = (await res.json()) as { id?: string; shareToken?: string; error?: string; code?: string };
+  return { status: res.status, body };
+}
+
+export async function get(ctx: TestCtx, path: string, headers: Record<string, string> = {}) {
+  const res = await ctx.app.request(path, { headers }, {} as Env);
+  return { status: res.status, body: (await res.json()) as any };
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "uroboe-relay",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // ハッシュ付きの JS/CSS などは Worker を通さず無料で配信。HTML（OGP差し込み）・API・画像・メンテナンス判定は Worker を通す
+    "run_worker_first": ["/*", "!/assets/*", "!/favicon.svg", "!/robots.txt"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "uroboe-relay",
+      // `npx wrangler d1 create uroboe-relay` で発行された ID に置き換える
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      // `npx wrangler r2 bucket create uroboe-relay-images`
+      // 公開してよい画像だけを置く（IMAGE_BASE_URL で R2 のカスタムドメインから直接配信してもよい）
+      "bucket_name": "uroboe-relay-images"
+    },
+    {
+      // 非公開。非表示にした画像の退避先とDBバックアップ。公開ドメインは絶対に付けない
+      // `npx wrangler r2 bucket create uroboe-relay-private`
+      "binding": "PRIVATE_BUCKET",
+      "bucket_name": "uroboe-relay-private"
+    }
+  ],
+  // 1日1回、古いレート制限レコードを掃除する
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    "SITE_NAME": "うろ覚えリレー",
+    "MAINTENANCE_MODE": "false",
+    "ADS_ENABLED": "false",
+    "ADSENSE_CLIENT": "",
+    "ADSENSE_SLOT": "",
+    "TURNSTILE_SITE_KEY": "",
+    "REPORT_HIDE_THRESHOLD": "3",
+    "RATE_LIMIT_MAX": "10",
+    "RATE_LIMIT_WINDOW_SEC": "600",
+    "BATON_HOURS": "48",
+    "ADMIN_EMAILS": "",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "IMAGE_BASE_URL": "",
+    "CONTACT_EMAIL": ""
+  }
+  // シークレット（`npx wrangler secret put <NAME>`）: TOKEN_PEPPER, TURNSTILE_SECRET_KEY
+}

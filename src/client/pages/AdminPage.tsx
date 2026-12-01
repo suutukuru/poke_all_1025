@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useState } from "react";
+import { adminFetch } from "../api";
+import { REPORT_REASONS, type ReportReason } from "../../shared/constants";
+import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
+import { useTitle } from "../hooks";
+
+const FILTERS = [
+  { key: "reported", label: "通報あり" },
+  { key: "hidden", label: "非表示" },
+  { key: "deleted", label: "削除済み" },
+  { key: "recent", label: "最新100件" },
+] as const;
+
+const STATUS_LABEL: Record<SubmissionStatus, string> = { visible: "公開中", hidden: "非表示", deleted: "削除" };
+
+/** 管理画面。Cloudflare Access で保護し、アプリ側でも ADMIN_EMAILS を照合する */
+export function AdminPage() {
+  useTitle("管理画面");
+  const [me, setMe] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("reported");
+  const [items, setItems] = useState<AdminSubmission[]>([]);
+  const [words, setWords] = useState<{ word: string; created_at: string }[]>([]);
+  const [newWord, setNewWord] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    adminFetch<{ email: string }>("/me")
+      .then((r) => setMe(r.email))
+      .catch((e) => setAuthError(e.message));
+  }, []);
+
+  const reload = useCallback(async () => {
+    const [s, w] = await Promise.all([
+      adminFetch<{ items: AdminSubmission[] }>(`/submissions?filter=${filter}`),
+      adminFetch<{ items: { word: string; created_at: string }[] }>("/ngwords"),
+    ]);
+    setItems(s.items);
+    setWords(w.items);
+  }, [filter]);
+
+  useEffect(() => {
+    if (me) reload().catch((e) => setMsg(e.message));
+  }, [me, reload]);
+
+  const changeStatus = async (id: string, status: SubmissionStatus) => {
+    if (status === "deleted" && !confirm("この投稿を削除しますか？（あとで復元できます）")) return;
+    try {
+      await adminFetch(`/submissions/${id}/status`, { method: "POST", body: { status } });
+      setMsg(`${id} を「${STATUS_LABEL[status]}」にしました`);
+      await reload();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "失敗しました");
+    }
+  };
+
+  const addWord = async () => {
+    if (!newWord.trim()) return;
+    await adminFetch("/ngwords", { method: "POST", body: { word: newWord } }).catch((e) => setMsg(e.message));
+    setNewWord("");
+    await reload();
+  };
+
+  const removeWord = async (w: string) => {
+    await adminFetch(`/ngwords/${encodeURIComponent(w)}`, { method: "DELETE" }).catch((e) => setMsg(e.message));
+    await reload();
+  };
+
+  if (authError) return <p className="error">{authError}</p>;
+  if (!me) return <p className="loading">確認中…</p>;
+
+  return (
+    <div className="admin">
+      <h1 className="title">管理画面</h1>
+      <p className="muted small">ログイン中：{me}</p>
+      {msg && <p className="notice">{msg}</p>}
+
+      <div className="tabs">
+        {FILTERS.map((f) => (
+          <button key={f.key} type="button" className={`tab${filter === f.key ? " is-on" : ""}`} onClick={() => setFilter(f.key)}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {items.length === 0 ? (
+        <p className="muted">該当する投稿はありません</p>
+      ) : (
+        <div className="admin-list">
+          {items.map((s) => (
+            <div key={s.id} className={`admin-item status-${s.status}`}>
+              <a href={s.imageUrl} target="_blank" rel="noreferrer">
+                <img src={s.imageUrl} alt="" width={140} height={140} loading="lazy" />
+              </a>
+              <div className="admin-info">
+                <p>
+                  <strong>{s.pokemon.name}</strong>（{s.depth}代目）・{STATUS_LABEL[s.status]}
+                </p>
+                <p className="small">ニックネーム：{s.nickname ?? "—"}</p>
+                <p className="small">
+                  通報 {s.reportCount}件
+                  {Object.entries(s.reasons).map(([k, n]) => (
+                    <span key={k} className="chip small">
+                      {REPORT_REASONS[k as ReportReason] ?? k} ×{n}
+                    </span>
+                  ))}
+                </p>
+                <p className="small muted">
+                  {new Date(s.createdAt).toLocaleString("ja-JP")} ・ {s.id}
+                </p>
+                <div className="row">
+                  {s.status === "visible" && <a href={`/s/${s.id}`} target="_blank" rel="noreferrer" className="btn btn-small btn-ghost">表示を確認</a>}
+                  {s.status !== "hidden" && (
+                    <button type="button" className="btn btn-small" onClick={() => changeStatus(s.id, "hidden")}>
+                      非表示
+                    </button>
+                  )}
+                  {s.status !== "deleted" && (
+                    <button type="button" className="btn btn-small btn-danger" onClick={() => changeStatus(s.id, "deleted")}>
+                      削除
+                    </button>
+                  )}
+                  {s.status !== "visible" && (
+                    <button type="button" className="btn btn-small btn-ghost" onClick={() => changeStatus(s.id, "visible")}>
+                      復元
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <section className="panel">
+        <h2 className="section-title">ニックネームのNGワード</h2>
+        <p className="muted small">ひらがな/カタカナ、全角/半角、空白や記号の違いは同一視して判定します。</p>
+        <div className="row">
+          <input value={newWord} onChange={(e) => setNewWord(e.target.value)} placeholder="追加するNGワード" />
+          <button type="button" className="btn btn-small" onClick={addWord}>
+            追加
+          </button>
+        </div>
+        <div className="chips">
+          {words.map((w) => (
+            <span key={w.word} className="chip">
+              {w.word}
+              <button type="button" className="chip-x" onClick={() => removeWord(w.word)} aria-label={`${w.word}を削除`}>
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

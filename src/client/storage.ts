@@ -1,0 +1,49 @@
+// localStorage は使えない環境（プライベートモード等）もあるので必ず try/catch する
+const mem = new Map<string, string>();
+
+export function load(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return mem.get(key) ?? null;
+  }
+}
+
+export function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    mem.set(key, value);
+  }
+}
+
+/** 匿名トークン：初回訪問時にブラウザで生成。サーバーにはハッシュだけが保存される */
+export function anonToken(): string {
+  let t = load("uroboe.anon");
+  if (!t || !/^[A-Za-z0-9_-]{16,128}$/.test(t)) {
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    t = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    save("uroboe.anon", t);
+  }
+  return t;
+}
+
+export interface MySubmission {
+  id: string;
+  shareToken: string;
+  pokemonName: string;
+  depth: number;
+  createdAt: string;
+}
+
+/** 将来のマイページ用に、自分の投稿をブラウザに控えておく */
+export function rememberMySubmission(s: MySubmission) {
+  let list: MySubmission[] = [];
+  try {
+    list = JSON.parse(load("uroboe.mine") ?? "[]");
+  } catch {
+    list = [];
+  }
+  list.unshift(s);
+  save("uroboe.mine", JSON.stringify(list.slice(0, 200)));
+}

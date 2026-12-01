@@ -1,0 +1,37 @@
+import { Link, useParams } from "react-router-dom";
+import { useApi, usePaged, useTitle } from "../hooks";
+import { LoadMore, SubmissionGrid } from "../components/SubmissionGrid";
+import { ErrorView, Loading } from "../components/Status";
+import { AdSlot } from "../components/AdSlot";
+import { config } from "../config";
+import type { PokemonPageData, SubmissionSummary } from "../../shared/types";
+
+export function PokemonPage() {
+  const { dex = "" } = useParams();
+  const { data, error } = useApi<PokemonPageData>(`/p/${encodeURIComponent(dex)}`);
+  const paged = usePaged<SubmissionSummary>(`/p/${encodeURIComponent(dex)}`, data?.page ?? null);
+  useTitle(data ? `みんなのうろ覚え「${data.pokemon.name}」— ${config.siteName}` : null);
+
+  if (error) return <ErrorView message={error.message} status={error.status} />;
+  if (!data) return <Loading />;
+
+  return (
+    <div>
+      <div className="panel center">
+        <p className="muted small">No.{String(data.pokemon.id).padStart(4, "0")} ・ 第{data.pokemon.generation}世代</p>
+        <h1 className="title">みんなのうろ覚え「{data.pokemon.name}」</h1>
+        <p>
+          <strong>{data.count}</strong> 枚の絵が集まっています
+        </p>
+        {data.startable && (
+          <Link className="btn" to={`/p/${data.pokemon.id}/draw`}>
+            {data.count === 0 ? "最初の1枚を描いてリレーを始める" : "ここから新しいリレーを始める"}
+          </Link>
+        )}
+      </div>
+      <SubmissionGrid items={paged.items} showName={false} empty="まだ誰も描いていません" />
+      <LoadMore onClick={paged.loadMore} loading={paged.loading} done={paged.done} />
+      <AdSlot />
+    </div>
+  );
+}

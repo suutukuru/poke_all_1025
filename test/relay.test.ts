@@ -1,0 +1,214 @@
+import { describe, expect, it } from "vitest";
+import { anonToken, fakePng, fakeWebp, get, post, setup } from "./helpers";
+import { setStatus } from "../src/worker/services/relay";
+
+describe("開始投稿（parent_id = NULL）", () => {
+  it("1匹目（order=1）からは何度でも始められる", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    expect(a.status).toBe(201);
+    const b = await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(2) });
+    expect(b.status).toBe(201);
+    const row = ctx.db.raw.prepare("SELECT parent_id, root_id, depth FROM submissions WHERE id = ?").get(a.body.id!) as any;
+    expect(row).toEqual({ parent_id: null, root_id: a.body.id, depth: 1 });
+  });
+
+  it("投稿0件のポケモンからは始められるが、投稿があるとリンク経由のみ", async () => {
+    const ctx = setup();
+    expect((await get(ctx, "/api/start/4")).body.allowed).toBe(true);
+    expect((await post(ctx, { start: 4, pokemonId: 4 })).status).toBe(201);
+    expect((await get(ctx, "/api/start/4")).body.allowed).toBe(false);
+    const again = await post(ctx, { start: 4, pokemonId: 4, anon: anonToken(2) });
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe("not_startable");
+  });
+
+  it("唯一の投稿が非表示になったら、また空きお題に戻る", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 4, pokemonId: 4 });
+    await setStatus(ctx.deps, a.body.id!, "hidden");
+    expect((await get(ctx, "/api/start/4")).body.allowed).toBe(true);
+  });
+
+  it("start と pokemon_id が食い違うと拒否", async () => {
+    const ctx = setup();
+    expect((await post(ctx, { start: 25, pokemonId: 1 })).status).toBe(400);
+  });
+});
+
+describe("子投稿のお題検証", () => {
+  it("親の order + 1 のポケモンだけ許可し、root_id / depth / child_count を正しく設定する", async () => {
+    const ctx = setup();
+    const root = await post(ctx, { start: 25, pokemonId: 25 });
+    const wrong = await post(ctx, { parentToken: root.body.shareToken, pokemonId: 4 });
+    expect(wrong.status).toBe(409);
+    expect(wrong.body.code).toBe("wrong_pokemon");
+
+    const child = await post(ctx, { parentToken: root.body.shareToken, pokemonId: 1 });
+    expect(child.status).toBe(201);
+    const grand = await post(ctx, { parentToken: child.body.shareToken, pokemonId: 4 });
+    expect(grand.status).toBe(201);
+    const row = ctx.db.raw.prepare("SELECT parent_id, root_id, depth FROM submissions WHERE id = ?").get(grand.body.id!) as any;
+    expect(row).toEqual({ parent_id: child.body.id, root_id: root.body.id, depth: 3 });
+    const parent = ctx.db.raw.prepare("SELECT child_count FROM submissions WHERE id = ?").get(root.body.id!) as any;
+    expect(parent.child_count).toBe(1);
+  });
+
+  it("同じリンクから何人でも投稿でき、別々の子になる", async () => {
+    const ctx = setup();
+    const root = await post(ctx, { start: 25, pokemonId: 25 });
+    for (let i = 0; i < 3; i++) {
+      expect((await post(ctx, { parentToken: root.body.shareToken, pokemonId: 1, anon: anonToken(10 + i) })).status).toBe(201);
+    }
+    const detail = await get(ctx, `/api/s/${root.body.id}`);
+    expect(detail.body.children).toHaveLength(3);
+    expect(detail.body.childCount).toBe(3);
+  });
+
+  it("最後のポケモンの次はない", async () => {
+    const ctx = setup();
+    const last = await post(ctx, { start: 133, pokemonId: 133 });
+    const res = await post(ctx, { parentToken: last.body.shareToken, pokemonId: 25 });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("chain_end");
+    expect((await get(ctx, `/api/r/${last.body.shareToken}`)).body.hasNext).toBe(false);
+  });
+
+  it("is_active = 0 のポケモンは飛ばす", async () => {
+    const ctx = setup();
+    ctx.db.raw.exec("UPDATE pokemons SET is_active = 0 WHERE id = 1");
+    const root = await post(ctx, { start: 25, pokemonId: 25 });
+    expect((await get(ctx, `/api/r/${root.body.shareToken}/next`)).body.pokemon).toEqual({ id: 4, name: "ヒトカゲ" });
+    expect((await post(ctx, { parentToken: root.body.shareToken, pokemonId: 4 })).status).toBe(201);
+  });
+
+  it("親が hidden / deleted なら子投稿できず、リンクも無効", async () => {
+    const ctx = setup();
+    for (const status of ["hidden", "deleted"] as const) {
+      const root = await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(status === "hidden" ? 1 : 2) });
+      await setStatus(ctx.deps, root.body.id!, status);
+      const res = await post(ctx, { parentToken: root.body.shareToken, pokemonId: 1 });
+      expect(res.status).toBe(404);
+      expect((await get(ctx, `/api/r/${root.body.shareToken}`)).status).toBe(404);
+      expect((await get(ctx, `/api/r/${root.body.shareToken}/next`)).status).toBe(404);
+      expect((await get(ctx, `/api/s/${root.body.id}`)).status).toBe(404);
+    }
+  });
+
+  it("存在しないトークンは404", async () => {
+    const ctx = setup();
+    expect((await post(ctx, { parentToken: "doesNotExist123", pokemonId: 1 })).status).toBe(404);
+  });
+});
+
+describe("リンク着地では次のお題を伏せる", () => {
+  it("/api/r/:token は次のポケモン名を含まず、/next で初めて返す", async () => {
+    const ctx = setup();
+    const root = await post(ctx, { start: 25, pokemonId: 25 });
+    const landing = await get(ctx, `/api/r/${root.body.shareToken}`);
+    expect(landing.status).toBe(200);
+    expect(JSON.stringify(landing.body)).not.toContain("フシギダネ");
+    const next = await get(ctx, `/api/r/${root.body.shareToken}/next`);
+    expect(next.body).toEqual({ pokemon: { id: 1, name: "フシギダネ" }, depth: 2 });
+  });
+
+  it("全ポケモン一覧は図鑑番号順で、お題順を含まない", async () => {
+    const ctx = setup();
+    const dex = await get(ctx, "/api/dex");
+    expect(dex.body.map((p: any) => p.id)).toEqual([1, 4, 7, 25, 133]);
+    expect(Object.keys(dex.body[0]).sort()).toEqual(["count", "generation", "id", "name"]);
+  });
+});
+
+describe("画像の検証", () => {
+  it("WebP と PNG の 512x512 を受け付ける", async () => {
+    const ctx = setup();
+    expect((await post(ctx, { start: 25, pokemonId: 25, image: fakePng(512, 512) })).status).toBe(201);
+    expect((await post(ctx, { start: 25, pokemonId: 25, image: fakeWebp(512, 512) })).status).toBe(201);
+    expect([...ctx.storage.objects.keys()].some((k) => k.endsWith(".png") && k.startsWith("s/"))).toBe(true);
+  });
+
+  it("寸法違い・形式違い・サイズ超過は400", async () => {
+    const ctx = setup();
+    const cases = [
+      fakeWebp(500, 512),
+      fakePng(512, 511),
+      new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'></svg>"),
+      fakeWebp(512, 512, 300 * 1024 + 2),
+    ];
+    for (const image of cases) {
+      const res = await post(ctx, { start: 25, pokemonId: 25, image, anon: anonToken(Math.floor(Math.random() * 9999)) });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("bad_image");
+    }
+  });
+
+  it("RIFF のサイズが実データと合わない WebP は拒否", async () => {
+    const ctx = setup();
+    const img = fakeWebp(512, 512);
+    new DataView(img.buffer).setUint32(4, 9999, true);
+    expect((await post(ctx, { start: 25, pokemonId: 25, image: img })).body.code).toBe("bad_image");
+  });
+
+  it("OGP画像は 1200x630 の PNG のみ", async () => {
+    const ctx = setup();
+    expect((await post(ctx, { start: 25, pokemonId: 25, ogp: fakePng(1200, 600) })).body.code).toBe("bad_ogp");
+    expect((await post(ctx, { start: 25, pokemonId: 25, ogp: fakeWebp(1200, 630) })).body.code).toBe("bad_ogp");
+  });
+});
+
+describe("レート制限・Turnstile・匿名トークン", () => {
+  it("同じ匿名トークンは10分に10件まで", async () => {
+    const ctx = setup();
+    for (let i = 0; i < 10; i++) {
+      expect((await post(ctx, { start: 25, pokemonId: 25, ip: `198.51.100.${i}` })).status).toBe(201);
+    }
+    const over = await post(ctx, { start: 25, pokemonId: 25, ip: "198.51.100.99" });
+    expect(over.status).toBe(429);
+    ctx.clock.now = new Date(ctx.clock.now.getTime() + 600_000);
+    expect((await post(ctx, { start: 25, pokemonId: 25, ip: "198.51.100.100" })).status).toBe(201);
+  });
+
+  it("同じIPは匿名トークンを変えても10分に10件まで", async () => {
+    const ctx = setup();
+    for (let i = 0; i < 10; i++) {
+      expect((await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(100 + i) })).status).toBe(201);
+    }
+    expect((await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(999) })).status).toBe(429);
+  });
+
+  it("Turnstile に失敗したら403", async () => {
+    const ctx = setup();
+    ctx.turnstile.ok = false;
+    expect((await post(ctx, { start: 25, pokemonId: 25 })).status).toBe(403);
+  });
+
+  it("匿名トークンがなければ400、DBにはハッシュだけ保存", async () => {
+    const ctx = setup();
+    expect((await post(ctx, { start: 25, pokemonId: 25, anon: "short" })).status).toBe(400);
+    const ok = await post(ctx, { start: 25, pokemonId: 25 });
+    const row = ctx.db.raw.prepare("SELECT author_token_hash FROM submissions WHERE id = ?").get(ok.body.id!) as any;
+    expect(row.author_token_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.author_token_hash).not.toContain(anonToken());
+  });
+});
+
+describe("ニックネーム", () => {
+  it("NGワードは表記ゆれ込みで弾く", async () => {
+    const ctx = setup();
+    ctx.db.raw.exec("INSERT INTO ng_words (word, created_at) VALUES ('ばか', 'x')");
+    for (const nickname of ["バカ", "ﾊﾞｶ太郎", "ば か"]) {
+      const res = await post(ctx, { start: 25, pokemonId: 25, nickname, anon: anonToken(nickname.length + 50) });
+      expect(res.body.code).toBe("ng_word");
+    }
+  });
+
+  it("URL・長すぎる名前は弾き、普通の名前は通す", async () => {
+    const ctx = setup();
+    expect((await post(ctx, { start: 25, pokemonId: 25, nickname: "https://spam.example" })).body.code).toBe("bad_nickname");
+    expect((await post(ctx, { start: 25, pokemonId: 25, nickname: "あ".repeat(17) })).body.code).toBe("bad_nickname");
+    const ok = await post(ctx, { start: 25, pokemonId: 25, nickname: "  ピカ好き  " });
+    expect(ok.status).toBe(201);
+    expect((await get(ctx, `/api/s/${ok.body.id}`)).body.nickname).toBe("ピカ好き");
+  });
+});

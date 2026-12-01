@@ -1,0 +1,99 @@
+// API のレスポンス型（クライアントとサーバーで共有）
+
+export type SubmissionStatus = "visible" | "hidden" | "deleted";
+
+export interface PokemonRef {
+  id: number; // 全国図鑑番号
+  name: string;
+}
+
+export interface SubmissionSummary {
+  id: string;
+  imageUrl: string;
+  pokemon: PokemonRef;
+  depth: number;
+  nickname: string | null;
+  childCount: number;
+  createdAt: string;
+}
+
+export interface SubmissionDetail extends SubmissionSummary {
+  shareToken: string;
+  rootId: string;
+  parent: SubmissionSummary | null;
+  children: SubmissionSummary[];
+  hasNext: boolean;
+  /** 通報がある投稿のページには広告を出さない */
+  adsAllowed: boolean;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface HomeData {
+  progress: { posted: number; total: number };
+  recent: SubmissionSummary[];
+  batons: SubmissionSummary[];
+  empty: PokemonRef[];
+  longest: SubmissionSummary[];
+  firstPokemon: PokemonRef | null;
+}
+
+export interface LandingData {
+  parent: SubmissionSummary;
+  shareToken: string;
+  hasNext: boolean;
+  adsAllowed: boolean;
+}
+
+export interface NextData {
+  pokemon: PokemonRef;
+  depth: number;
+}
+
+export interface StartData {
+  pokemon: PokemonRef & { generation: number };
+  allowed: boolean;
+  reason: string | null;
+}
+
+export interface DexEntry extends PokemonRef {
+  generation: number;
+  count: number;
+}
+
+export interface PokemonPageData {
+  pokemon: PokemonRef & { generation: number };
+  count: number;
+  startable: boolean;
+  page: Page<SubmissionSummary>;
+}
+
+export interface CreateSubmissionResult {
+  id: string;
+  shareToken: string;
+}
+
+export interface AdminSubmission {
+  id: string;
+  imageUrl: string;
+  pokemon: PokemonRef;
+  nickname: string | null;
+  status: SubmissionStatus;
+  reportCount: number;
+  depth: number;
+  createdAt: string;
+  reasons: Record<string, number>;
+}
+
+export interface PublicConfig {
+  siteName: string;
+  turnstileSiteKey: string;
+  adsEnabled: boolean;
+  adsenseClient: string;
+  adsenseSlot: string;
+  contactEmail: string;
+  maintenance: boolean;
+}

@@ -1,0 +1,140 @@
+// HTML（SPA）の配信。OGPメタタグと公開設定を index.html に差し込む。画像の配信もここ
+import { Hono, type Context } from "hono";
+import type { AppEnv } from "../app";
+import type { AppConfig } from "../env";
+import { getPokemon, getSubmissionById, getVisibleByToken, imageUrl, ogpKey } from "../services/relay";
+import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
+import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
+import { DISCLAIMER } from "../../shared/constants";
+import type { PublicConfig } from "../../shared/types";
+
+export const pages = new Hono<AppEnv>();
+
+const IMAGE_PATH_RE = /^(s|o)\/[0-9A-HJKMNP-TV-Z]{26}\.(webp|png)$/;
+
+pages.get("/img/*", (c) =>
+  edgeCached(c, 600, async () => {
+    const key = c.req.path.slice("/img/".length);
+    if (!IMAGE_PATH_RE.test(key)) return c.notFound();
+    const obj = await c.var.deps.storage.get(key);
+    if (!obj) return c.notFound();
+    return new Response(obj.body, {
+      headers: { "Content-Type": obj.contentType, "X-Content-Type-Options": "nosniff" },
+    });
+  }),
+);
+
+interface Meta {
+  title: string;
+  description: string;
+  image?: string;
+  noindex?: boolean;
+}
+
+function absolute(origin: string, url: string) {
+  return url.startsWith("http") ? url : origin + url;
+}
+
+async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
+  const { config, db } = c.var.deps;
+  const site = config.siteName;
+  const base: Meta = {
+    title: `${site} — 60秒・うろ覚えで描いてつなぐお絵描きリレー`,
+    description: "ポケモンの名前だけを見て、60秒でうろ覚えのイラストを描き、共有リンクで次の人にお題をつなぐ非公式ファンサイトのお絵描きリレー。",
+  };
+  let m: RegExpMatchArray | null;
+  if ((m = path.match(/^\/r\/([^/]+)\/?$/)) && SHARE_TOKEN_RE.test(m[1])) {
+    const s = await getVisibleByToken(db, m[1]);
+    if (!s) return { ...base, noindex: true };
+    return {
+      title: `${s.depth}代目「${s.pokemon_name}」からのバトン｜次は何のポケモン？ — ${site}`,
+      description: `${s.pokemon_name}をうろ覚えで描いた${s.depth}代目の絵からバトンが届きました。次のお題はリンクを開くまでヒミツ。60秒で描いてつなごう！ #${site}`,
+      image: imageUrl(config, ogpKey(s.id)),
+      noindex: true,
+    };
+  }
+  if ((m = path.match(/^\/s\/([^/]+)\/?$/)) && ULID_RE.test(m[1])) {
+    const s = await getSubmissionById(db, m[1]);
+    if (!s || s.status !== "visible") return { ...base, noindex: true };
+    return {
+      title: `うろ覚えの「${s.pokemon_name}」（${s.depth}代目）— ${site}`,
+      description: `${s.nickname ? `${s.nickname}さんが` : ""}60秒・うろ覚えで描いた${s.pokemon_name}。次は何のポケモン？`,
+      image: imageUrl(config, ogpKey(s.id)),
+    };
+  }
+  if ((m = path.match(/^\/p\/(\d+)\/?$/))) {
+    const p = await getPokemon(db, Number(m[1]));
+    if (p) {
+      return {
+        title: `みんなのうろ覚え「${p.name}」答え合わせ — ${site}`,
+        description: `みんながうろ覚えで描いた${p.name}を並べて見比べよう。`,
+      };
+    }
+  }
+  if (/^\/(admin|me)|\/done\/?$|\/draw\/?$/.test(path)) return { ...base, noindex: true };
+  return base;
+}
+
+export function publicConfig(config: AppConfig): PublicConfig {
+  return {
+    siteName: config.siteName,
+    turnstileSiteKey: config.turnstileSiteKey,
+    adsEnabled: config.adsEnabled,
+    adsenseClient: config.adsenseClient,
+    adsenseSlot: config.adsenseSlot,
+    contactEmail: config.contactEmail,
+    maintenance: config.maintenance,
+  };
+}
+
+function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) {
+  const t = escapeHtml(meta.title);
+  const d = escapeHtml(meta.description);
+  const tags = [
+    `<title>${t}</title>`,
+    `<meta name="description" content="${d}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${escapeHtml(config.siteName)}">`,
+    `<meta property="og:title" content="${t}">`,
+    `<meta property="og:description" content="${d}">`,
+    `<meta property="og:url" content="${escapeHtml(url)}">`,
+    `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}">`,
+    `<meta name="twitter:title" content="${t}">`,
+    `<meta name="twitter:description" content="${d}">`,
+  ];
+  if (meta.image) {
+    const img = escapeHtml(absolute(origin, meta.image));
+    tags.push(
+      `<meta property="og:image" content="${img}">`,
+      `<meta property="og:image:width" content="1200">`,
+      `<meta property="og:image:height" content="630">`,
+      `<meta name="twitter:image" content="${img}">`,
+    );
+  }
+  if (meta.noindex) tags.push(`<meta name="robots" content="noindex">`);
+  tags.push(`<script>window.__APP_CONFIG__=${scriptJson(publicConfig(config))}</script>`);
+  return tags.join("\n    ");
+}
+
+pages.get("*", async (c) => {
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  if (!(res.headers.get("Content-Type") ?? "").includes("text/html")) return res;
+  const url = new URL(c.req.url);
+  const meta = await metaFor(c, url.pathname);
+  const html = (await res.text()).replace("<!--app-head-->", renderHead(meta, url.origin, url.origin + url.pathname, c.var.deps.config));
+  return new Response(html, {
+    status: res.status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+    },
+  });
+});
+
+export function maintenancePage(siteName: string, contactEmail: string) {
+  return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>メンテナンス中 — ${escapeHtml(siteName)}</title>
+<style>body{font-family:system-ui,sans-serif;background:#fffbea;color:#333;margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}h1{font-size:1.4rem}footer{margin-top:48px;font-size:.75rem;color:#777;max-width:560px}</style></head>
+<body><h1>ただいまメンテナンス中です</h1><p>しばらくしてからもう一度アクセスしてください。</p>${contactEmail ? `<p>お問い合わせ：${escapeHtml(contactEmail)}</p>` : ""}<footer>${escapeHtml(DISCLAIMER)}</footer></body></html>`;
+}

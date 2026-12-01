@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.wrangler/
+.seed/
+.dev.vars
+data/pokemons.csv
+*.log
+.DS_Store
