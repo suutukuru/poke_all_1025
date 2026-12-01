@@ -157,24 +157,12 @@ describe("画像の検証", () => {
   });
 });
 
-describe("レート制限・Turnstile・匿名トークン", () => {
-  it("同じ匿名トークンは10分に10件まで", async () => {
+describe("連続投稿・Turnstile・匿名トークン", () => {
+  it("連続投稿は制限しない（同じ匿名トークン・同じIPで30件続けても通る）", async () => {
     const ctx = setup();
-    for (let i = 0; i < 10; i++) {
-      expect((await post(ctx, { start: 25, pokemonId: 25, ip: `198.51.100.${i}` })).status).toBe(201);
+    for (let i = 0; i < 30; i++) {
+      expect((await post(ctx, { start: 25, pokemonId: 25 })).status).toBe(201);
     }
-    const over = await post(ctx, { start: 25, pokemonId: 25, ip: "198.51.100.99" });
-    expect(over.status).toBe(429);
-    ctx.clock.now = new Date(ctx.clock.now.getTime() + 600_000);
-    expect((await post(ctx, { start: 25, pokemonId: 25, ip: "198.51.100.100" })).status).toBe(201);
-  });
-
-  it("同じIPは匿名トークンを変えても10分に10件まで", async () => {
-    const ctx = setup();
-    for (let i = 0; i < 10; i++) {
-      expect((await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(100 + i) })).status).toBe(201);
-    }
-    expect((await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(999) })).status).toBe(429);
   });
 
   it("Turnstile に失敗したら403", async () => {

@@ -65,7 +65,6 @@ npm run deploy
 | `ADMIN_EMAILS` | 管理者メール（カンマ区切り） |
 | `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` | Cloudflare Access のチームドメインと Application AUD。設定時はアプリ側でも JWT を検証 |
 | `REPORT_HIDE_THRESHOLD` | 自動非表示になる通報数（既定3） |
-| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SEC` | 投稿のレート制限（既定 10件/600秒、IP と匿名トークンそれぞれ） |
 | `BATON_HOURS` | 迷子のバトンになるまでの時間（既定48） |
 | `IMAGE_BASE_URL` | R2 公開ドメインから画像を直接配信する場合のURL（未設定なら Worker の `/img/` 経由） |
 | `CONTACT_EMAIL` | 権利者・削除依頼の連絡先 |
@@ -80,7 +79,7 @@ D1 のバックアップは `.github/workflows/backup.yml`（週1回、`BACKUP_E
 - **非公開バケットを追加**：非表示にした画像を同じバケットの別パスに置くと公開ドメイン経由で見えてしまうため、退避先を別バケットに。
 - **集計テーブル `pokemon_stats` と `rate_limits`、`ng_words` を追加**：進捗・空きお題・一覧を D1 の読み取り少なめで出すため。
 - **`child_count` は visible な子の数**：子が非表示になると親が再び迷子のバトンに戻ります。
-- **連続チャレンジは「最初の1匹を含めて最大3匹」**と解釈（`MAX_STREAK` で変更可）。
+- **連続投稿は制限しない**：投稿のレート制限はなし、連続チャレンジも上限なし（最後のポケモンまで続けられる）。ボット対策は Turnstile のみ。通報の連打だけは匿名トークンごとに10分30件まで。
 - 開始投稿用のURL `/p/{dex}/draw`、一覧ページ `/batons` `/recent` を追加。
 - 白紙の絵は投稿できません。投稿後の本人削除は未実装（未決定事項のため。規約では窓口経由と記載）。
 - 投稿者の削除や投稿詳細は `hidden` / `deleted` ともソフト削除（管理画面から復元可）。

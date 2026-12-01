@@ -7,7 +7,7 @@ import { config } from "../config";
 import { Turnstile } from "../components/Turnstile";
 import { ErrorView, Loading } from "../components/Status";
 import { load, rememberMySubmission, save } from "../storage";
-import { DRAW_SECONDS, MAX_STREAK, NICKNAME_MAX_LENGTH } from "../../shared/constants";
+import { DRAW_SECONDS, NICKNAME_MAX_LENGTH } from "../../shared/constants";
 import type { CreateSubmissionResult, NextData, PokemonRef, StartData } from "../../shared/types";
 import { useTitle } from "../hooks";
 
@@ -37,7 +37,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   const { token = "", dex = "" } = useParams();
   const [search] = useSearchParams();
   const navigate = useNavigate();
-  const streak = Math.min(Math.max(Number(search.get("streak")) || 1, 1), MAX_STREAK);
+  const streak = Math.max(Math.floor(Number(search.get("streak"))) || 1, 1);
   const autoStart = search.get("go") === "1";
 
   const [phase, setPhase] = useState<Phase>("ready");
@@ -180,7 +180,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   if (phase === "ready" || phase === "loading") {
     return (
       <div className="panel center ready">
-        {streak > 1 && <p className="streak">連続チャレンジ {streak}/{MAX_STREAK}匹目</p>}
+        {streak > 1 && <p className="streak">連続チャレンジ {streak}匹目</p>}
         {mode === "start" && topic ? (
           <>
             <p className="eyebrow">新しいリレーのスタート</p>
@@ -210,7 +210,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       <div className="topic-bar">
         <div>
           <span className="eyebrow">
-            {topic!.depth}代目のお題{streak > 1 && `（連続 ${streak}/${MAX_STREAK}）`}
+            {topic!.depth}代目のお題{streak > 1 && `（連続 ${streak}匹目）`}
           </span>
           <strong className="topic-inline">{topic!.pokemon.name}</strong>
         </div>

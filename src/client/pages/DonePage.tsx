@@ -4,7 +4,6 @@ import { ShareButtons, shareUrlFor } from "../components/ShareButtons";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
-import { MAX_STREAK } from "../../shared/constants";
 import type { SubmissionDetail } from "../../shared/types";
 
 interface DoneState {
@@ -18,7 +17,7 @@ export function DonePage() {
   const { id = "" } = useParams();
   const [search] = useSearchParams();
   const state = useLocation().state as DoneState | null;
-  const streak = Math.min(Math.max(Number(search.get("streak")) || 1, 1), MAX_STREAK);
+  const streak = Math.max(Math.floor(Number(search.get("streak"))) || 1, 1);
   const { data, error } = useApi<SubmissionDetail>(`/s/${id}`);
   useTitle(`投稿できました — ${config.siteName}`);
 
@@ -32,7 +31,7 @@ export function DonePage() {
 
   const url = shareUrlFor(token);
   const text = `うろ覚えで「${name}」を描いたよ！（${depth}代目）次は何のポケモン？👇 60秒で続きを描いてね`;
-  const canContinue = streak < MAX_STREAK && (data ? data.hasNext : true);
+  const canContinue = data?.hasNext === true;
 
   return (
     <div className="done">
@@ -51,18 +50,16 @@ export function DonePage() {
         {canContinue ? (
           <>
             <p>
-              まだ描ける？ <strong>連続チャレンジ</strong>（あと{MAX_STREAK - streak}匹）
+              まだ描ける？ <strong>連続チャレンジ</strong>{streak > 1 && `（いま${streak}匹連続）`}
             </p>
             <Link className="btn" to={`/r/${token}/draw?go=1&streak=${streak + 1}`}>
               続けて次のお題を描く
             </Link>
             <p className="fine">続けて描いた場合は、最後に描いた絵のリンクを共有してね。</p>
           </>
-        ) : streak >= MAX_STREAK ? (
-          <p>🔥 連続チャレンジ達成！あとはバトンを誰かに渡そう。</p>
-        ) : (
+        ) : data ? (
           <p>🏁 このリレーはゴールに到達しました！</p>
-        )}
+        ) : null}
         <p>
           <Link to={`/s/${id}`}>投稿の詳細を見る</Link> ・ <Link to="/">ホームへ</Link>
         </p>

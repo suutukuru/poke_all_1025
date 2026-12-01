@@ -35,7 +35,7 @@
       "bucket_name": "uroboe-relay-private"
     }
   ],
-  // 1日1回、古いレート制限レコードを掃除する
+  // 1日1回、古い通報レート制限レコードを掃除する
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
     "SITE_NAME": "うろ覚えリレー",
@@ -45,8 +45,6 @@
     "ADSENSE_SLOT": "",
     "TURNSTILE_SITE_KEY": "",
     "REPORT_HIDE_THRESHOLD": "3",
-    "RATE_LIMIT_MAX": "10",
-    "RATE_LIMIT_WINDOW_SEC": "600",
     "BATON_HOURS": "48",
     "ADMIN_EMAILS": "",
     "ACCESS_TEAM_DOMAIN": "",

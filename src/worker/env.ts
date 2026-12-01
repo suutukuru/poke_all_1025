@@ -16,8 +16,6 @@ export interface Env {
   TURNSTILE_SECRET_KEY?: string;
   TOKEN_PEPPER?: string;
   REPORT_HIDE_THRESHOLD?: string;
-  RATE_LIMIT_MAX?: string;
-  RATE_LIMIT_WINDOW_SEC?: string;
   BATON_HOURS?: string;
   ADMIN_EMAILS?: string;
   ACCESS_TEAM_DOMAIN?: string;
@@ -37,8 +35,6 @@ export interface AppConfig {
   turnstileSecret: string;
   tokenPepper: string;
   reportHideThreshold: number;
-  rateLimitMax: number;
-  rateLimitWindowSec: number;
   batonHours: number;
   adminEmails: string[];
   accessTeamDomain: string;
@@ -73,8 +69,6 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     turnstileSecret: env.TURNSTILE_SECRET_KEY ?? "",
     tokenPepper: env.TOKEN_PEPPER || (isDev ? "dev-pepper" : ""),
     reportHideThreshold: int(env.REPORT_HIDE_THRESHOLD, 3),
-    rateLimitMax: int(env.RATE_LIMIT_MAX, 10),
-    rateLimitWindowSec: int(env.RATE_LIMIT_WINDOW_SEC, 600),
     batonHours: int(env.BATON_HOURS, 48),
     adminEmails: (env.ADMIN_EMAILS ?? "")
       .split(",")

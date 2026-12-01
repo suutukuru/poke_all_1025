@@ -144,7 +144,7 @@ api.get("/s/:id", (c) =>
   }),
 );
 
-/** 投稿：Turnstile → レート制限 → 入力検証 → お題検証 → 保存 */
+/** 投稿：Turnstile → 入力検証 → お題検証 → 保存（連続投稿は制限しない） */
 api.post("/submissions", async (c) => {
   const { deps } = c.var;
   const len = Number(c.req.header("Content-Length") ?? 0);
@@ -152,11 +152,6 @@ api.post("/submissions", async (c) => {
 
   const authorHash = await anonHash(c, deps.config.tokenPepper);
   const ip = clientIp(c);
-
-  const ipKey = ip ? `post:ip:${await hashWithPepper(deps.config.tokenPepper, "ip", ip)}` : null;
-  const okTok = await hitRateLimit(deps, `post:tok:${authorHash}`);
-  const okIp = ipKey ? await hitRateLimit(deps, ipKey) : true;
-  if (!okTok || !okIp) throw new HttpError(429, "投稿が多すぎます。しばらく待ってからもう一度どうぞ", "rate_limited");
 
   let form: FormData;
   try {
@@ -213,7 +208,7 @@ api.post("/submissions/:id/report", async (c) => {
   const id = c.req.param("id");
   if (!ULID_RE.test(id)) throw new HttpError(404, "投稿が見つかりません", "not_found");
   const reporter = await anonHash(c, deps.config.tokenPepper);
-  if (!(await hitRateLimit(deps, `report:tok:${reporter}`, 30))) {
+  if (!(await hitRateLimit(deps, `report:tok:${reporter}`, 30, 600))) {
     throw new HttpError(429, "通報が多すぎます。しばらく待ってからどうぞ", "rate_limited");
   }
   const body = (await c.req.json().catch(() => ({}))) as { reason?: string };

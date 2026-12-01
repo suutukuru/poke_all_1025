@@ -6,8 +6,6 @@ export const OGP_HEIGHT = 630;
 export const OGP_MAX_BYTES = 800 * 1024;
 export const NICKNAME_MAX_LENGTH = 16;
 export const DRAW_SECONDS = 60;
-/** 連続チャレンジ：1回の流れで続けて描ける最大匹数（最初の1匹を含む） */
-export const MAX_STREAK = 3;
 export const HASHTAG = "うろ覚えリレー";
 export const DISCLAIMER =
   "本サイトはファンが運営する非公式サイトであり、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません。";

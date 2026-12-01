@@ -330,8 +330,8 @@ function statsDelta(pokemonId: number, delta: number): Statement {
 
 // ---------- レート制限 ----------
 
-/** 固定ウィンドウ方式。上限を超えたら false */
-export async function hitRateLimit(deps: Deps, key: string, max = deps.config.rateLimitMax, windowSec = deps.config.rateLimitWindowSec) {
+/** 固定ウィンドウ方式。上限を超えたら false（いまは通報の連打対策にだけ使う。投稿には制限をかけない） */
+export async function hitRateLimit(deps: Deps, key: string, max: number, windowSec: number) {
   const windowStart = Math.floor(deps.now().getTime() / 1000 / windowSec) * windowSec;
   const row = await deps.db.first<{ count: number }>(
     `INSERT INTO rate_limits (key, window_start, count) VALUES (?, ?, 1)
