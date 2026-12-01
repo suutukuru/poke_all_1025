@@ -5,7 +5,7 @@
 
 - フロント：React + Vite + TypeScript（スマホ優先）
 - API：Cloudflare Workers + Hono
-- DB：Cloudflare D1 / 画像：Cloudflare R2 / ボット対策：Turnstile / 管理画面：Cloudflare Access
+- DB・画像：Cloudflare D1（カード登録不要。R2 にも切り替え可） / ボット対策：Turnstile / 管理画面：パスワード（Cloudflare Access も可）
 
 ## ディレクトリ構成
 
@@ -44,41 +44,15 @@ npm run preview                 # フロントをビルドして wrangler dev（
 
 ## 本番の準備
 
-**詳しい手順（画面の操作まで）は [docs/DEPLOY.md](docs/DEPLOY.md)。** 以下は要点だけ。
-
-```bash
-npx wrangler d1 create uroboe-relay                 # 出力された database_id を wrangler.jsonc に
-npx wrangler r2 bucket create uroboe-relay-images   # 公開してよい画像だけ
-npx wrangler r2 bucket create uroboe-relay-private  # 非表示画像の退避先・バックアップ（公開しない）
-npx wrangler secret put TOKEN_PEPPER                # 長いランダム文字列
-npx wrangler secret put TURNSTILE_SECRET_KEY
-npm run db:migrate:remote
-npm run db:seed:remote                              # data/pokemons.csv を投入
-npm run deploy
-```
-
-`wrangler.jsonc` の `vars` で設定するもの：
-
-| 変数 | 内容 |
-| --- | --- |
-| `MAINTENANCE_MODE` | `true` で全ページ・API・画像を 503 のメンテナンス表示に |
-| `TURNSTILE_SITE_KEY` | Turnstile のサイトキー |
-| `ADS_ENABLED` / `ADSENSE_CLIENT` / `ADSENSE_SLOT` | 広告（初期は OFF） |
-| `ADMIN_EMAILS` | 管理者メール（カンマ区切り） |
-| `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` | Cloudflare Access のチームドメインと Application AUD。設定時はアプリ側でも JWT を検証 |
-| `REPORT_HIDE_THRESHOLD` | 自動非表示になる通報数（既定3） |
-| `BATON_HOURS` | 迷子のバトンになるまでの時間（既定48） |
-| `IMAGE_BASE_URL` | R2 公開ドメインから画像を直接配信する場合のURL（未設定なら Worker の `/img/` 経由） |
-| `CONTACT_EMAIL` | 権利者・削除依頼の連絡先 |
-
-Cloudflare Access では `/admin` と `/api/admin/*` の両方を保護してください。
-D1 のバックアップは `.github/workflows/backup.yml`（週1回、`BACKUP_ENABLED` 変数と API トークンの Secrets が必要）。
+[docs/DEPLOY.md](docs/DEPLOY.md) を参照（カード登録なしの手順）。
 
 ## 要件定義からの変更・判断した点
 
 - **OGP画像はブラウザで生成**：Workers 無料枠の CPU 10ms では satori + resvg-wasm のラスタライズが収まらないため、投稿時にブラウザの canvas で 1200×630 PNG を作り、サーバーで形式・寸法・サイズを検証して R2 に保存しています（公式素材・公式フォントは不使用）。サーバー生成に切り替える場合も保存先キー（`o/{id}.png`）は同じです。
-- **バックアップは GitHub Actions から `wrangler d1 export`**：同じく CPU 制限のため Cron Trigger ではなく Actions で実行。Cron Trigger はレート制限テーブルの掃除に使用。
-- **非公開バケットを追加**：非表示にした画像を同じバケットの別パスに置くと公開ドメイン経由で見えてしまうため、退避先を別バケットに。
+- **画像は D1 に保存**（R2 はカード登録が必要なため）。共有カード画像は容量節約のため JPEG。`wrangler.jsonc` で R2 を有効にすると自動で R2 保存に切り替わります。
+- **管理画面はパスワード（`ADMIN_PASSWORD`）でも入れる**（Cloudflare Access はカード登録が必要なことがあるため）。
+- **バックアップは D1 の Time Travel（7日間）**。
+- 非表示にした画像は公開の配信から外す（D1 では `is_private`、R2 使用時は非公開バケットへ退避）。
 - **集計テーブル `pokemon_stats` と `rate_limits`、`ng_words` を追加**：進捗・空きお題・一覧を D1 の読み取り少なめで出すため。
 - **`child_count` は visible な子の数**：子が非表示になると親が再び迷子のバトンに戻ります。
 - **連続投稿は制限しない**：投稿のレート制限はなし、連続チャレンジも上限なし（最後のポケモンまで続けられる）。ボット対策は Turnstile のみ。通報の連打だけは匿名トークンごとに10分30件まで。

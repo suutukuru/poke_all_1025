@@ -21,20 +21,11 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [
-    {
-      "binding": "BUCKET",
-      // `npx wrangler r2 bucket create uroboe-relay-images`
-      // 公開してよい画像だけを置く（IMAGE_BASE_URL で R2 のカスタムドメインから直接配信してもよい）
-      "bucket_name": "uroboe-relay-images"
-    },
-    {
-      // 非公開。非表示にした画像の退避先とDBバックアップ。公開ドメインは絶対に付けない
-      // `npx wrangler r2 bucket create uroboe-relay-private`
-      "binding": "PRIVATE_BUCKET",
-      "bucket_name": "uroboe-relay-private"
-    }
-  ],
+  // 画像は D1 に保存する（カード登録不要）。R2 を使いたくなったら下を有効にすると自動で R2 保存に切り替わる
+  // "r2_buckets": [
+  //   { "binding": "BUCKET", "bucket_name": "uroboe-relay-images" },
+  //   { "binding": "PRIVATE_BUCKET", "bucket_name": "uroboe-relay-private" }
+  // ],
   // 1日1回、古い通報レート制限レコードを掃除する
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
@@ -52,5 +43,5 @@
     "IMAGE_BASE_URL": "",
     "CONTACT_EMAIL": ""
   }
-  // シークレット（`npx wrangler secret put <NAME>`）: TOKEN_PEPPER, TURNSTILE_SECRET_KEY
+  // シークレット（`npx wrangler secret put <NAME>`）: TOKEN_PEPPER, TURNSTILE_SECRET_KEY, ADMIN_PASSWORD
 }

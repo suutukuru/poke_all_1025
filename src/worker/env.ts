@@ -3,8 +3,9 @@ import type { Storage } from "./adapters/storage";
 
 export interface Env {
   DB: D1Database;
-  BUCKET: R2Bucket;
-  PRIVATE_BUCKET: R2Bucket;
+  /** 任意：R2 を使う場合だけ（カード登録が必要）。未設定なら画像はD1に保存 */
+  BUCKET?: R2Bucket;
+  PRIVATE_BUCKET?: R2Bucket;
   ASSETS: Fetcher;
   ENVIRONMENT?: string; // "development" のときだけ開発用の緩和を許す
   MAINTENANCE_MODE?: string;
@@ -20,6 +21,7 @@ export interface Env {
   ADMIN_EMAILS?: string;
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
+  ADMIN_PASSWORD?: string;
   IMAGE_BASE_URL?: string;
   CONTACT_EMAIL?: string;
 }
@@ -39,6 +41,7 @@ export interface AppConfig {
   adminEmails: string[];
   accessTeamDomain: string;
   accessAud: string;
+  adminPassword: string;
   imageBaseUrl: string;
   contactEmail: string;
 }
@@ -76,6 +79,7 @@ export function parseConfig(env: Partial<Env>): AppConfig {
       .filter(Boolean),
     accessTeamDomain: (env.ACCESS_TEAM_DOMAIN ?? "").replace(/^https?:\/\//, "").replace(/\/$/, ""),
     accessAud: env.ACCESS_AUD ?? "",
+    adminPassword: env.ADMIN_PASSWORD ?? "",
     imageBaseUrl: (env.IMAGE_BASE_URL ?? "").replace(/\/$/, ""),
     contactEmail: env.CONTACT_EMAIL ?? "",
   };

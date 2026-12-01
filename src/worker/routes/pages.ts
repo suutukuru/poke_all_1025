@@ -10,7 +10,7 @@ import type { PublicConfig } from "../../shared/types";
 
 export const pages = new Hono<AppEnv>();
 
-const IMAGE_PATH_RE = /^(s|o)\/[0-9A-HJKMNP-TV-Z]{26}\.(webp|png)$/;
+const IMAGE_PATH_RE = /^(s|o)\/[0-9A-HJKMNP-TV-Z]{26}\.(webp|png|jpg)$/;
 
 pages.get("/img/*", (c) =>
   edgeCached(c, 600, async () => {

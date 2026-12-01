@@ -51,7 +51,7 @@ export class HttpError extends Error {
 const SUB_SELECT = `SELECT s.*, p.name AS pokemon_name, p."order" AS pokemon_order
   FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id`;
 
-export const ogpKey = (id: string) => `o/${id}.png`;
+export const ogpKey = (id: string) => `o/${id}.jpg`;
 export const imageKeyFor = (id: string, ext: "webp" | "png") => `s/${id}.${ext}`;
 
 export function imageUrl(config: AppConfig, key: string) {
@@ -287,7 +287,7 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
   const imageKey = imageKeyFor(id, input.image.ext);
 
   await deps.storage.put(imageKey, input.image.data, input.image.contentType);
-  if (input.ogp) await deps.storage.put(ogpKey(id), input.ogp.data, "image/png");
+  if (input.ogp) await deps.storage.put(ogpKey(id), input.ogp.data, "image/jpeg");
 
   const statements: Statement[] = [
     {

@@ -140,7 +140,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       if (nickname.trim()) form.set("nickname", nickname.trim());
       form.set("cf-turnstile-response", turnstileToken);
       form.set("image", image, image.type === "image/webp" ? "drawing.webp" : "drawing.png");
-      form.set("ogp", ogp, "ogp.png");
+      form.set("ogp", ogp, "ogp.jpg");
       const res = await apiPost<CreateSubmissionResult>("/submissions", form);
       save("uroboe.nick", nickname.trim());
       rememberMySubmission({

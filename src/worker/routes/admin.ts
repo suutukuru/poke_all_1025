@@ -7,9 +7,32 @@ import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
 
 export const admin = new Hono<AppEnv>();
 
-// 認証：Cloudflare Access の JWT を検証し、ADMIN_EMAILS と照合する
+/** 長さに関係なく一定時間で比較する */
+async function safeEqual(a: string, b: string) {
+  const enc = new TextEncoder();
+  const [ha, hb] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(a)), crypto.subtle.digest("SHA-256", enc.encode(b))]);
+  const x = new Uint8Array(ha);
+  const y = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+const MIN_PASSWORD_LENGTH = 20;
+
+// 認証（どちらか）：
+// 1. ADMIN_PASSWORD：Authorization: Bearer <パスワード>。カード登録不要
+// 2. Cloudflare Access：JWT を検証し、ADMIN_EMAILS と照合する
 admin.use("*", async (c, next) => {
   const cfg = c.var.deps.config;
+  const bearer = (c.req.header("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (cfg.adminPassword.length >= MIN_PASSWORD_LENGTH && bearer) {
+    if (!(await safeEqual(bearer, cfg.adminPassword))) throw new HttpError(403, "パスワードが違います", "forbidden");
+    c.set("adminEmail", "password");
+    await next();
+    c.header("Cache-Control", "no-store");
+    return;
+  }
   let email: string | null = null;
   if (cfg.accessTeamDomain && cfg.accessAud) {
     const jwt = c.req.header("Cf-Access-Jwt-Assertion") ?? "";

@@ -35,7 +35,7 @@ describe("通報と自動非表示", () => {
     expect((await get(ctx, `/api/r/${child.body.shareToken}`)).status).toBe(404);
     expect(ctx.storage.objects.has(`s/${id}.webp`)).toBe(false);
     expect(ctx.storage.privateObjects.has(`s/${id}.webp`)).toBe(true);
-    expect(ctx.storage.privateObjects.has(`o/${id}.png`)).toBe(true);
+    expect(ctx.storage.privateObjects.has(`o/${id}.jpg`)).toBe(true);
     // 公開側の画像配信でも見えない
     expect((await ctx.app.request(`/img/s/${id}.webp`, {}, {} as any)).status).toBe(404);
     // 親の child_count（visibleな子の数）も減る → 迷子のバトン判定に戻る
@@ -169,5 +169,19 @@ describe("メンテナンスモード", () => {
     const html = await page.text();
     expect(html).toContain("メンテナンス");
     expect(html).toContain("株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません");
+  });
+});
+
+describe("管理パスワード", () => {
+  const PW = "correct-horse-battery-staple-123";
+  it("正しいパスワードなら本番設定でも入れる。違えば403", async () => {
+    const ctx = setup({ ENVIRONMENT: "production", ADMIN_PASSWORD: PW });
+    expect((await adminReq(ctx, "/me", { headers: { Authorization: `Bearer ${PW}` } })).status).toBe(200);
+    expect((await adminReq(ctx, "/me", { headers: { Authorization: "Bearer wrong-password-wrong-password" } })).status).toBe(403);
+    expect((await adminReq(ctx, "/me")).status).toBe(403);
+  });
+  it("短すぎるパスワードは設定しても無効", async () => {
+    const ctx = setup({ ENVIRONMENT: "production", ADMIN_PASSWORD: "short" });
+    expect((await adminReq(ctx, "/me", { headers: { Authorization: "Bearer short" } })).status).toBe(403);
   });
 });

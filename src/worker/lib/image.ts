@@ -1,6 +1,6 @@
 // アップロード画像の形式・サイズ検証（ヘッダーを読んで本当に WebP / PNG か、寸法が合っているかを見る）
 
-export type ImageFormat = "webp" | "png";
+export type ImageFormat = "webp" | "png" | "jpeg";
 export interface ImageInfo {
   format: ImageFormat;
   width: number;
@@ -19,6 +19,24 @@ export function sniffImage(buf: ArrayBuffer): ImageInfo | null {
   // PNG: シグネチャ + 最初のチャンクが IHDR
   if (b.length >= 33 && PNG_SIG.every((v, i) => b[i] === v) && ascii(b, 12, 4) === "IHDR") {
     return { format: "png", width: dv.getUint32(16), height: dv.getUint32(20) };
+  }
+  // JPEG: SOI のあと、SOFn マーカーから寸法を読む
+  if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) return null;
+      const marker = b[i + 1];
+      if (marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+        i += 2;
+        continue;
+      }
+      const len = dv.getUint16(i + 2);
+      const isSof = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+      if (isSof) return { format: "jpeg", height: dv.getUint16(i + 5), width: dv.getUint16(i + 7) };
+      if (marker === 0xda || len < 2) return null;
+      i += 2 + len;
+    }
+    return null;
   }
   // WebP: RIFF....WEBP + VP8 / VP8L / VP8X
   if (b.length >= 30 && ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 4) === "WEBP") {
@@ -60,4 +78,4 @@ export function validateImage(buf: ArrayBuffer, rule: ImageRule): { ok: true; in
   return { ok: true, info };
 }
 
-export const CONTENT_TYPES: Record<ImageFormat, string> = { webp: "image/webp", png: "image/png" };
+export const CONTENT_TYPES: Record<ImageFormat, string> = { webp: "image/webp", png: "image/png", jpeg: "image/jpeg" };

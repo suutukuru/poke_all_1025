@@ -30,3 +30,10 @@ describe("lib", () => {
     expect(scriptJson({ x: "</script>" })).not.toContain("</script>");
   });
 });
+
+describe("JPEG", () => {
+  it("寸法を読む", async () => {
+    const { fakeJpeg } = await import("./helpers");
+    expect(sniffImage(fakeJpeg(1200, 630).buffer as ArrayBuffer)).toEqual({ format: "jpeg", width: 1200, height: 630 });
+  });
+});

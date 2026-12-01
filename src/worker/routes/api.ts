@@ -181,7 +181,7 @@ api.post("/submissions", async (c) => {
   const image = validateImage(imageBuf, { formats: ["webp", "png"], width: IMAGE_SIZE, height: IMAGE_SIZE, maxBytes: IMAGE_MAX_BYTES });
   if (!image.ok) throw new HttpError(400, image.error, "bad_image");
   const ogpBuf = await ogpFile.arrayBuffer();
-  const ogp = validateImage(ogpBuf, { formats: ["png"], width: OGP_WIDTH, height: OGP_HEIGHT, maxBytes: OGP_MAX_BYTES });
+  const ogp = validateImage(ogpBuf, { formats: ["jpeg"], width: OGP_WIDTH, height: OGP_HEIGHT, maxBytes: OGP_MAX_BYTES });
   if (!ogp.ok) throw new HttpError(400, `共有用画像: ${ogp.error}`, "bad_ogp");
 
   const parentToken = str("parent_token");
@@ -196,7 +196,7 @@ api.post("/submissions", async (c) => {
     pokemonId,
     authorTokenHash: authorHash,
     nickname: nickname.value,
-    image: { data: imageBuf, ext: image.info.format, contentType: CONTENT_TYPES[image.info.format] },
+    image: { data: imageBuf, ext: image.info.format as "webp" | "png", contentType: CONTENT_TYPES[image.info.format] },
     ogp: { data: ogpBuf },
   });
   const body: CreateSubmissionResult = { id: created.id, shareToken: created.shareToken };

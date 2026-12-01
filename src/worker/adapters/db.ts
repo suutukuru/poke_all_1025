@@ -1,7 +1,7 @@
 // DBアダプター層。Cloudflare D1 固有のAPIはこのファイルの D1Db だけが触る。
 // SQL は SQLite 互換の素の SQL だけを使う（将来ほかの SQLite / libSQL などへ移せるように）。
 
-export type SqlValue = string | number | null;
+export type SqlValue = string | number | null | ArrayBuffer;
 export interface Statement {
   sql: string;
   params?: SqlValue[];

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { adminFetch } from "../api";
+import { adminFetch, setAdminPassword } from "../api";
 import { REPORT_REASONS, type ReportReason } from "../../shared/constants";
 import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
 import { useTitle } from "../hooks";
@@ -24,11 +24,19 @@ export function AdminPage() {
   const [newWord, setNewWord] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [pwInput, setPwInput] = useState("");
+  const tryLogin = useCallback(() => {
+    setAuthError(null);
     adminFetch<{ email: string }>("/me")
       .then((r) => setMe(r.email))
-      .catch((e) => setAuthError(e.message));
+      .catch((e) => {
+        setAdminPassword(null);
+        setAuthError(e.message);
+      });
   }, []);
+  useEffect(() => {
+    tryLogin();
+  }, [tryLogin]);
 
   const reload = useCallback(async () => {
     const [s, w] = await Promise.all([
@@ -66,13 +74,45 @@ export function AdminPage() {
     await reload();
   };
 
-  if (authError) return <p className="error">{authError}</p>;
+  if (authError) {
+    return (
+      <form
+        className="panel center"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setAdminPassword(pwInput);
+          tryLogin();
+        }}
+      >
+        <h1 className="title">管理画面</h1>
+        <p className="error">{authError}</p>
+        <div className="row">
+          <input type="password" value={pwInput} onChange={(e) => setPwInput(e.target.value)} placeholder="管理パスワード" autoComplete="current-password" />
+          <button type="submit" className="btn btn-small">
+            ログイン
+          </button>
+        </div>
+      </form>
+    );
+  }
   if (!me) return <p className="loading">確認中…</p>;
 
   return (
     <div className="admin">
       <h1 className="title">管理画面</h1>
-      <p className="muted small">ログイン中：{me}</p>
+      <p className="muted small">
+        ログイン中：{me === "password" ? "パスワード" : me}{" "}
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => {
+            setAdminPassword(null);
+            location.reload();
+          }}
+        >
+          ログアウト
+        </button>
+      </p>
       {msg && <p className="notice">{msg}</p>}
 
       <div className="tabs">

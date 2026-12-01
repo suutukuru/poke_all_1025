@@ -1,5 +1,7 @@
-// 画像ストレージのアダプター層。Cloudflare R2 固有のAPIはこのファイルの R2Storage だけが触る。
-// （R2 は S3 互換なので、S3 互換の実装に差し替えられる）
+// 画像ストレージのアダプター層。
+// - DbStorage：画像をDB（D1）に保存する。カード登録不要の無料枠だけで動く（既定）
+// - R2Storage：Cloudflare R2 に保存する（R2 は S3 互換なので S3 互換の実装にも差し替えられる）
+import type { Db } from "./db";
 
 export interface StoredObject {
   body: ReadableStream | ArrayBuffer;
@@ -70,5 +72,49 @@ export class R2Storage implements Storage {
     const obj = await this.privateBucket.get(QUARANTINE_PREFIX + key);
     if (!obj) return null;
     return { body: obj.body, contentType: obj.httpMetadata?.contentType ?? "application/octet-stream", size: obj.size };
+  }
+}
+
+/** 画像をDBの images テーブルに保存する。素のSQLだけを使う */
+export class DbStorage implements Storage {
+  constructor(private readonly db: Db) {}
+
+  async put(key: string, data: ArrayBuffer, contentType: string) {
+    await this.db.run(
+      `INSERT INTO images (key, content_type, data, is_private, created_at) VALUES (?, ?, ?, 0, ?)
+       ON CONFLICT(key) DO UPDATE SET content_type = excluded.content_type, data = excluded.data, is_private = 0`,
+      [key, contentType, data, new Date().toISOString()],
+    );
+  }
+
+  private async read(key: string, isPrivate: 0 | 1): Promise<StoredObject | null> {
+    const row = await this.db.first<{ content_type: string; data: ArrayBuffer | Uint8Array | number[] }>(
+      `SELECT content_type, data FROM images WHERE key = ? AND is_private = ?`,
+      [key, isPrivate],
+    );
+    if (!row) return null;
+    const bytes = row.data instanceof Uint8Array ? row.data : new Uint8Array(row.data as ArrayBuffer | number[]);
+    const copy = bytes.slice().buffer as ArrayBuffer;
+    return { body: copy, contentType: row.content_type, size: copy.byteLength };
+  }
+
+  get(key: string) {
+    return this.read(key, 0);
+  }
+
+  async delete(key: string) {
+    await this.db.run(`DELETE FROM images WHERE key = ?`, [key]);
+  }
+
+  async quarantine(key: string) {
+    return (await this.db.run(`UPDATE images SET is_private = 1 WHERE key = ? AND is_private = 0`, [key])).changes > 0;
+  }
+
+  async restore(key: string) {
+    return (await this.db.run(`UPDATE images SET is_private = 0 WHERE key = ? AND is_private = 1`, [key])).changes > 0;
+  }
+
+  getQuarantined(key: string) {
+    return this.read(key, 1);
   }
 }

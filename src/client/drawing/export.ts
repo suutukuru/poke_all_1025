@@ -1,4 +1,4 @@
-import { HASHTAG, IMAGE_MAX_BYTES, OGP_HEIGHT, OGP_WIDTH } from "../../shared/constants";
+import { HASHTAG, IMAGE_MAX_BYTES, OGP_HEIGHT, OGP_MAX_BYTES, OGP_WIDTH } from "../../shared/constants";
 
 function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
@@ -39,7 +39,7 @@ function fitText(c: CanvasRenderingContext2D, text: string, maxWidth: number, ma
   return size;
 }
 
-/** SNSカード用のOGP画像（1200x630 PNG）。自分の絵＋お題名＋○代目＋「次は何のポケモン？」 */
+/** SNSカード用のOGP画像（1200x630 JPEG。DB容量を節約するため）。自分の絵＋お題名＋○代目＋「次は何のポケモン？」 */
 export async function composeOgp(drawing: HTMLCanvasElement, opts: { pokemonName: string; depth: number; siteName: string }) {
   const cv = document.createElement("canvas");
   cv.width = OGP_WIDTH;
@@ -103,7 +103,9 @@ export async function composeOgp(drawing: HTMLCanvasElement, opts: { pokemonName
   c.font = `700 28px ${FONT}`;
   c.fillText(`#${HASHTAG}  60秒・うろ覚えで描いてつなごう`, tx, 560, tw);
 
-  const blob = await toBlob(cv, "image/png");
-  if (!blob) throw new Error("共有用画像を作れませんでした");
-  return blob;
+  for (const q of [0.85, 0.7, 0.5]) {
+    const blob = await toBlob(cv, "image/jpeg", q);
+    if (blob && blob.size <= OGP_MAX_BYTES) return blob;
+  }
+  throw new Error("共有用画像を作れませんでした");
 }

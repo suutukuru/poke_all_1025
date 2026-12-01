@@ -36,11 +36,33 @@ export async function apiPost<T>(path: string, body: FormData | object, extraHea
   return handle<T>(res);
 }
 
+const ADMIN_PW_KEY = "uroboe.adminpw";
+export function setAdminPassword(pw: string | null) {
+  try {
+    if (pw) sessionStorage.setItem(ADMIN_PW_KEY, pw);
+    else sessionStorage.removeItem(ADMIN_PW_KEY);
+  } catch {
+    /* noop */
+  }
+}
+function adminPassword() {
+  try {
+    return sessionStorage.getItem(ADMIN_PW_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export async function adminFetch<T>(path: string, init: { method?: string; body?: object } = {}): Promise<T> {
+  const pw = adminPassword();
   const res = await fetch(`/api/admin${path}`, {
     method: init.method ?? "GET",
     body: init.body ? JSON.stringify(init.body) : undefined,
-    headers: { "Content-Type": "application/json", "X-Admin-Request": "1" },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Admin-Request": "1",
+      ...(pw ? { Authorization: `Bearer ${pw}` } : {}),
+    },
     credentials: "same-origin",
   });
   return handle<T>(res);

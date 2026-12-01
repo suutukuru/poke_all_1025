@@ -11,20 +11,23 @@ import { parsePokemonCsv, toSql } from "../scripts/seed-pokemons.mjs";
 /** テスト用：Node 組み込みの SQLite で Db アダプターを実装（D1 と同じ SQL がそのまま動く） */
 export class SqliteDb implements Db {
   readonly raw = new DatabaseSync(":memory:");
+  private conv(params: SqlValue[]) {
+    return params.map((p) => (p instanceof ArrayBuffer ? new Uint8Array(p) : p)) as (string | number | null | Uint8Array)[];
+  }
   async all<T>(sql: string, params: SqlValue[] = []) {
-    return this.raw.prepare(sql).all(...params) as T[];
+    return this.raw.prepare(sql).all(...this.conv(params)) as T[];
   }
   async first<T>(sql: string, params: SqlValue[] = []) {
-    return (this.raw.prepare(sql).get(...params) as T | undefined) ?? null;
+    return (this.raw.prepare(sql).get(...this.conv(params)) as T | undefined) ?? null;
   }
   async run(sql: string, params: SqlValue[] = []) {
-    const r = this.raw.prepare(sql).run(...params);
+    const r = this.raw.prepare(sql).run(...this.conv(params));
     return { changes: Number(r.changes) };
   }
   async batch(statements: Statement[]) {
     this.raw.exec("BEGIN");
     try {
-      const out = statements.map((s) => ({ changes: Number(this.raw.prepare(s.sql).run(...(s.params ?? [])).changes) }));
+      const out = statements.map((s) => ({ changes: Number(this.raw.prepare(s.sql).run(...this.conv(s.params ?? [])).changes) }));
       this.raw.exec("COMMIT");
       return out;
     } catch (e) {
@@ -117,6 +120,21 @@ export function fakePng(width: number, height: number, padTo = 64): Uint8Array<A
   return b;
 }
 
+/** ヘッダーだけ本物の最小 JPEG（SOI + APP0 + SOF0） */
+export function fakeJpeg(width: number, height: number, total = 64): Uint8Array<ArrayBuffer> {
+  const b = new Uint8Array(total);
+  const dv = new DataView(b.buffer);
+  b.set([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10], 0);
+  b.set([...new TextEncoder().encode("JFIF")], 6);
+  // APP0 は 2+16 バイト → SOF0 は 20 から
+  b.set([0xff, 0xc0], 20);
+  dv.setUint16(22, 17);
+  b[24] = 8;
+  dv.setUint16(25, height);
+  dv.setUint16(27, width);
+  return b;
+}
+
 /** ヘッダーだけ本物の最小 WebP（VP8L） */
 export function fakeWebp(width: number, height: number, total = 64): Uint8Array<ArrayBuffer> {
   const b = new Uint8Array(total);
@@ -153,7 +171,7 @@ export async function post(ctx: TestCtx, o: PostOpts) {
   if (o.nickname) form.set("nickname", o.nickname);
   form.set("cf-turnstile-response", "x");
   form.set("image", new Blob([o.image ?? fakeWebp(512, 512)], { type: "image/webp" }), "a.webp");
-  form.set("ogp", new Blob([o.ogp ?? fakePng(1200, 630)], { type: "image/png" }), "o.png");
+  form.set("ogp", new Blob([o.ogp ?? fakeJpeg(1200, 630)], { type: "image/jpeg" }), "o.jpg");
   const res = await ctx.app.request(
     "/api/submissions",
     { method: "POST", body: form, headers: { "X-Anon-Token": o.anon ?? anonToken(), "CF-Connecting-IP": o.ip ?? "203.0.113.1" } },

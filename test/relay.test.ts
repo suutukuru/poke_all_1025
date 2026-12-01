@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anonToken, fakePng, fakeWebp, get, post, setup } from "./helpers";
+import { anonToken, fakeJpeg, fakePng, fakeWebp, get, post, setup } from "./helpers";
 import { setStatus } from "../src/worker/services/relay";
 
 describe("開始投稿（parent_id = NULL）", () => {
@@ -150,9 +150,10 @@ describe("画像の検証", () => {
     expect((await post(ctx, { start: 25, pokemonId: 25, image: img })).body.code).toBe("bad_image");
   });
 
-  it("OGP画像は 1200x630 の PNG のみ", async () => {
+  it("OGP画像は 1200x630 の JPEG のみ", async () => {
     const ctx = setup();
-    expect((await post(ctx, { start: 25, pokemonId: 25, ogp: fakePng(1200, 600) })).body.code).toBe("bad_ogp");
+    expect((await post(ctx, { start: 25, pokemonId: 25, ogp: fakeJpeg(1200, 600) })).body.code).toBe("bad_ogp");
+    expect((await post(ctx, { start: 25, pokemonId: 25, ogp: fakePng(1200, 630) })).body.code).toBe("bad_ogp");
     expect((await post(ctx, { start: 25, pokemonId: 25, ogp: fakeWebp(1200, 630) })).body.code).toBe("bad_ogp");
   });
 });
