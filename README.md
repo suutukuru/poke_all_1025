@@ -18,10 +18,10 @@ src/worker/
   index.ts             Worker エントリ（Cloudflare 依存の組み立てはここだけ）
   app.ts               Hono アプリ（メンテナンスモード・エラー処理）
   adapters/db.ts       DB アダプター（D1 依存はここに閉じ込め）
-  adapters/storage.ts  画像ストレージアダプター（R2 依存はここに閉じ込め）
+  adapters/storage.ts  画像ストレージアダプター（D1 保存／R2 保存）
   services/relay.ts    お題の検証・投稿作成・一覧・モデレーション
   routes/api.ts        公開API
-  routes/admin.ts      管理API（Access JWT 検証 + ADMIN_EMAILS）
+  routes/admin.ts      管理API（パスワード、または Access JWT + ADMIN_EMAILS）
   routes/pages.ts      HTML 配信（OGPメタ・公開設定の差し込み）、画像配信
   lib/                 ID生成、画像検証、NGワード、Turnstile、Access
 src/client/            React アプリ（pages/ components/ drawing/）
@@ -48,7 +48,7 @@ npm run preview                 # フロントをビルドして wrangler dev（
 
 ## 要件定義からの変更・判断した点
 
-- **OGP画像はブラウザで生成**：Workers 無料枠の CPU 10ms では satori + resvg-wasm のラスタライズが収まらないため、投稿時にブラウザの canvas で 1200×630 PNG を作り、サーバーで形式・寸法・サイズを検証して R2 に保存しています（公式素材・公式フォントは不使用）。サーバー生成に切り替える場合も保存先キー（`o/{id}.png`）は同じです。
+- **OGP画像はブラウザで生成**：Workers 無料枠の CPU 10ms では satori + resvg-wasm のラスタライズが収まらないため、投稿時にブラウザの canvas で 1200×630 JPEG を作り、サーバーで形式・寸法・サイズを検証して保存しています（公式素材・公式フォントは不使用）。サーバー生成に切り替える場合も保存先キー（`o/{id}.jpg`）は同じです。
 - **画像は D1 に保存**（R2 はカード登録が必要なため）。共有カード画像は容量節約のため JPEG。`wrangler.jsonc` で R2 を有効にすると自動で R2 保存に切り替わります。
 - **管理画面はパスワード（`ADMIN_PASSWORD`）でも入れる**（Cloudflare Access はカード登録が必要なことがあるため）。
 - **バックアップは D1 の Time Travel（7日間）**。
