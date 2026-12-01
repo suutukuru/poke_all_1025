@@ -39,8 +39,8 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   const { config, db } = c.var.deps;
   const site = config.siteName;
   const base: Meta = {
-    title: `${site} — 60秒・うろ覚えで描いてつなぐお絵描きリレー`,
-    description: "ポケモンの名前だけを見て、60秒でうろ覚えのイラストを描き、共有リンクで次の人にお題をつなぐ非公式ファンサイトのお絵描きリレー。",
+    title: `${site} — うろ覚えで描いてつなぐお絵描きリレー`,
+    description: "ポケモンの名前だけを見て、お手本なしのうろ覚えでイラストを描き、共有リンクで次の人にお題をつなぐ非公式ファンサイトのお絵描きリレー。",
   };
   let m: RegExpMatchArray | null;
   if ((m = path.match(/^\/r\/([^/]+)\/?$/)) && SHARE_TOKEN_RE.test(m[1])) {
@@ -48,7 +48,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     if (!s) return { ...base, noindex: true };
     return {
       title: `${s.depth}代目「${s.pokemon_name}」からのバトン｜次は何のポケモン？ — ${site}`,
-      description: `${s.pokemon_name}をうろ覚えで描いた${s.depth}代目の絵からバトンが届きました。次のお題はリンクを開くまでヒミツ。60秒で描いてつなごう！ #${site}`,
+      description: `${s.pokemon_name}をうろ覚えで描いた${s.depth}代目の絵からバトンが届きました。次のお題はリンクを開くまでヒミツ。うろ覚えで描いてつなごう！ #${site}`,
       image: imageUrl(config, ogpKey(s.id)),
       noindex: true,
     };
@@ -58,7 +58,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     if (!s || s.status !== "visible") return { ...base, noindex: true };
     return {
       title: `うろ覚えの「${s.pokemon_name}」（${s.depth}代目）— ${site}`,
-      description: `${s.nickname ? `${s.nickname}さんが` : ""}60秒・うろ覚えで描いた${s.pokemon_name}。次は何のポケモン？`,
+      description: `${s.nickname ? `${s.nickname}さんが` : ""}うろ覚えで描いた${s.pokemon_name}。次は何のポケモン？`,
       image: imageUrl(config, ogpKey(s.id)),
     };
   }

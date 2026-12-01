@@ -11,7 +11,7 @@ export function HomePage() {
   const { data, error } = useApi<HomeData>("/home");
   const [q, setQ] = useState("");
   const navigate = useNavigate();
-  useTitle(`${config.siteName} — 60秒・うろ覚えで描いてつなぐお絵描きリレー`);
+  useTitle(`${config.siteName} — うろ覚えで描いてつなぐお絵描きリレー`);
 
   if (error) return <ErrorView message={error.message} />;
   if (!data) return <Loading />;
@@ -29,7 +29,7 @@ export function HomePage() {
   return (
     <div className="home">
       <section className="hero panel">
-        <h1 className="hero-title">名前だけ見て、60秒。うろ覚えで描いて、次の人へ。</h1>
+        <h1 className="hero-title">名前だけ見て、うろ覚えで描いて、次の人へ。</h1>
         <p className="hero-lead">
           お手本なしで描いた絵を共有すると、リンクを開いた人に<strong>次のポケモン</strong>のお題が届きます。
           みんなで全部のポケモンを埋めよう！

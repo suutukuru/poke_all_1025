@@ -4,17 +4,20 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-/** WebP（非対応ならPNG）で300KB以下に書き出す */
+/** WebP（非対応ならPNG、それでも大きければJPEG）で300KB以下に書き出す */
 export async function exportDrawing(canvas: HTMLCanvasElement): Promise<Blob> {
-  for (const q of [0.85, 0.7, 0.5, 0.35]) {
+  for (const q of [0.9, 0.8, 0.65, 0.5]) {
     const b = await toBlob(canvas, "image/webp", q);
-    if (!b) break;
-    if (b.type !== "image/webp") break; // 非対応ブラウザ（Safari等）はPNGが返る
+    if (!b || b.type !== "image/webp") break; // 非対応ブラウザ（Safari等）はPNGが返る
     if (b.size <= IMAGE_MAX_BYTES) return b;
   }
   const png = await toBlob(canvas, "image/png");
   if (png && png.size <= IMAGE_MAX_BYTES) return png;
-  throw new Error("絵のデータが大きすぎて保存できませんでした。少し描き込みを減らしてください");
+  for (const q of [0.92, 0.85, 0.75, 0.6]) {
+    const j = await toBlob(canvas, "image/jpeg", q);
+    if (j && j.size <= IMAGE_MAX_BYTES) return j;
+  }
+  throw new Error("絵のデータが大きすぎて保存できませんでした");
 }
 
 const FONT = `"Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif`;
@@ -101,7 +104,7 @@ export async function composeOgp(drawing: HTMLCanvasElement, opts: { pokemonName
 
   c.fillStyle = "#3b2f2f";
   c.font = `700 28px ${FONT}`;
-  c.fillText(`#${HASHTAG}  60秒・うろ覚えで描いてつなごう`, tx, 560, tw);
+  c.fillText(`#${HASHTAG}  うろ覚えで描いてつなごう`, tx, 560, tw);
 
   for (const q of [0.85, 0.7, 0.5]) {
     const blob = await toBlob(cv, "image/jpeg", q);

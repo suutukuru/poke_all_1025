@@ -178,7 +178,7 @@ api.post("/submissions", async (c) => {
   const ogpFile = form.get("ogp");
   if (!(imageFile instanceof Blob) || !(ogpFile instanceof Blob)) throw new HttpError(400, "画像がありません", "bad_request");
   const imageBuf = await imageFile.arrayBuffer();
-  const image = validateImage(imageBuf, { formats: ["webp", "png"], width: IMAGE_SIZE, height: IMAGE_SIZE, maxBytes: IMAGE_MAX_BYTES });
+  const image = validateImage(imageBuf, { formats: ["webp", "png", "jpeg"], width: IMAGE_SIZE, height: IMAGE_SIZE, maxBytes: IMAGE_MAX_BYTES });
   if (!image.ok) throw new HttpError(400, image.error, "bad_image");
   const ogpBuf = await ogpFile.arrayBuffer();
   const ogp = validateImage(ogpBuf, { formats: ["jpeg"], width: OGP_WIDTH, height: OGP_HEIGHT, maxBytes: OGP_MAX_BYTES });
@@ -196,7 +196,7 @@ api.post("/submissions", async (c) => {
     pokemonId,
     authorTokenHash: authorHash,
     nickname: nickname.value,
-    image: { data: imageBuf, ext: image.info.format as "webp" | "png", contentType: CONTENT_TYPES[image.info.format] },
+    image: { data: imageBuf, ext: image.info.format === "jpeg" ? "jpg" : image.info.format, contentType: CONTENT_TYPES[image.info.format] },
     ogp: { data: ogpBuf },
   });
   const body: CreateSubmissionResult = { id: created.id, shareToken: created.shareToken };

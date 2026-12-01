@@ -7,7 +7,7 @@ import { config } from "../config";
 import { Turnstile } from "../components/Turnstile";
 import { ErrorView, Loading } from "../components/Status";
 import { load, rememberMySubmission, save } from "../storage";
-import { DRAW_SECONDS, NICKNAME_MAX_LENGTH } from "../../shared/constants";
+import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
 import type { CreateSubmissionResult, NextData, PokemonRef, StartData } from "../../shared/types";
 import { useTitle } from "../hooks";
 
@@ -17,7 +17,7 @@ interface Topic {
   depth: number;
 }
 
-/** 描画中はページのスクロール・ピンチズームを止める */
+/** 描画中はページのスクロール・ピンチズーム（ページ全体の）を止める */
 function useLockViewport(active: boolean) {
   useEffect(() => {
     if (!active) return;
@@ -44,13 +44,12 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [startInfo, setStartInfo] = useState<StartData | null>(null);
   const [fatal, setFatal] = useState<{ message: string; status?: number } | null>(null);
-  const [remaining, setRemaining] = useState(DRAW_SECONDS);
   const [preview, setPreview] = useState<string | null>(null);
+  const [blank, setBlank] = useState(false);
   const [nickname, setNickname] = useState(() => load("uroboe.nick") ?? "");
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [postError, setPostError] = useState<string | null>(null);
-  const [canvasKey, setCanvasKey] = useState(0);
   const canvasRef = useRef<DrawCanvasHandle>(null);
 
   useTitle(`お絵描き — ${config.siteName}`);
@@ -80,7 +79,6 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
         return;
       }
     }
-    setRemaining(DRAW_SECONDS);
     setPhase("drawing");
   }, [mode, token]);
 
@@ -89,20 +87,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 60秒タイマー（時間切れで自動的に確認画面へ）
-  useEffect(() => {
-    if (phase !== "drawing") return;
-    const deadline = Date.now() + DRAW_SECONDS * 1000;
-    const id = setInterval(() => {
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      setRemaining(left);
-      if (left === 0) finish();
-    }, 200);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
-
-  // 描画中・確認中のうっかり離脱を防ぐ
+  // 描画中・確認中のうっかり離脱を防ぐ（下書きは自動保存もしている）
   useEffect(() => {
     if (phase !== "drawing" && phase !== "confirm") return;
     const h = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -111,24 +96,20 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   }, [phase]);
 
   const finish = () => {
-    const cv = canvasRef.current?.canvas;
-    if (cv) setPreview(cv.toDataURL("image/png"));
+    const handle = canvasRef.current;
+    if (!handle) return;
+    setBlank(handle.isEmpty());
+    setPreview(handle.exportCanvas().toDataURL("image/png"));
     setPhase("confirm");
   };
 
-  const retryBlank = () => {
-    setCanvasKey((k) => k + 1);
-    setPreview(null);
-    setRemaining(DRAW_SECONDS);
-    setPhase("drawing");
-  };
-
   const submit = async () => {
-    const cv = canvasRef.current?.canvas;
-    if (!cv || !topic) return;
+    const handle = canvasRef.current;
+    if (!handle || !topic) return;
     setPhase("posting");
     setPostError(null);
     try {
+      const cv = handle.exportCanvas();
       const [image, ogp] = await Promise.all([
         exportDrawing(cv),
         composeOgp(cv, { pokemonName: topic.pokemon.name, depth: topic.depth, siteName: config.siteName }),
@@ -139,9 +120,10 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       form.set("pokemon_id", String(topic.pokemon.id));
       if (nickname.trim()) form.set("nickname", nickname.trim());
       form.set("cf-turnstile-response", turnstileToken);
-      form.set("image", image, image.type === "image/webp" ? "drawing.webp" : "drawing.png");
+      form.set("image", image, `drawing.${image.type.split("/")[1]}`);
       form.set("ogp", ogp, "ogp.jpg");
       const res = await apiPost<CreateSubmissionResult>("/submissions", form);
+      handle.clearDraft();
       save("uroboe.nick", nickname.trim());
       rememberMySubmission({
         id: res.id,
@@ -193,54 +175,46 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
           </>
         )}
         <ul className="rules">
-          <li>お手本はありません。うろ覚えでOK！</li>
-          <li>
-            制限時間は<strong>{DRAW_SECONDS}秒</strong>。時間切れで自動的に終わります
-          </li>
+          <li>お手本はありません。思い出しながら描いてね</li>
+          <li>時間制限はありません。じっくり描いてもOK！</li>
         </ul>
         <button type="button" className="btn btn-big" onClick={begin} disabled={phase === "loading"}>
-          {phase === "loading" ? "お題を準備中…" : mode === "start" ? "60秒で描きはじめる" : "お題を見て描きはじめる"}
+          {phase === "loading" ? "お題を準備中…" : mode === "start" ? "描きはじめる" : "お題を見て描きはじめる"}
         </button>
       </div>
     );
   }
 
+  const draftKey = mode === "relay" ? `r:${token}` : `p:${topic?.pokemon.id ?? dex}`;
+
   return (
     <div className="draw-page">
       <div className="topic-bar">
-        <div>
+        <div className="topic-text">
           <span className="eyebrow">
             {topic!.depth}代目のお題{streak > 1 && `（連続 ${streak}匹目）`}
           </span>
           <strong className="topic-inline">{topic!.pokemon.name}</strong>
         </div>
         {phase === "drawing" && (
-          <div className="topic-actions">
-            <div className={`timer${remaining <= 10 ? " is-hurry" : ""}`} aria-live="off">
-              <span>{remaining}</span>秒
-            </div>
-            <button type="button" className="btn btn-small" onClick={finish}>
-              できた！
-            </button>
-          </div>
+          <button type="button" className="btn btn-small" onClick={finish}>
+            できた！
+          </button>
         )}
       </div>
 
       <div className={phase === "drawing" ? "" : "visually-hidden-canvas"}>
-        <DrawCanvas key={canvasKey} ref={canvasRef} disabled={phase !== "drawing"} />
+        <DrawCanvas ref={canvasRef} draftKey={draftKey} />
       </div>
 
       {(phase === "confirm" || phase === "posting") && (
         <div className="confirm panel">
-          {remaining === 0 && <p className="timeup">⏰ タイムアップ！</p>}
           {preview && <img className="preview" src={preview} alt="描いた絵" width={512} height={512} />}
-          {canvasRef.current?.isEmpty() ? (
-            <>
-              <p className="error">白紙のままでは投稿できません。</p>
-              <button type="button" className="btn" onClick={retryBlank}>
-                もう一度描く
-              </button>
-            </>
+          <button type="button" className="btn btn-small btn-ghost" onClick={() => setPhase("drawing")} disabled={phase === "posting"}>
+            ← もどって描き足す
+          </button>
+          {blank ? (
+            <p className="error">白紙のままでは投稿できません。</p>
           ) : (
             <>
               <label className="field">

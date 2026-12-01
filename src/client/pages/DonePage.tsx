@@ -30,7 +30,7 @@ export function DonePage() {
   if (!token || !name) return <Loading />;
 
   const url = shareUrlFor(token);
-  const text = `うろ覚えで「${name}」を描いたよ！（${depth}代目）次は何のポケモン？👇 60秒で続きを描いてね`;
+  const text = `うろ覚えで「${name}」を描いたよ！（${depth}代目）次は何のポケモン？👇 続きを描いてね`;
   const canContinue = data?.hasNext === true;
 
   return (

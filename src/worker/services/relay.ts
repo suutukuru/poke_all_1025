@@ -52,7 +52,7 @@ const SUB_SELECT = `SELECT s.*, p.name AS pokemon_name, p."order" AS pokemon_ord
   FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id`;
 
 export const ogpKey = (id: string) => `o/${id}.jpg`;
-export const imageKeyFor = (id: string, ext: "webp" | "png") => `s/${id}.${ext}`;
+export const imageKeyFor = (id: string, ext: "webp" | "png" | "jpg") => `s/${id}.${ext}`;
 
 export function imageUrl(config: AppConfig, key: string) {
   return config.imageBaseUrl ? `${config.imageBaseUrl}/${key}` : `/img/${key}`;
@@ -255,7 +255,7 @@ export interface CreateInput {
   pokemonId: number;
   authorTokenHash: string;
   nickname: string | null;
-  image: { data: ArrayBuffer; ext: "webp" | "png"; contentType: string };
+  image: { data: ArrayBuffer; ext: "webp" | "png" | "jpg"; contentType: string };
   ogp: { data: ArrayBuffer } | null;
 }
 

@@ -4,7 +4,6 @@ import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
 import type { LandingData } from "../../shared/types";
-import { DRAW_SECONDS } from "../../shared/constants";
 
 export function LandingPage() {
   const { token = "" } = useParams();
@@ -31,7 +30,7 @@ export function LandingPage() {
             <p className="landing-lead">
               次のお題は<strong>描くボタンを押すまでヒミツ</strong>。
               <br />
-              {DRAW_SECONDS}秒・うろ覚えで描いて、バトンをつなごう！
+              お手本なしのうろ覚えで描いて、バトンをつなごう！
             </p>
             <button type="button" className="btn btn-big" onClick={() => navigate(`/r/${token}/draw?go=1`)}>
               {parent.depth + 1}代目として描く

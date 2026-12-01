@@ -1,233 +1,707 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { IMAGE_SIZE } from "../../shared/constants";
+import { floodFill } from "./floodFill";
+import { History } from "./history";
+import { load, save } from "../storage";
 
-export const COLORS = [
-  { value: "#222222", label: "黒" },
-  { value: "#e53935", label: "赤" },
-  { value: "#fb8c00", label: "オレンジ" },
-  { value: "#fdd835", label: "黄" },
-  { value: "#43a047", label: "緑" },
-  { value: "#1e88e5", label: "青" },
-  { value: "#f48fb1", label: "ピンク" },
-  { value: "#795548", label: "茶" },
-] as const;
-export const SIZES = [
-  { value: 4, label: "細" },
-  { value: 10, label: "中" },
-  { value: 22, label: "太" },
-] as const;
+/** 内部解像度。投稿時は IMAGE_SIZE（512）に縮小する（縮小で線がなめらかになる） */
+export const CANVAS_SIZE = 1024;
+const BG = "#ffffff";
+const MIN_SCALE = 1;
+const MAX_SCALE = 12;
 
-type Stroke = { kind: "stroke"; color: string; size: number; points: [number, number][] } | { kind: "clear" };
+export const PALETTE = [
+  "#222222", "#5f5f5f", "#a3a3a3", "#ffffff",
+  "#e53935", "#ff8a80", "#f48fb1", "#ad1457",
+  "#fb8c00", "#ffcc80", "#fdd835", "#fff59d",
+  "#43a047", "#a5d6a7", "#00897b", "#80deea",
+  "#1e88e5", "#90caf9", "#3949ab", "#8e24aa",
+  "#ce93d8", "#795548", "#d7a77a", "#ffe0c4",
+];
+
+export type Tool = "pen" | "eraser" | "fill" | "picker" | "hand";
 
 export interface DrawCanvasHandle {
-  canvas: HTMLCanvasElement | null;
+  /** 投稿用：512x512 に縮小したキャンバス */
+  exportCanvas: () => HTMLCanvasElement;
   isEmpty: () => boolean;
+  clearDraft: () => void;
 }
 
 interface Props {
-  disabled?: boolean;
+  /** 下書きの自動保存キー（お題ごと） */
+  draftKey?: string;
 }
 
-const BG = "#ffffff";
+interface View {
+  scale: number;
+  tx: number;
+  ty: number;
+}
 
-/** ペン・消しゴム・8色・太さ3段階・元に戻す・全消去。Pointer Events でマウス/タッチ/ペンに対応 */
-export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanvas({ disabled }, ref) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const strokes = useRef<Stroke[]>([]);
-  const current = useRef<Extract<Stroke, { kind: "stroke" }> | null>(null);
-  const [color, setColor] = useState<string>(COLORS[0].value);
-  const [size, setSize] = useState<number>(SIZES[1].value);
-  const [eraser, setEraser] = useState(false);
-  const [, force] = useState(0);
+interface Pt {
+  x: number;
+  y: number;
+  w: number;
+}
 
-  const ctx = () => canvasRef.current?.getContext("2d") ?? null;
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex(r: number, g: number, b: number) {
+  return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
 
-  const paintBackground = useCallback(() => {
-    const c = ctx();
-    if (!c) return;
-    c.fillStyle = BG;
-    c.fillRect(0, 0, IMAGE_SIZE, IMAGE_SIZE);
+function loadSetting<T>(key: string, fallback: T): T {
+  try {
+    const v = load(`uroboe.tool.${key}`);
+    return v === null ? fallback : (JSON.parse(v) as T);
+  } catch {
+    return fallback;
+  }
+}
+function saveSetting(key: string, v: unknown) {
+  save(`uroboe.tool.${key}`, JSON.stringify(v));
+}
+
+/** お絵描きキャンバス。ペン・消しゴム・塗りつぶし・スポイト・移動、拡大縮小、元に戻す/やり直し */
+export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanvas({ draftKey }, ref) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLCanvasElement>(null);
+  const strokeRef = useRef<HTMLCanvasElement>(null);
+  const history = useRef(new History());
+
+  const [tool, setToolState] = useState<Tool>("pen");
+  const [color, setColor] = useState<string>(() => loadSetting("color", "#222222"));
+  const [size, setSize] = useState<number>(() => loadSetting("size", 8));
+  const [eraserSize, setEraserSize] = useState<number>(() => loadSetting("eraserSize", 30));
+  const [opacity, setOpacity] = useState<number>(() => loadSetting("opacity", 100));
+  const [stabilizer, setStabilizer] = useState<number>(() => loadSetting("stabilizer", 1));
+  const [pressure, setPressure] = useState<boolean>(() => loadSetting("pressure", true));
+  const [penOnly, setPenOnly] = useState<boolean>(() => loadSetting("penOnly", false));
+  const [penSeen, setPenSeen] = useState<boolean>(() => loadSetting("penSeen", false));
+  const [recent, setRecent] = useState<string[]>(() => loadSetting("recent", []));
+  const [view, setViewState] = useState<View>({ scale: 1, tx: 0, ty: 0 });
+  const [showSettings, setShowSettings] = useState(false);
+  const [showPalette, setShowPalette] = useState(false);
+  const [, setTick] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const rerender = () => setTick((n) => n + 1);
+
+  const viewRef = useRef(view);
+  const toolRef = useRef(tool);
+  const spaceRef = useRef(false);
+  const prevToolRef = useRef<Tool>("pen");
+  useEffect(() => {
+    toolRef.current = tool;
+  }, [tool]);
+
+  const setView = useCallback((v: View) => {
+    const vp = viewportRef.current;
+    const w = vp?.clientWidth ?? 0;
+    const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, v.scale));
+    const margin = w * 0.4;
+    const clamp = (t: number) => Math.min(margin, Math.max(w - w * scale - margin, t));
+    const next = scale === 1 ? { scale: 1, tx: 0, ty: 0 } : { scale, tx: clamp(v.tx), ty: clamp(v.ty) };
+    viewRef.current = next;
+    setViewState(next);
   }, []);
 
-  const drawStroke = (c: CanvasRenderingContext2D, s: Extract<Stroke, { kind: "stroke" }>, from = 0) => {
-    c.strokeStyle = s.color;
-    c.fillStyle = s.color;
-    c.lineWidth = s.size;
-    c.lineCap = "round";
-    c.lineJoin = "round";
-    const pts = s.points;
-    if (pts.length === 1) {
-      c.beginPath();
-      c.arc(pts[0][0], pts[0][1], s.size / 2, 0, Math.PI * 2);
-      c.fill();
-      return;
-    }
-    c.beginPath();
-    const start = Math.max(0, from - 1);
-    c.moveTo(pts[start][0], pts[start][1]);
-    for (let i = start + 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-    c.stroke();
+  const setTool = (t: Tool) => {
+    if (t !== "picker") prevToolRef.current = t;
+    setToolState(t);
   };
 
-  const redraw = useCallback(() => {
-    const c = ctx();
-    if (!c) return;
-    paintBackground();
-    let startIdx = 0;
-    strokes.current.forEach((s, i) => {
-      if (s.kind === "clear") startIdx = i + 1;
-    });
-    for (const s of strokes.current.slice(startIdx)) if (s.kind === "stroke") drawStroke(c, s);
-  }, [paintBackground]);
+  // 設定の保存
+  useEffect(() => saveSetting("color", color), [color]);
+  useEffect(() => saveSetting("size", size), [size]);
+  useEffect(() => saveSetting("eraserSize", eraserSize), [eraserSize]);
+  useEffect(() => saveSetting("opacity", opacity), [opacity]);
+  useEffect(() => saveSetting("stabilizer", stabilizer), [stabilizer]);
+  useEffect(() => saveSetting("pressure", pressure), [pressure]);
+  useEffect(() => saveSetting("penOnly", penOnly), [penOnly]);
+  useEffect(() => saveSetting("penSeen", penSeen), [penSeen]);
+  useEffect(() => saveSetting("recent", recent), [recent]);
+
+  const mainCtx = () => mainRef.current!.getContext("2d", { willReadFrequently: true })!;
+
+  // ---------- 下書きの自動保存 ----------
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleDraftSave = useCallback(() => {
+    if (!draftKey) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      try {
+        save(`uroboe.draft.${draftKey}`, mainRef.current!.toDataURL("image/webp", 0.92));
+      } catch {
+        /* 容量オーバー等は諦める */
+      }
+    }, 1200);
+  }, [draftKey]);
 
   useEffect(() => {
-    paintBackground();
-  }, [paintBackground]);
+    const c = mainCtx();
+    c.fillStyle = BG;
+    c.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    if (!draftKey) return;
+    const data = load(`uroboe.draft.${draftKey}`);
+    if (!data || !data.startsWith("data:image/")) return;
+    const img = new Image();
+    img.onload = () => {
+      c.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      setNotice("前回の続きから描けます");
+      setTimeout(() => setNotice(null), 2500);
+    };
+    img.src = data;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
 
+  const afterChange = () => {
+    rerender();
+    scheduleDraftSave();
+  };
+
+  // ---------- 外部API ----------
   useImperativeHandle(ref, () => ({
-    canvas: canvasRef.current,
+    exportCanvas: () => {
+      const out = document.createElement("canvas");
+      out.width = IMAGE_SIZE;
+      out.height = IMAGE_SIZE;
+      const c = out.getContext("2d")!;
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = "high";
+      c.drawImage(mainRef.current!, 0, 0, IMAGE_SIZE, IMAGE_SIZE);
+      return out;
+    },
     isEmpty: () => {
-      let last = -1;
-      strokes.current.forEach((s, i) => s.kind === "clear" && (last = i));
-      return !strokes.current.slice(last + 1).some((s) => s.kind === "stroke");
+      const probe = document.createElement("canvas");
+      probe.width = 128;
+      probe.height = 128;
+      const c = probe.getContext("2d", { willReadFrequently: true })!;
+      c.drawImage(mainRef.current!, 0, 0, 128, 128);
+      const d = c.getImageData(0, 0, 128, 128).data;
+      for (let i = 0; i < d.length; i += 4) if (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245) return false;
+      return true;
+    },
+    clearDraft: () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (draftKey) save(`uroboe.draft.${draftKey}`, "");
     },
   }));
 
-  // iOS Safari のピンチズーム・ダブルタップズームと、キャンバス上でのスクロールを止める
-  useEffect(() => {
-    const el = canvasRef.current;
-    if (!el) return;
-    const prevent = (e: Event) => e.preventDefault();
-    el.addEventListener("touchstart", prevent, { passive: false });
-    el.addEventListener("touchmove", prevent, { passive: false });
-    document.addEventListener("gesturestart", prevent);
-    return () => {
-      el.removeEventListener("touchstart", prevent);
-      el.removeEventListener("touchmove", prevent);
-      document.removeEventListener("gesturestart", prevent);
-    };
-  }, []);
-
-  const toCanvasPoint = (e: PointerEvent | React.PointerEvent): [number, number] => {
-    const rect = canvasRef.current!.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * IMAGE_SIZE;
-    const y = ((e.clientY - rect.top) / rect.height) * IMAGE_SIZE;
-    return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  // ---------- 色 ----------
+  const pickColor = (c: string) => {
+    setColor(c);
+    setRecent((r) => [c, ...r.filter((x) => x !== c)].slice(0, 8));
+    setShowPalette(false);
+    if (toolRef.current === "eraser" || toolRef.current === "picker" || toolRef.current === "hand") setTool("pen");
   };
 
-  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (disabled || (e.pointerType === "mouse" && e.button !== 0)) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const s: Extract<Stroke, { kind: "stroke" }> = {
-      kind: "stroke",
-      color: eraser ? BG : color,
-      size: eraser ? size * 2.2 : size,
-      points: [toCanvasPoint(e)],
-    };
-    current.current = s;
-    strokes.current.push(s);
-    const c = ctx();
-    if (c) drawStroke(c, s);
+  // ---------- 描画（ストローク） ----------
+  const stroke = useRef<{
+    pointerId: number;
+    pts: Pt[];
+    smooth: { x: number; y: number } | null;
+    lastRaw: { x: number; y: number; w: number } | null;
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+    startedAt: number;
+    erase: boolean;
+  } | null>(null);
+
+  const toCanvas = (clientX: number, clientY: number) => {
+    const r = mainRef.current!.getBoundingClientRect();
+    return { x: ((clientX - r.left) / r.width) * CANVAS_SIZE, y: ((clientY - r.top) / r.height) * CANVAS_SIZE };
   };
 
-  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const s = current.current;
-    if (!s || disabled) return;
-    e.preventDefault();
-    const events = typeof e.nativeEvent.getCoalescedEvents === "function" ? e.nativeEvent.getCoalescedEvents() : [];
-    const from = s.points.length;
-    for (const ev of events.length ? events : [e.nativeEvent]) s.points.push(toCanvasPoint(ev));
-    const c = ctx();
-    if (c) drawStroke(c, s, from);
+  const widthFor = (e: PointerEvent, erase: boolean) => {
+    const base = erase ? eraserSize : size;
+    if (!erase && pressure && e.pointerType === "pen" && e.pressure > 0) return base * (0.15 + 0.85 * Math.min(1, e.pressure * 1.2));
+    return base;
   };
 
-  const endStroke = () => {
-    if (current.current) {
-      current.current = null;
-      force((n) => n + 1);
+  const drawSegment = (s: NonNullable<typeof stroke.current>) => {
+    const c = strokeRef.current!.getContext("2d")!;
+    const p = s.pts;
+    const n = p.length;
+    c.fillStyle = c.strokeStyle = s.erase ? BG : color;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    if (n === 1) {
+      c.beginPath();
+      c.arc(p[0].x, p[0].y, p[0].w / 2, 0, Math.PI * 2);
+      c.fill();
+      return;
     }
+    // 点と点の中間を結ぶ2次曲線でなめらかにつなぐ
+    const a = n >= 3 ? { x: (p[n - 3].x + p[n - 2].x) / 2, y: (p[n - 3].y + p[n - 2].y) / 2 } : p[n - 2];
+    const ctrl = p[n - 2];
+    const b = { x: (p[n - 2].x + p[n - 1].x) / 2, y: (p[n - 2].y + p[n - 1].y) / 2 };
+    c.lineWidth = (p[n - 2].w + p[n - 1].w) / 2;
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    c.quadraticCurveTo(ctrl.x, ctrl.y, b.x, b.y);
+    c.stroke();
   };
 
-  useEffect(() => {
-    if (disabled) endStroke();
-  }, [disabled]);
+  const addPoint = (e: PointerEvent) => {
+    const s = stroke.current!;
+    const raw = toCanvas(e.clientX, e.clientY);
+    s.lastRaw = { ...raw, w: widthFor(e, s.erase) };
+    // 手ぶれ補正：前の位置からゆっくり追いかける
+    const k = [0, 0.45, 0.7, 0.85][stabilizer] ?? 0;
+    const sm = s.smooth ? { x: s.smooth.x + (raw.x - s.smooth.x) * (1 - k), y: s.smooth.y + (raw.y - s.smooth.y) * (1 - k) } : raw;
+    s.smooth = sm;
+    const last = s.pts[s.pts.length - 1];
+    if (last && Math.hypot(sm.x - last.x, sm.y - last.y) < 0.6) return;
+    const w = widthFor(e, s.erase);
+    s.pts.push({ x: sm.x, y: sm.y, w });
+    s.minX = Math.min(s.minX, sm.x - w);
+    s.minY = Math.min(s.minY, sm.y - w);
+    s.maxX = Math.max(s.maxX, sm.x + w);
+    s.maxY = Math.max(s.maxY, sm.y + w);
+    drawSegment(s);
+  };
 
+  const beginStroke = (e: PointerEvent, erase: boolean) => {
+    const p = toCanvas(e.clientX, e.clientY);
+    const w = widthFor(e, erase);
+    stroke.current = {
+      pointerId: e.pointerId,
+      pts: [],
+      smooth: null,
+      lastRaw: null,
+      minX: p.x - w,
+      minY: p.y - w,
+      maxX: p.x + w,
+      maxY: p.y + w,
+      startedAt: performance.now(),
+      erase,
+    };
+    const sc = strokeRef.current!;
+    sc.style.opacity = erase ? "1" : String(opacity / 100);
+    addPoint(e);
+  };
+
+  const cancelStroke = () => {
+    const sc = strokeRef.current!;
+    sc.getContext("2d")!.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    stroke.current = null;
+  };
+
+  const commitStroke = () => {
+    const s = stroke.current;
+    if (!s) return;
+    // 補正で遅れている分を、ペンを離した位置まで追いつかせる（線の終わりが手前で切れないように）
+    if (s.lastRaw && stabilizer > 0 && s.pts.length > 0) {
+      const last = s.pts[s.pts.length - 1];
+      const dist = Math.hypot(s.lastRaw.x - last.x, s.lastRaw.y - last.y);
+      const steps = Math.min(8, Math.ceil(dist / 4));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        s.pts.push({ x: last.x + (s.lastRaw.x - last.x) * t, y: last.y + (s.lastRaw.y - last.y) * t, w: last.w });
+        drawSegment(s);
+      }
+      s.minX = Math.min(s.minX, s.lastRaw.x - last.w);
+      s.minY = Math.min(s.minY, s.lastRaw.y - last.w);
+      s.maxX = Math.max(s.maxX, s.lastRaw.x + last.w);
+      s.maxY = Math.max(s.maxY, s.lastRaw.y + last.w);
+    }
+    const x = Math.max(0, Math.floor(s.minX) - 2);
+    const y = Math.max(0, Math.floor(s.minY) - 2);
+    const w = Math.min(CANVAS_SIZE, Math.ceil(s.maxX) + 2) - x;
+    const h = Math.min(CANVAS_SIZE, Math.ceil(s.maxY) + 2) - y;
+    stroke.current = null;
+    if (w <= 0 || h <= 0) return cancelStroke();
+    const c = mainCtx();
+    const before = c.getImageData(x, y, w, h);
+    c.save();
+    c.globalAlpha = s.erase ? 1 : opacity / 100;
+    c.drawImage(strokeRef.current!, 0, 0);
+    c.restore();
+    history.current.push({ x, y, before, after: c.getImageData(x, y, w, h) });
+    cancelStroke();
+    afterChange();
+  };
+
+  // ---------- 塗りつぶし・スポイト ----------
+  const doFill = (clientX: number, clientY: number) => {
+    const p = toCanvas(clientX, clientY);
+    const c = mainCtx();
+    const img = c.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    const result = floodFill(img, Math.floor(p.x), Math.floor(p.y), [...hexToRgb(color), Math.round((opacity / 100) * 255)]);
+    if (!result) return;
+    const { x, y, w, h } = result;
+    const before = c.getImageData(x, y, w, h);
+    c.putImageData(img, 0, 0, x, y, w, h);
+    history.current.push({ x, y, before, after: c.getImageData(x, y, w, h) });
+    afterChange();
+  };
+
+  const doPick = (clientX: number, clientY: number) => {
+    const p = toCanvas(clientX, clientY);
+    const d = mainCtx().getImageData(Math.min(CANVAS_SIZE - 1, Math.max(0, Math.floor(p.x))), Math.min(CANVAS_SIZE - 1, Math.max(0, Math.floor(p.y))), 1, 1).data;
+    pickColor(rgbToHex(d[0], d[1], d[2]));
+    setTool(prevToolRef.current === "eraser" ? "pen" : prevToolRef.current);
+  };
+
+  // ---------- 元に戻す・やり直し・全消去 ----------
   const undo = () => {
-    strokes.current.pop();
-    redraw();
-    force((n) => n + 1);
+    if (stroke.current) return;
+    const e = history.current.undo();
+    if (e) mainCtx().putImageData(e.before, e.x, e.y);
+    afterChange();
+  };
+  const redo = () => {
+    if (stroke.current) return;
+    const e = history.current.redo();
+    if (e) mainCtx().putImageData(e.after, e.x, e.y);
+    afterChange();
   };
   const clearAll = () => {
-    strokes.current.push({ kind: "clear" });
-    redraw();
-    force((n) => n + 1);
+    if (!confirm("全部消しますか？（元に戻すで戻せます）")) return;
+    const c = mainCtx();
+    const before = c.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    c.fillStyle = BG;
+    c.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    history.current.push({ x: 0, y: 0, before, after: c.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE) });
+    afterChange();
   };
 
+  // ---------- 拡大縮小 ----------
+  const zoomAt = (factor: number, cx?: number, cy?: number) => {
+    const vp = viewportRef.current!;
+    const r = vp.getBoundingClientRect();
+    const px = cx === undefined ? r.width / 2 : cx - r.left;
+    const py = cy === undefined ? r.height / 2 : cy - r.top;
+    const v = viewRef.current;
+    const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, v.scale * factor));
+    const sx = (px - v.tx) / v.scale;
+    const sy = (py - v.ty) / v.scale;
+    setView({ scale, tx: px - sx * scale, ty: py - sy * scale });
+  };
+
+  // ---------- ポインター操作（描く／2本指で拡大・移動） ----------
+  const pointers = useRef(new Map<number, { x: number; y: number; type: string }>());
+  const gesture = useRef<{ dist: number; midX: number; midY: number; view: View } | null>(null);
+  const pan = useRef<{ x: number; y: number; view: View; pointerId: number } | null>(null);
+  const pendingTap = useRef<{ pointerId: number; x: number; y: number; tool: Tool } | null>(null);
+  const blocked = useRef(false); // 2本指操作のあと、全部の指が離れるまで描かない
+
+  const startGesture = () => {
+    const [a, b] = [...pointers.current.values()];
+    const r = viewportRef.current!.getBoundingClientRect();
+    gesture.current = {
+      dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      midX: (a.x + b.x) / 2 - r.left,
+      midY: (a.y + b.y) / 2 - r.top,
+      view: viewRef.current,
+    };
+  };
+
+  useEffect(() => {
+    const vp = viewportRef.current!;
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
+      e.preventDefault();
+      try {
+        vp.setPointerCapture(e.pointerId);
+      } catch {
+        /* 合成イベントなどでキャプチャできないときは無視 */
+      }
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      if (e.pointerType === "pen" && !penSeen) setPenSeen(true);
+
+      const touchNavOnly = e.pointerType === "touch" && penOnly;
+      const touches = [...pointers.current.values()].filter((p) => p.type === "touch");
+
+      if (touches.length >= 2) {
+        // 2本指：描き始めたばかりの線は取り消して、拡大・移動に切り替える
+        if (stroke.current) cancelStroke();
+        pendingTap.current = null;
+        pan.current = null;
+        blocked.current = true;
+        startGesture();
+        return;
+      }
+      if (blocked.current) return;
+
+      const t = toolRef.current;
+      if (t === "hand" || spaceRef.current || e.button === 1 || touchNavOnly) {
+        pan.current = { x: e.clientX, y: e.clientY, view: viewRef.current, pointerId: e.pointerId };
+        return;
+      }
+      if (t === "pen" || t === "eraser") beginStroke(e, t === "eraser");
+      else pendingTap.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, tool: t };
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (!pointers.current.has(e.pointerId)) return;
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      if (gesture.current && pointers.current.size >= 2) {
+        const [a, b] = [...pointers.current.values()];
+        const r = vp.getBoundingClientRect();
+        const g = gesture.current;
+        const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, g.view.scale * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist)));
+        const midX = (a.x + b.x) / 2 - r.left;
+        const midY = (a.y + b.y) / 2 - r.top;
+        const sx = (g.midX - g.view.tx) / g.view.scale;
+        const sy = (g.midY - g.view.ty) / g.view.scale;
+        setView({ scale, tx: midX - sx * scale, ty: midY - sy * scale });
+        return;
+      }
+      if (pan.current && pan.current.pointerId === e.pointerId) {
+        const p = pan.current;
+        setView({ scale: p.view.scale, tx: p.view.tx + e.clientX - p.x, ty: p.view.ty + e.clientY - p.y });
+        return;
+      }
+      if (stroke.current && stroke.current.pointerId === e.pointerId) {
+        const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+        for (const ev of evs.length ? evs : [e]) addPoint(ev);
+      }
+    };
+
+    const onUp = (e: PointerEvent) => {
+      if (!pointers.current.has(e.pointerId)) return;
+      pointers.current.delete(e.pointerId);
+      if (stroke.current && stroke.current.pointerId === e.pointerId) {
+        if (e.type === "pointercancel") cancelStroke();
+        else commitStroke();
+      }
+      const tap = pendingTap.current;
+      if (tap && tap.pointerId === e.pointerId && e.type !== "pointercancel") {
+        pendingTap.current = null;
+        if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) {
+          if (tap.tool === "fill") doFill(e.clientX, e.clientY);
+          else if (tap.tool === "picker") doPick(e.clientX, e.clientY);
+        }
+      }
+      if (pan.current?.pointerId === e.pointerId) pan.current = null;
+      if (pointers.current.size < 2) gesture.current = null;
+      if (pointers.current.size === 0) blocked.current = false;
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const isTrackpadPan = !e.ctrlKey && (e.deltaX !== 0 || (e.deltaMode === 0 && Math.abs(e.deltaY) < 40));
+      if (isTrackpadPan) {
+        const v = viewRef.current;
+        setView({ scale: v.scale, tx: v.tx - e.deltaX, ty: v.ty - e.deltaY });
+      } else {
+        zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+      }
+    };
+
+    const prevent = (e: Event) => e.preventDefault();
+    vp.addEventListener("pointerdown", onDown);
+    vp.addEventListener("pointermove", onMove);
+    vp.addEventListener("pointerup", onUp);
+    vp.addEventListener("pointercancel", onUp);
+    vp.addEventListener("wheel", onWheel, { passive: false });
+    vp.addEventListener("touchstart", prevent, { passive: false });
+    vp.addEventListener("touchmove", prevent, { passive: false });
+    document.addEventListener("gesturestart", prevent);
+    return () => {
+      vp.removeEventListener("pointerdown", onDown);
+      vp.removeEventListener("pointermove", onMove);
+      vp.removeEventListener("pointerup", onUp);
+      vp.removeEventListener("pointercancel", onUp);
+      vp.removeEventListener("wheel", onWheel);
+      vp.removeEventListener("touchstart", prevent);
+      vp.removeEventListener("touchmove", prevent);
+      document.removeEventListener("gesturestart", prevent);
+    };
+  });
+
+  // ---------- キーボードショートカット（PC） ----------
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && k === "y") {
+        e.preventDefault();
+        redo();
+      } else if (mod) {
+        return;
+      } else if (k === " ") {
+        e.preventDefault();
+        spaceRef.current = true;
+      } else if (k === "b" || k === "p") setTool("pen");
+      else if (k === "e") setTool("eraser");
+      else if (k === "g") setTool("fill");
+      else if (k === "i") setTool("picker");
+      else if (k === "h") setTool("hand");
+      else if (k === "[") toolRef.current === "eraser" ? setEraserSize((s) => Math.max(1, s - 2)) : setSize((s) => Math.max(1, s - 1));
+      else if (k === "]") toolRef.current === "eraser" ? setEraserSize((s) => Math.min(160, s + 2)) : setSize((s) => Math.min(80, s + 1));
+      else if (k === "+" || k === "=") zoomAt(1.25);
+      else if (k === "-") zoomAt(0.8);
+      else if (k === "0") setView({ scale: 1, tx: 0, ty: 0 });
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === " ") spaceRef.current = false;
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  });
+
+  const isEraser = tool === "eraser";
+  const curSize = isEraser ? eraserSize : size;
+  const TOOLS: { id: Tool; icon: string; label: string }[] = [
+    { id: "pen", icon: "✏️", label: "ペン" },
+    { id: "eraser", icon: "🧽", label: "消しゴム" },
+    { id: "fill", icon: "🪣", label: "塗りつぶし" },
+    { id: "picker", icon: "💧", label: "スポイト" },
+    { id: "hand", icon: "✋", label: "移動" },
+  ];
+
   return (
-    <div className="draw">
-      <canvas
-        ref={canvasRef}
-        width={IMAGE_SIZE}
-        height={IMAGE_SIZE}
-        className={`draw-canvas${disabled ? " is-disabled" : ""}`}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endStroke}
-        onPointerCancel={endStroke}
-        onContextMenu={(e) => e.preventDefault()}
-        aria-label="お絵描きキャンバス"
-      />
-      <div className="tools" aria-disabled={disabled}>
-        <div className="tool-row">
-          <button type="button" className={`tool${!eraser ? " is-on" : ""}`} onClick={() => setEraser(false)} disabled={disabled}>
-            ✏️ ペン
-          </button>
-          <button type="button" className={`tool${eraser ? " is-on" : ""}`} onClick={() => setEraser(true)} disabled={disabled}>
-            🧽 消しゴム
-          </button>
-          <button type="button" className="tool" onClick={undo} disabled={disabled || strokes.current.length === 0}>
-            ↩︎ 戻す
-          </button>
-          <button type="button" className="tool" onClick={clearAll} disabled={disabled || strokes.current.length === 0}>
-            🗑 全消去
-          </button>
+    <div className="studio">
+      <div className="studio-top">
+        <button type="button" className="icon-btn" onClick={undo} disabled={!history.current.canUndo} aria-label="元に戻す" title="元に戻す (Ctrl+Z)">
+          ↶
+        </button>
+        <button type="button" className="icon-btn" onClick={redo} disabled={!history.current.canRedo} aria-label="やり直し" title="やり直し (Ctrl+Shift+Z)">
+          ↷
+        </button>
+        <span className="spacer" />
+        <button type="button" className="icon-btn" onClick={() => zoomAt(0.8)} aria-label="縮小" title="縮小 (-)">
+          −
+        </button>
+        <button type="button" className="zoom-label" onClick={() => setView({ scale: 1, tx: 0, ty: 0 })} title="全体を表示 (0)">
+          {Math.round(view.scale * 100)}%
+        </button>
+        <button type="button" className="icon-btn" onClick={() => zoomAt(1.25)} aria-label="拡大" title="拡大 (+)">
+          ＋
+        </button>
+        <span className="spacer" />
+        <button type="button" className="icon-btn" onClick={clearAll} aria-label="全消去" title="全消去">
+          🗑
+        </button>
+        <button type="button" className={`icon-btn${showSettings ? " is-on" : ""}`} onClick={() => setShowSettings((v) => !v)} aria-label="設定" title="設定">
+          ⚙︎
+        </button>
+      </div>
+
+      <div ref={viewportRef} className={`viewport tool-${spaceRef.current ? "hand" : tool}`}>
+        <div className="stage" style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}>
+          <canvas ref={mainRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer" aria-label="お絵描きキャンバス" />
+          <canvas ref={strokeRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer stroke-layer" aria-hidden />
         </div>
-        <div className="tool-row colors" role="radiogroup" aria-label="色">
-          {COLORS.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              role="radio"
-              aria-checked={!eraser && color === c.value}
-              aria-label={c.label}
-              className={`swatch${!eraser && color === c.value ? " is-on" : ""}`}
-              style={{ background: c.value }}
-              onClick={() => {
-                setColor(c.value);
-                setEraser(false);
-              }}
-              disabled={disabled}
-            />
-          ))}
+        {notice && <div className="studio-notice">{notice}</div>}
+      </div>
+
+      {showSettings && (
+        <div className="studio-settings">
+          <label>
+            手ぶれ補正
+            <select value={stabilizer} onChange={(e) => setStabilizer(Number(e.target.value))}>
+              <option value={0}>なし</option>
+              <option value={1}>弱</option>
+              <option value={2}>中</option>
+              <option value={3}>強</option>
+            </select>
+          </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={pressure} onChange={(e) => setPressure(e.target.checked)} />
+            筆圧（ペンのとき）
+          </label>
+          {penSeen && (
+            <label className="checkbox">
+              <input type="checkbox" checked={penOnly} onChange={(e) => setPenOnly(e.target.checked)} />
+              ペンだけで描く（指は移動・拡大に使う）
+            </label>
+          )}
+          <p className="fine">
+            2本指で拡大・移動。PC：ホイールで拡大、スペース＋ドラッグで移動、Ctrl+Z で戻す、B/E/G/I/H で道具切り替え、[ ] で太さ
+          </p>
         </div>
-        <div className="tool-row" role="radiogroup" aria-label="太さ">
-          {SIZES.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              role="radio"
-              aria-checked={size === s.value}
-              className={`tool size${size === s.value ? " is-on" : ""}`}
-              onClick={() => setSize(s.value)}
-              disabled={disabled}
-            >
-              <span className="dot" style={{ width: Math.max(4, s.value * 0.9), height: Math.max(4, s.value * 0.9) }} />
-              {s.label}
-            </button>
+      )}
+
+      <div className="studio-tools" role="toolbar" aria-label="道具">
+        {TOOLS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`tool-btn${tool === t.id ? " is-on" : ""}`}
+            onClick={() => setTool(t.id)}
+            aria-pressed={tool === t.id}
+            title={t.label}
+          >
+            <span aria-hidden>{t.icon}</span>
+            <span className="tool-name">{t.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="studio-row">
+        <span className="size-preview" aria-hidden>
+          <span
+            style={{
+              width: Math.max(2, Math.min(36, curSize / 2)),
+              height: Math.max(2, Math.min(36, curSize / 2)),
+              background: isEraser ? "#fff" : color,
+              opacity: isEraser ? 1 : opacity / 100,
+            }}
+          />
+        </span>
+        <label className="slider">
+          <span>太さ {curSize}</span>
+          <input
+            type="range"
+            min={1}
+            max={isEraser ? 160 : 80}
+            value={curSize}
+            onChange={(e) => (isEraser ? setEraserSize : setSize)(Number(e.target.value))}
+          />
+        </label>
+        {!isEraser && (
+          <label className="slider">
+            <span>濃さ {opacity}%</span>
+            <input type="range" min={5} max={100} step={5} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
+          </label>
+        )}
+      </div>
+
+      <div className="studio-row colors-row">
+        <button
+          type="button"
+          className={`current-color${showPalette ? " is-open" : ""}`}
+          style={{ background: color }}
+          onClick={() => setShowPalette((v) => !v)}
+          aria-label="色を選ぶ"
+          title="色を選ぶ"
+        />
+        <div className="recent-colors">
+          {[...new Set([...recent, ...PALETTE.slice(0, 12)])].slice(0, 10).map((c) => (
+            <button key={c} type="button" className={`swatch${c === color ? " is-on" : ""}`} style={{ background: c }} onClick={() => pickColor(c)} aria-label={c} />
           ))}
         </div>
       </div>
+      {showPalette && (
+        <div className="palette">
+          {PALETTE.map((c) => (
+            <button key={c} type="button" className={`swatch${c === color ? " is-on" : ""}`} style={{ background: c }} onClick={() => pickColor(c)} aria-label={c} />
+          ))}
+          <label className="swatch custom-color" title="自由に色を選ぶ">
+            🎨
+            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} onBlur={(e) => pickColor(e.target.value)} aria-label="自由に色を選ぶ" />
+          </label>
+        </div>
+      )}
     </div>
   );
 });
