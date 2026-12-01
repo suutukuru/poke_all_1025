@@ -24,6 +24,6 @@ jobs:
         run: |
           set -euo pipefail
           FILE="d1-$(date -u +%Y%m%dT%H%M%SZ).sql"
-          npx wrangler d1 export DB --remote --output "$FILE"
+          npx wrangler d1 export uroboe-relay --remote --output "$FILE"
           gzip "$FILE"
           npx wrangler r2 object put "uroboe-relay-private/backups/$FILE.gz" --file "$FILE.gz" --remote

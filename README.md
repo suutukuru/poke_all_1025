@@ -44,6 +44,8 @@ npm run preview                 # フロントをビルドして wrangler dev（
 
 ## 本番の準備
 
+**詳しい手順（画面の操作まで）は [docs/DEPLOY.md](docs/DEPLOY.md)。** 以下は要点だけ。
+
 ```bash
 npx wrangler d1 create uroboe-relay                 # 出力された database_id を wrangler.jsonc に
 npx wrangler r2 bucket create uroboe-relay-images   # 公開してよい画像だけ
