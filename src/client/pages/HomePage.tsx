@@ -31,8 +31,9 @@ export function HomePage() {
       <section className="hero panel">
         <h1 className="hero-title">名前だけ見て、うろ覚えで描いて、次の人へ。</h1>
         <p className="hero-lead">
+          お題の順番は「ポケモンオールスターズ1025」の歌に出てくる順。
           お手本なしで描いた絵を共有すると、リンクを開いた人に<strong>次のポケモン</strong>のお題が届きます。
-          みんなで全部のポケモンを埋めよう！
+          みんなで1025匹をつなごう！
         </p>
         <div className="progress" aria-label="全体の進捗">
           <div className="progress-numbers">

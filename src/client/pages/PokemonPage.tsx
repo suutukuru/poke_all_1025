@@ -25,7 +25,7 @@ export function PokemonPage() {
         </p>
         {data.startable && (
           <Link className="btn" to={`/p/${data.pokemon.id}/draw`}>
-            {data.count === 0 ? "最初の1枚を描いてリレーを始める" : "ここから新しいリレーを始める"}
+            {config.allowEmptyStart && data.count === 0 ? "最初の1枚を描いてリレーを始める" : "ここから新しいリレーを始める"}
           </Link>
         )}
       </div>

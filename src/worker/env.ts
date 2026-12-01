@@ -18,6 +18,8 @@ export interface Env {
   TOKEN_PEPPER?: string;
   REPORT_HIDE_THRESHOLD?: string;
   BATON_HOURS?: string;
+  /** "true" で「投稿0件のポケモンから好きに始める」機能を有効にする（既定はオフ：1匹目からのみ） */
+  ALLOW_EMPTY_START?: string;
   ADMIN_EMAILS?: string;
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
@@ -38,6 +40,7 @@ export interface AppConfig {
   tokenPepper: string;
   reportHideThreshold: number;
   batonHours: number;
+  allowEmptyStart: boolean;
   adminEmails: string[];
   accessTeamDomain: string;
   accessAud: string;
@@ -73,6 +76,7 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     tokenPepper: env.TOKEN_PEPPER ?? "", // 未設定なら初回にDBで自動生成
     reportHideThreshold: int(env.REPORT_HIDE_THRESHOLD, 3),
     batonHours: int(env.BATON_HOURS, 48),
+    allowEmptyStart: env.ALLOW_EMPTY_START === "true",
     adminEmails: (env.ADMIN_EMAILS ?? "")
       .split(",")
       .map((s) => s.trim().toLowerCase())

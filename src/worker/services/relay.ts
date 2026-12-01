@@ -99,10 +99,22 @@ async function visibleCount(db: Db, pokemonId: number) {
 }
 
 /** リンクなしで描き始められるか（開始投稿のルール） */
-export async function checkStartable(db: Db, pokemon: PokemonRow): Promise<{ allowed: boolean; reason: string | null }> {
+/**
+ * リンクなしで描き始められるか（開始投稿のルール）。
+ * 1匹目（お題順の最初）からはいつでも始められる。
+ * 「投稿0件のポケモンから始める」は ALLOW_EMPTY_START=true のときだけ（既定はオフ）。
+ */
+export async function checkStartable(
+  db: Db,
+  pokemon: PokemonRow,
+  allowEmptyStart = false,
+): Promise<{ allowed: boolean; reason: string | null }> {
   if (!pokemon.is_active) return { allowed: false, reason: "このポケモンは現在お題に含まれていません" };
   const first = await getFirstPokemon(db);
   if (first && first.id === pokemon.id) return { allowed: true, reason: null };
+  if (!allowEmptyStart) {
+    return { allowed: false, reason: `リレーは1匹目の「${first?.name ?? ""}」から始まります。共有リンクから参加するか、迷子のバトンの続きを描いてください` };
+  }
   if ((await visibleCount(db, pokemon.id)) === 0) return { allowed: true, reason: null };
   return { allowed: false, reason: "このポケモンにはもう投稿があります。共有リンクからリレーに参加してください" };
 }
@@ -221,10 +233,12 @@ export async function getHome(deps: Deps): Promise<HomeData> {
     ),
     listRecent(deps, null, 12),
     listBatons(deps, null, 8),
-    deps.db.all<PokemonRef>(
-      `SELECT p.id, p.name FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id
-       WHERE p.is_active = 1 AND COALESCE(st.visible_count, 0) = 0 ORDER BY random() LIMIT 12`,
-    ),
+    deps.config.allowEmptyStart
+      ? deps.db.all<PokemonRef>(
+          `SELECT p.id, p.name FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id
+           WHERE p.is_active = 1 AND COALESCE(st.visible_count, 0) = 0 ORDER BY random() LIMIT 12`,
+        )
+      : Promise.resolve([] as PokemonRef[]),
     listLongest(deps, 5),
     getFirstPokemon(deps.db),
   ]);
@@ -260,7 +274,11 @@ export interface CreateInput {
 }
 
 /** お題の正しさを検証して、親・深さ・木の起点を決める */
-export async function resolvePlacement(db: Db, input: Pick<CreateInput, "parentToken" | "startPokemonId" | "pokemonId">) {
+export async function resolvePlacement(
+  db: Db,
+  input: Pick<CreateInput, "parentToken" | "startPokemonId" | "pokemonId">,
+  allowEmptyStart = false,
+) {
   if (input.parentToken) {
     const parent = await getSubmissionByToken(db, input.parentToken);
     if (!parent || parent.status !== "visible") throw new HttpError(404, "このバトンは無効になっています", "parent_unavailable");
@@ -274,13 +292,13 @@ export async function resolvePlacement(db: Db, input: Pick<CreateInput, "parentT
   }
   const pokemon = await getPokemon(db, input.pokemonId);
   if (!pokemon) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
-  const check = await checkStartable(db, pokemon);
+  const check = await checkStartable(db, pokemon, allowEmptyStart);
   if (!check.allowed) throw new HttpError(409, check.reason ?? "ここからは描き始められません", "not_startable");
   return { parent: null, pokemon, depth: 1, rootId: null };
 }
 
 export async function createSubmission(deps: Deps, input: CreateInput) {
-  const placement = await resolvePlacement(deps.db, input);
+  const placement = await resolvePlacement(deps.db, input, deps.config.allowEmptyStart);
   const now = deps.now();
   const id = ulid(now.getTime());
   const shareToken = randomToken(12);

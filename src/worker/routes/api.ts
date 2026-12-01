@@ -76,7 +76,7 @@ api.get("/p/:dex", (c) =>
     if (!pokemon || !pokemon.is_active) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
     const [page, start] = await Promise.all([
       listByPokemon(c.var.deps, dex, parseCursor(c.req.query("cursor"))),
-      checkStartable(c.var.deps.db, pokemon),
+      checkStartable(c.var.deps.db, pokemon, c.var.deps.config.allowEmptyStart),
     ]);
     const countRow = await c.var.deps.db.first<{ visible_count: number }>(
       `SELECT visible_count FROM pokemon_stats WHERE pokemon_id = ?`,
@@ -96,7 +96,7 @@ api.get("/p/:dex", (c) =>
 api.get("/start/:dex", async (c) => {
   const pokemon = await getPokemon(c.var.deps.db, Number(c.req.param("dex")));
   if (!pokemon || !pokemon.is_active) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
-  const check = await checkStartable(c.var.deps.db, pokemon);
+  const check = await checkStartable(c.var.deps.db, pokemon, c.var.deps.config.allowEmptyStart);
   const body: StartData = {
     pokemon: { id: pokemon.id, name: pokemon.name, generation: pokemon.generation },
     ...check,

@@ -30,6 +30,20 @@ describe("開始投稿（parent_id = NULL）", () => {
     expect((await get(ctx, "/api/start/4")).body.allowed).toBe(true);
   });
 
+  it("既定（ALLOW_EMPTY_START なし）では1匹目からしか始められず、ホームの空きお題も出ない", async () => {
+    const ctx = setup({ ALLOW_EMPTY_START: "false" });
+    expect((await post(ctx, { start: 25, pokemonId: 25 })).status).toBe(201);
+    const res = await post(ctx, { start: 4, pokemonId: 4 });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("not_startable");
+    const start = await get(ctx, "/api/start/4");
+    expect(start.body.allowed).toBe(false);
+    expect(start.body.reason).toContain("ピカチュウ");
+    expect((await get(ctx, "/api/home")).body.empty).toEqual([]);
+    expect((await get(ctx, "/api/p/4")).body.startable).toBe(false);
+    expect((await get(ctx, "/api/p/25")).body.startable).toBe(true);
+  });
+
   it("start と pokemon_id が食い違うと拒否", async () => {
     const ctx = setup();
     expect((await post(ctx, { start: 25, pokemonId: 1 })).status).toBe(400);

@@ -84,6 +84,7 @@ export function publicConfig(config: AppConfig): PublicConfig {
     adsenseSlot: config.adsenseSlot,
     contactEmail: config.contactEmail,
     maintenance: config.maintenance,
+    allowEmptyStart: config.allowEmptyStart,
   };
 }
 

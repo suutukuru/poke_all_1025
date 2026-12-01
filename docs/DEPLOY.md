@@ -59,6 +59,7 @@ https://dash.cloudflare.com/sign-up でメールアドレスとパスワード�
 | ボット対策（Turnstile） | ダッシュボード → Turnstile → ウィジェット追加（ホスト名はサイトのURL）→ テキスト `TURNSTILE_SITE_KEY`、シークレット `TURNSTILE_SECRET_KEY` |
 | 通報で非表示になる件数 | テキスト `REPORT_HIDE_THRESHOLD`（既定3） |
 | 迷子のバトンになるまでの時間 | テキスト `BATON_HOURS`（既定48） |
+| 投稿0件のポケモンから好きに始められるようにする | テキスト `ALLOW_EMPTY_START` = `true`（既定はオフ。1匹目のピカチュウからのみ） |
 | 広告 | テキスト `ADS_ENABLED`=`true`、`ADSENSE_CLIENT`、`ADSENSE_SLOT` |
 
 変数を変えたあとは、その画面の **デプロイ** を押すと反映されます。

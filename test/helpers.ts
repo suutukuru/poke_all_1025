@@ -97,7 +97,8 @@ export interface TestCtx {
 export function setup(envOverrides: Partial<Env> = {}): TestCtx {
   const db = setupDb();
   const storage = new MemoryStorage();
-  const config = parseConfig({ ENVIRONMENT: "development", TOKEN_PEPPER: "test", ...envOverrides });
+  // 既存テストは好きなポケモンから始める前提で書いているので、テストでは既定で有効にする
+  const config = parseConfig({ ENVIRONMENT: "development", TOKEN_PEPPER: "test", ALLOW_EMPTY_START: "true", ...envOverrides });
   const clock = { now: new Date("2026-12-01T00:00:00Z") };
   const turnstile = { ok: true };
   const deps: Deps = { db, storage, config, now: () => clock.now, verifyTurnstile: async () => turnstile.ok };

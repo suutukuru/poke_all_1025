@@ -14,5 +14,6 @@ export const config: PublicConfig = {
   adsenseSlot: "",
   contactEmail: "",
   maintenance: false,
+  allowEmptyStart: false,
   ...(typeof window !== "undefined" ? window.__APP_CONFIG__ : {}),
 };

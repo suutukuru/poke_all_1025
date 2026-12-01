@@ -96,4 +96,5 @@ export interface PublicConfig {
   adsenseSlot: string;
   contactEmail: string;
   maintenance: boolean;
+  allowEmptyStart: boolean;
 }
