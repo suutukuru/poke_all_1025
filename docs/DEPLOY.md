@@ -21,7 +21,7 @@ https://dash.cloudflare.com/sign-up でメールアドレスとパスワード�
    - **プロジェクト名 / Worker 名**：`uroboe-relay`（これと同じにしないと失敗します）
    - **ビルドコマンド**：空欄のまま
    - **デプロイコマンド**：`npx wrangler deploy`（最初から入っていればそのまま）
-   - ブランチ：`claude/affectionate-pascal-nbaq8j`（最初から選ばれていればそのまま）
+   - ブランチ：`main`
 7. **作成して公開（Create and deploy）** を押す → 2〜3分待つ
 8. 完了すると `https://uroboe-relay.〇〇.workers.dev` のようなURLが表示される
 
@@ -70,7 +70,9 @@ https://dash.cloudflare.com/sign-up でメールアドレスとパスワード�
 
 ## 更新
 
-GitHub のブランチにプッシュすると、自動でもう一度公開されます。
+GitHub の `main` ブランチにプッシュすると、自動でもう一度公開されます。
+
+以前 `claude/affectionate-pascal-nbaq8j` から公開していた場合は、Workers & Pages → **uroboe-relay** → **設定** → **ビルド（Build）** → **ブランチの制御（Branch control）** で、本番ブランチを `main` に変更してください。
 
 ## 容量の目安
 
