@@ -226,3 +226,14 @@ admin.put("/marks", async (c) => {
   if (statements.length) await c.var.deps.db.batch(statements);
   return c.json({ ok: true, saved: set.length, cleared: del.length });
 });
+
+/** 曲のタイミングを全部まとめて ±秒 ずらす */
+admin.post("/marks/shift", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { theme?: string; delta?: number };
+  const theme = body.theme ?? "";
+  const delta = Number(body.delta);
+  if (!THEMES[theme] || !SONG_VIDEOS[theme]) throw new HttpError(400, "モードが不正です", "bad_request");
+  if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 60) throw new HttpError(400, "ずらす秒数は -60〜60 で指定してください", "bad_request");
+  const r = await c.var.deps.db.run(`UPDATE song_marks SET seconds = MAX(seconds + ?, 0) WHERE theme = ?`, [delta, theme]);
+  return c.json({ ok: true, shifted: r.changes });
+});

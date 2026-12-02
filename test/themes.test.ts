@@ -124,3 +124,41 @@ describe("曲のタイミング（呼ばれる瞬間）", () => {
     expect((await ctx.app.request("/api/admin/marks?theme=kanto", {}, {} as Env)).status).toBe(400);
   });
 });
+
+describe("曲のタイミングをまとめてずらす", () => {
+  it("全件を ±秒 ずらし、0未満にはならない", async () => {
+    const ctx = setup();
+    const headers = { "Content-Type": "application/json", "X-Admin-Request": "1" };
+    await ctx.app.request("/api/admin/marks", { method: "PUT", headers, body: JSON.stringify({ theme: "allstars", marks: [{ pokemonId: 25, seconds: 10 }, { pokemonId: 1, seconds: 0.5 }] }) }, {} as Env);
+    const r = await ctx.app.request("/api/admin/marks/shift", { method: "POST", headers, body: JSON.stringify({ theme: "allstars", delta: 1 }) }, {} as Env);
+    expect(await r.json()).toEqual({ ok: true, shifted: 2 });
+    await ctx.app.request("/api/admin/marks/shift", { method: "POST", headers, body: JSON.stringify({ theme: "allstars", delta: -2 }) }, {} as Env);
+    const list = (await (await ctx.app.request("/api/admin/marks?theme=allstars", {}, {} as Env)).json()) as any;
+    const by = Object.fromEntries(list.items.map((i: any) => [i.pokemonId, i.seconds]));
+    expect(by[25]).toBe(9);
+    expect(by[1]).toBe(0);
+    expect((await ctx.app.request("/api/admin/marks/shift", { method: "POST", headers, body: JSON.stringify({ theme: "allstars", delta: 0 }) }, {} as Env)).status).toBe(400);
+  });
+});
+
+describe("一度きりのデータ更新：オールスターズの記録を1秒遅くする", () => {
+  it("適用前からある記録だけ +1 秒になる", async () => {
+    const { SqliteDb } = await import("./helpers");
+    const { MIGRATIONS } = await import("../src/worker/schema.generated");
+    const { ensureSchema, resetSchemaCache } = await import("../src/worker/lib/schema");
+    const db = new SqliteDb();
+    for (const m of MIGRATIONS.filter((m) => m.name < "0010")) db.raw.exec(m.sql);
+    db.raw.exec(`CREATE TABLE _app_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`);
+    for (const m of MIGRATIONS.filter((m) => m.name < "0010")) db.raw.prepare(`INSERT INTO _app_migrations VALUES (?, 'x')`).run(m.name);
+    db.raw.exec(`INSERT INTO pokemons (id, "order", name, generation) VALUES (25, 1, 'ピカチュウ', 1)`);
+    db.raw.exec(`INSERT INTO song_marks VALUES ('allstars', 25, 40.5), ('ierukana', 25, 3)`);
+    resetSchemaCache();
+    await ensureSchema(db);
+    resetSchemaCache();
+    await ensureSchema(db); // 二度目は実行されない
+    expect(db.raw.prepare(`SELECT theme, seconds FROM song_marks ORDER BY theme`).all()).toEqual([
+      { theme: "allstars", seconds: 41.5 },
+      { theme: "ierukana", seconds: 3 },
+    ]);
+  });
+});

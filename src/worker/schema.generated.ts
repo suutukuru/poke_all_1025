@@ -35,5 +35,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0009_song_marks.sql",
     "sql": "-- 曲の中で各ポケモンの名前が呼ばれる時刻（秒）。管理画面の記録ツールで入れる\nCREATE TABLE IF NOT EXISTS song_marks (\n  theme TEXT NOT NULL,\n  pokemon_id INTEGER NOT NULL REFERENCES pokemons(id),\n  seconds REAL NOT NULL,\n  PRIMARY KEY (theme, pokemon_id)\n);\n"
+  },
+  {
+    "name": "0010_shift_allstars_marks.sql",
+    "sql": "-- 一度きりのデータ更新：オールスターズ1025の「呼ばれる瞬間」の記録を、すべて1秒遅くする\nUPDATE song_marks SET seconds = seconds + 1 WHERE theme = 'allstars';\n"
   }
 ];

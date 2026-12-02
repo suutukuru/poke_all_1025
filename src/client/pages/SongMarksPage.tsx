@@ -61,6 +61,9 @@ export function SongMarksPage() {
   const [offset, setOffset] = useState(() => Number(load("uroboe.markOffset") ?? "0.25") || 0);
   const [saving, setSaving] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [shiftBy, setShiftBy] = useState(1);
+  const [confirmShift, setConfirmShift] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const playerRef = useRef<YTPlayer | null>(null);
   const playerEl = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -90,7 +93,7 @@ export function SongMarksPage() {
         setCur(firstEmpty === -1 ? d.items.length : firstEmpty);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "読み込めませんでした"));
-  }, [theme, backupKey]);
+  }, [theme, backupKey, reloadKey]);
 
   // プレーヤー
   useEffect(() => {
@@ -192,6 +195,19 @@ export function SongMarksPage() {
       setSaving(e instanceof Error ? `保存できませんでした：${e.message}` : "保存できませんでした");
     }
   }, [dirty, marks, theme, backupKey]);
+
+  /** 保存済みの記録を全部まとめてずらす（未保存の分は先に保存してから） */
+  const shiftAll = async () => {
+    setConfirmShift(false);
+    try {
+      if (dirty.size) await saveAll();
+      const r = await adminFetch<{ shifted: number }>("/marks/shift", { method: "POST", body: { theme, delta: shiftBy } });
+      setSaving(`${r.shifted}件を${shiftBy > 0 ? `${shiftBy}秒遅く` : `${-shiftBy}秒早く`}しました`);
+      setReloadKey((k) => k + 1);
+    } catch (e) {
+      setSaving(e instanceof Error ? `ずらせませんでした：${e.message}` : "ずらせませんでした");
+    }
+  };
 
   // 25匹記録するごとに自動で保存
   useEffect(() => {
@@ -316,6 +332,25 @@ export function SongMarksPage() {
           <input type="number" step={0.05} min={0} max={2} value={offset} onChange={(e) => setOffset(Number(e.target.value) || 0)} />
           秒早めて記録
         </label>
+        <div className="marks-shift small">
+          全部まとめて
+          <input type="number" step={0.1} min={-60} max={60} value={shiftBy} onChange={(e) => setShiftBy(Number(e.target.value) || 0)} />
+          秒ずらす（＋で遅く、−で早く）
+          {confirmShift ? (
+            <>
+              <button type="button" className="btn btn-small btn-danger" onClick={shiftAll} disabled={!shiftBy}>
+                本当にずらす
+              </button>
+              <button type="button" className="btn btn-small btn-ghost" onClick={() => setConfirmShift(false)}>
+                やめる
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn btn-small btn-ghost" onClick={() => setConfirmShift(true)} disabled={!shiftBy}>
+              ずらす
+            </button>
+          )}
+        </div>
         <p className="fine">PC：スペース＝今！／ ← ＝1匹戻る ／ R＝3秒戻す。25匹ごとに自動で保存します。保存前の記録はブラウザにも控えています。</p>
       </div>
 
