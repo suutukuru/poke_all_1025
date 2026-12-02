@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { anonToken, get, post, setup } from "./helpers";
+import type { Env } from "../src/worker/env";
+import { regionOf } from "../src/shared/themes";
+
+// サンプルのお題：ピカチュウ(25)→フシギダネ(1)→ヒトカゲ(4)→ゼニガメ(7)→イーブイ(133)
+describe("モード（テーマ）", () => {
+  it("カントー図鑑は図鑑番号順：1匹目はフシギダネ、次は（データにある）ヒトカゲ", async () => {
+    const ctx = setup({ ALLOW_EMPTY_START: "false" });
+    const start = await get(ctx, "/api/start/1?theme=kanto");
+    expect(start.body).toMatchObject({ allowed: true, theme: { slug: "kanto", name: "カントー図鑑" }, following: { id: 4, name: "ヒトカゲ" } });
+    // カントー図鑑ではピカチュウからは始められない
+    expect((await get(ctx, "/api/start/25?theme=kanto")).body.allowed).toBe(false);
+
+    const a = await post(ctx, { start: 1, theme: "kanto", pokemonId: 1 });
+    expect(a.status).toBe(201);
+    const detail = (await get(ctx, `/api/s/${a.body.id}`)).body;
+    expect(detail.theme.slug).toBe("kanto");
+    expect(detail.next).toEqual({ id: 4, name: "ヒトカゲ" });
+    // オールスターズの順（フシギダネの次はヒトカゲ）とは違う例：ヒトカゲ→ゼニガメ→ピカチュウ→イーブイ
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 4 });
+    const c = await post(ctx, { parentToken: b.body.shareToken, pokemonId: 7 });
+    expect((await get(ctx, `/api/s/${c.body.id}`)).body.next).toEqual({ id: 25, name: "ピカチュウ" });
+    // 続きは親のテーマを引き継ぐ
+    expect((await get(ctx, `/api/s/${c.body.id}`)).body.theme.slug).toBe("kanto");
+    // 違うポケモンは拒否
+    expect((await post(ctx, { parentToken: c.body.shareToken, pokemonId: 133 })).body.code).toBe("wrong_pokemon");
+  });
+
+  it("地方の最後のポケモンの次はない（ジョウト以降のポケモンには進まない）", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 133, theme: "national", pokemonId: 133, anon: anonToken(3) });
+    expect((await get(ctx, `/api/s/${a.body.id}`)).body.next).toBeNull();
+  });
+
+  it("いえるかな？はCSVを入れるまで準備中、入れると始められる", async () => {
+    const ctx = setup({ ALLOW_EMPTY_START: "false" });
+    let home = (await get(ctx, "/api/home")).body;
+    expect(home.themes.find((t: any) => t.slug === "ierukana")).toMatchObject({ total: 0, first: null });
+    expect((await get(ctx, "/api/start/25?theme=ierukana")).body.allowed).toBe(false);
+
+    const headers = { "Content-Type": "text/csv", "X-Admin-Request": "1" };
+    const res = await ctx.app.request(
+      "/api/admin/pokemons/import?theme=ierukana",
+      { method: "POST", headers, body: "order,dex,name,generation\n1,133,イーブイ,1\n2,25,ピカチュウ,1\n3,7,ゼニガメ,1\n" },
+      {} as Env,
+    );
+    expect(await res.json()).toEqual({ ok: true, count: 3 });
+    ctx.clock.now = new Date(ctx.clock.now.getTime() + 60_000);
+    home = (await get(ctx, "/api/home?x=2")).body;
+    expect(home.themes.find((t: any) => t.slug === "ierukana")).toMatchObject({ total: 3, first: { id: 133, name: "イーブイ" } });
+    const a = await post(ctx, { start: 133, theme: "ierukana", pokemonId: 133 });
+    expect(a.status).toBe(201);
+    expect((await get(ctx, `/api/s/${a.body.id}`)).body.next).toEqual({ id: 25, name: "ピカチュウ" });
+    // オールスターズの順番は変わらない
+    expect((await get(ctx, "/api/home?x=3")).body.firstPokemon).toEqual({ id: 25, name: "ピカチュウ" });
+  });
+
+  it("図鑑順モードにはCSVを読み込めない・不明なモードは400", async () => {
+    const ctx = setup();
+    const res = await ctx.app.request(
+      "/api/admin/pokemons/import?theme=kanto",
+      { method: "POST", headers: { "X-Admin-Request": "1" }, body: "order,dex,name,generation\n1,1,フシギダネ,1\n" },
+      {} as Env,
+    );
+    expect(res.status).toBe(400);
+    expect((await post(ctx, { start: 25, theme: "nope", pokemonId: 25 })).status).toBe(400);
+  });
+
+  it("迷子のリレーは各モードの最後のポケモンを除く", async () => {
+    const ctx = setup();
+    const kantoLast = await post(ctx, { start: 133, theme: "national", pokemonId: 133 });
+    ctx.clock.now = new Date(ctx.clock.now.getTime() + 49 * 3600_000);
+    expect((await get(ctx, "/api/batons")).body.items.map((s: any) => s.id)).not.toContain(kantoLast.body.id);
+  });
+
+  it("地方名", () => {
+    expect(regionOf(1)?.name).toBe("カントー");
+    expect(regionOf(152)?.name).toBe("ジョウト");
+    expect(regionOf(900)?.name).toBe("ヒスイ");
+    expect(regionOf(1025)?.name).toBe("パルデア");
+  });
+});

@@ -4,6 +4,7 @@ import { LoadMore, SubmissionGrid } from "../components/SubmissionGrid";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
+import { regionOf } from "../../shared/themes";
 import type { PokemonPageData, SubmissionSummary } from "../../shared/types";
 
 export function PokemonPage() {
@@ -18,13 +19,13 @@ export function PokemonPage() {
   return (
     <div>
       <div className="panel center">
-        <p className="muted small">No.{String(data.pokemon.id).padStart(4, "0")} ・ 第{data.pokemon.generation}世代</p>
+        <p className="muted small">No.{String(data.pokemon.id).padStart(4, "0")} ・ {regionOf(data.pokemon.id)?.name ?? ""}</p>
         <h1 className="title">みんなの「{data.pokemon.name}」</h1>
         <p>
           <strong>{data.count}</strong> 枚の絵が集まっています
         </p>
         {data.startable && (
-          <Link className="btn" to={`/p/${data.pokemon.id}/draw`}>
+          <Link className="btn" to={`/p/${data.pokemon.id}/draw?theme=allstars`}>
             {config.allowEmptyStart && data.count === 0 ? "最初の1枚を描いてリレーを始める" : "ここから新しいリレーを始める"}
           </Link>
         )}

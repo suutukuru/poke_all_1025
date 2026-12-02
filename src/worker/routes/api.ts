@@ -33,6 +33,7 @@ import {
   OGP_WIDTH,
   REPORT_REASONS,
 } from "../../shared/constants";
+import { THEMES, themeOf } from "../../shared/themes";
 import type { CreateSubmissionResult, LandingData, NextData, PokemonPageData, StartData } from "../../shared/types";
 
 export const api = new Hono<AppEnv>();
@@ -94,13 +95,15 @@ api.get("/p/:dex", (c) =>
   }),
 );
 
-/** 空きお題・1匹目からの開始可否 */
+/** モード（テーマ）の1匹目からの開始可否。?theme=kanto など */
 api.get("/start/:dex", async (c) => {
   const pokemon = await getPokemon(c.var.deps.db, Number(c.req.param("dex")));
   if (!pokemon || !pokemon.is_active) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
-  const check = await checkStartable(c.var.deps.db, pokemon, c.var.deps.config.allowEmptyStart);
-  const following = await getNextPokemon(c.var.deps.db, pokemon.order);
+  const theme = themeOf(c.req.query("theme"));
+  const check = await checkStartable(c.var.deps.db, pokemon, c.var.deps.config.allowEmptyStart, theme.slug);
+  const following = await getNextPokemon(c.var.deps.db, theme.slug, pokemon.id);
   const body: StartData = {
+    theme: { slug: theme.slug, name: theme.name },
     pokemon: { id: pokemon.id, name: pokemon.name, generation: pokemon.generation },
     ...check,
     following: following ? { id: following.id, name: following.name } : null,
@@ -108,35 +111,36 @@ api.get("/start/:dex", async (c) => {
   return c.json(body, 200, { "Cache-Control": "no-store" });
 });
 
-/** リンク着地：親投稿（次のお題名はまだ返さない） */
+/** 共有リンク：親投稿と次のお題 */
 api.get("/r/:token", (c) =>
   edgeCached(c, LIST_TTL, async () => {
     const token = c.req.param("token");
     if (!SHARE_TOKEN_RE.test(token)) throw new HttpError(404, "このバトンは見つかりません", "not_found");
     const parent = await getVisibleByToken(c.var.deps.db, token);
     if (!parent) throw new HttpError(404, "このバトンは見つからないか、無効になっています", "not_found");
-    const next = await getNextPokemon(c.var.deps.db, parent.pokemon_order);
     const body: LandingData = {
       parent: toSummary(c.var.deps.config, parent),
       shareToken: parent.share_token,
-      hasNext: next !== null,
-      next: next ? { id: next.id, name: next.name } : null,
+      hasNext: parent.next_id !== null,
+      next: parent.next_id !== null ? { id: parent.next_id, name: parent.next_name! } : null,
       adsAllowed: parent.report_count === 0,
     };
     return c.json(body);
   }),
 );
 
-/** 「描く」を押したときに初めて次のお題名を返す */
+/** 続きを描くときのお題（と、そのさらに次） */
 api.get("/r/:token/next", async (c) => {
   const token = c.req.param("token");
   if (!SHARE_TOKEN_RE.test(token)) throw new HttpError(404, "このバトンは見つかりません", "not_found");
   const parent = await getVisibleByToken(c.var.deps.db, token);
   if (!parent) throw new HttpError(404, "このバトンは見つからないか、無効になっています", "not_found");
-  const next = await getNextPokemon(c.var.deps.db, parent.pokemon_order);
-  if (!next) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
-  const following = await getNextPokemon(c.var.deps.db, next.order);
+  if (parent.next_id === null) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
+  const next = { id: parent.next_id, name: parent.next_name! };
+  const following = await getNextPokemon(c.var.deps.db, parent.theme, next.id);
+  const theme = themeOf(parent.theme);
   const body: NextData = {
+    theme: { slug: theme.slug, name: theme.name },
     pokemon: { id: next.id, name: next.name },
     depth: parent.depth + 1,
     following: following ? { id: following.id, name: following.name } : null,
@@ -208,11 +212,14 @@ api.post("/submissions", async (c) => {
   const parentToken = str("parent_token");
   if (parentToken && !SHARE_TOKEN_RE.test(parentToken)) throw new HttpError(404, "このバトンは見つかりません", "not_found");
   const startRaw = str("start_pokemon_id");
+  const themeRaw = str("theme");
+  if (themeRaw && !THEMES[themeRaw]) throw new HttpError(400, "モードが不正です", "bad_request");
   const pokemonId = Number(str("pokemon_id"));
   if (!Number.isInteger(pokemonId)) throw new HttpError(400, "お題が指定されていません", "bad_request");
 
   const created = await createSubmission(deps, {
     parentToken: parentToken || null,
+    theme: themeRaw ?? undefined,
     startPokemonId: parentToken ? null : startRaw ? Number(startRaw) : null,
     pokemonId,
     authorTokenHash: authorHash,

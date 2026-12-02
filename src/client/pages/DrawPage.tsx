@@ -7,12 +7,13 @@ import { config } from "../config";
 import { Turnstile } from "../components/Turnstile";
 import { ErrorView, Loading } from "../components/Status";
 import { load, rememberMySubmission, save } from "../storage";
-import { DEFAULT_THEME, NICKNAME_MAX_LENGTH, THEMES } from "../../shared/constants";
-import type { CreateSubmissionResult, NextData, PokemonRef, StartData } from "../../shared/types";
+import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
+import type { CreateSubmissionResult, NextData, PokemonRef, StartData, ThemeRef } from "../../shared/types";
 import { useTitle } from "../hooks";
 
 type Phase = "ready" | "loading" | "drawing" | "confirm" | "posting";
 interface Topic {
+  theme: ThemeRef;
   pokemon: PokemonRef;
   depth: number;
   /** そのさらに次のポケモン（共有カードに「次は〇〇」と書く） */
@@ -39,6 +40,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   const { token = "", dex = "" } = useParams();
   const [search] = useSearchParams();
   const navigate = useNavigate();
+  const themeParam = search.get("theme") || "allstars";
   const streak = Math.max(Math.floor(Number(search.get("streak"))) || 1, 1);
 
   const [phase, setPhase] = useState<Phase>("ready");
@@ -59,11 +61,11 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   // 開始投稿：描き始めてよいポケモンか確認（名前は自分で選んだものなので先に出してよい）
   useEffect(() => {
     if (mode !== "start") return;
-    apiGet<StartData>(`/start/${dex}`)
+    apiGet<StartData>(`/start/${dex}?theme=${encodeURIComponent(themeParam)}`)
       .then((d) => {
         setStartInfo(d);
         if (d.allowed) {
-          setTopic({ pokemon: { id: d.pokemon.id, name: d.pokemon.name }, depth: 1, following: d.following });
+          setTopic({ theme: d.theme, pokemon: { id: d.pokemon.id, name: d.pokemon.name }, depth: 1, following: d.following });
           setPhase("drawing");
         }
       })
@@ -76,7 +78,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       setPhase("loading");
       try {
         const next = await apiGet<NextData>(`/r/${token}/next`);
-        setTopic({ pokemon: next.pokemon, depth: next.depth, following: next.following });
+        setTopic({ theme: next.theme, pokemon: next.pokemon, depth: next.depth, following: next.following });
       } catch (e) {
         const err = e as ApiError;
         setFatal({ message: err.message, status: err.status });
@@ -120,13 +122,16 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
         composeOgp(cv, {
           pokemonName: topic.pokemon.name,
           nextName: topic.following?.name ?? null,
-          themeName: THEMES[DEFAULT_THEME].name,
+          themeName: topic.theme.name,
           siteName: config.siteName,
         }),
       ]);
       const form = new FormData();
       if (mode === "relay") form.set("parent_token", token);
-      else form.set("start_pokemon_id", String(topic.pokemon.id));
+      else {
+        form.set("start_pokemon_id", String(topic.pokemon.id));
+        form.set("theme", topic.theme.slug);
+      }
       form.set("pokemon_id", String(topic.pokemon.id));
       if (nickname.trim()) form.set("nickname", nickname.trim());
       form.set("cf-turnstile-response", turnstileToken);
@@ -171,14 +176,14 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
 
   if (phase === "ready" || phase === "loading" || !topic) return <Loading />;
 
-  const draftKey = mode === "relay" ? `r:${token}` : `p:${topic?.pokemon.id ?? dex}`;
+  const draftKey = mode === "relay" ? `r:${token}` : `p:${themeParam}:${topic?.pokemon.id ?? dex}`;
 
   return (
     <div className="draw-page">
       <div className="topic-bar">
         <div className="topic-text">
           <span className="eyebrow">
-            #{topic.depth}（{THEMES[DEFAULT_THEME].name}）{streak > 1 && `・連続 ${streak}匹目`}
+            #{topic.depth}（{topic.theme.name}）{streak > 1 && `・連続 ${streak}匹目`}
           </span>
           <strong className="topic-inline">{topic.pokemon.name}</strong>
         </div>

@@ -12,9 +12,11 @@ import type {
   SubmissionDetail,
   SubmissionStatus,
   SubmissionSummary,
+  ThemeInfo,
 } from "../../shared/types";
 import { randomToken, ulid } from "../lib/ids";
-import { DEFAULT_THEME, THEMES } from "../../shared/constants";
+import { DEFAULT_THEME, THEMES, THEME_LIST, themeOf } from "../../shared/themes";
+import { firstPokemon, nextExpr, nextPokemon, themeTotal } from "./themes";
 
 export interface PokemonRow {
   id: number;
@@ -39,9 +41,12 @@ export interface SubmissionRow {
   child_count: number;
   created_at: string;
   like_count: number;
+  theme: string;
   pokemon_name: string;
   pokemon_order: number;
-  next_name?: string | null;
+  /** テーマに応じた次のポケモン（最後なら null） */
+  next_id: number | null;
+  next_name: string | null;
 }
 
 export class HttpError extends Error {
@@ -54,9 +59,9 @@ export class HttpError extends Error {
   }
 }
 
-const SUB_SELECT = `SELECT s.*, p.name AS pokemon_name, p."order" AS pokemon_order,
-  (SELECT n.name FROM pokemons n WHERE n.is_active = 1 AND n."order" > p."order" ORDER BY n."order" LIMIT 1) AS next_name
-  FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id`;
+const SUB_COLS = `s.*, p.name AS pokemon_name, p."order" AS pokemon_order,
+  ${nextExpr("id")} AS next_id, ${nextExpr("name")} AS next_name`;
+const SUB_SELECT = `SELECT ${SUB_COLS} FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id`;
 
 export const ogpKey = (id: string) => `o/${id}.jpg`;
 export const imageKeyFor = (id: string, ext: "webp" | "png" | "jpg") => `s/${id}.${ext}`;
@@ -66,7 +71,7 @@ export function imageUrl(config: AppConfig, key: string) {
 }
 
 export function toSummary(config: AppConfig, r: SubmissionRow): SubmissionSummary {
-  const theme = THEMES[DEFAULT_THEME];
+  const theme = themeOf(r.theme);
   return {
     id: r.id,
     theme: { slug: theme.slug, name: theme.name },
@@ -83,18 +88,13 @@ export function toSummary(config: AppConfig, r: SubmissionRow): SubmissionSummar
 
 // ---------- お題 ----------
 
-/** お題順で次のポケモン（有効なもののみ）。最後なら null */
-export function getNextPokemon(db: Db, order: number) {
-  return db.first<PokemonRow>(
-    `SELECT id, "order", name, generation, is_active FROM pokemons WHERE is_active = 1 AND "order" > ? ORDER BY "order" LIMIT 1`,
-    [order],
-  );
+/** テーマでの次のポケモン（有効なもののみ）。最後なら null */
+export function getNextPokemon(db: Db, theme: string, pokemonId: number) {
+  return nextPokemon(db, theme, pokemonId);
 }
 
-export function getFirstPokemon(db: Db) {
-  return db.first<PokemonRow>(
-    `SELECT id, "order", name, generation, is_active FROM pokemons WHERE is_active = 1 ORDER BY "order" LIMIT 1`,
-  );
+export function getFirstPokemon(db: Db, theme: string = DEFAULT_THEME) {
+  return firstPokemon(db, theme);
 }
 
 export function getPokemon(db: Db, id: number) {
@@ -109,19 +109,21 @@ async function visibleCount(db: Db, pokemonId: number) {
   return row?.n ?? 0;
 }
 
-/** リンクなしで描き始められるか（開始投稿のルール） */
 /**
  * リンクなしで描き始められるか（開始投稿のルール）。
- * 1匹目（お題順の最初）からはいつでも始められる。
+ * テーマの1匹目からはいつでも始められる。
  * 「投稿0件のポケモンから始める」は ALLOW_EMPTY_START=true のときだけ（既定はオフ）。
  */
 export async function checkStartable(
   db: Db,
   pokemon: PokemonRow,
   allowEmptyStart = false,
+  theme: string = DEFAULT_THEME,
 ): Promise<{ allowed: boolean; reason: string | null }> {
+  if (!THEMES[theme]) return { allowed: false, reason: "このモードはありません" };
   if (!pokemon.is_active) return { allowed: false, reason: "このポケモンは現在お題に含まれていません" };
-  const first = await getFirstPokemon(db);
+  const first = await getFirstPokemon(db, theme);
+  if (!first) return { allowed: false, reason: "このモードは準備中です" };
   if (first && first.id === pokemon.id) return { allowed: true, reason: null };
   if (!allowEmptyStart) {
     return { allowed: false, reason: `リレーは1匹目の「${first?.name ?? ""}」から始まります。共有リンクから参加するか、迷子のリレーの続きを描いてください` };
@@ -148,14 +150,13 @@ export async function getVisibleByToken(db: Db, token: string) {
 export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetail | null> {
   const row = await getSubmissionById(deps.db, id);
   if (!row || row.status !== "visible") return null;
-  const [parent, children, next] = await Promise.all([
+  const [parent, children] = await Promise.all([
     row.parent_id ? getSubmissionById(deps.db, row.parent_id) : Promise.resolve(null),
     deps.db.all<SubmissionRow>(
       // 古い順（枝の a, b, c… の順番になる）
       `${SUB_SELECT} WHERE s.parent_id = ? AND s.status = 'visible' ORDER BY s.created_at ASC, s.id ASC LIMIT 100`,
       [row.id],
     ),
-    getNextPokemon(deps.db, row.pokemon_order),
   ]);
   return {
     ...toSummary(deps.config, row),
@@ -163,8 +164,8 @@ export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetai
     rootId: row.root_id,
     parent: parent && parent.status === "visible" ? toSummary(deps.config, parent) : null,
     children: children.map((c) => toSummary(deps.config, c)),
-    hasNext: next !== null,
-    next: next ? { id: next.id, name: next.name } : null,
+    hasNext: row.next_id !== null,
+    next: row.next_id !== null ? { id: row.next_id, name: row.next_name! } : null,
     adsAllowed: row.report_count === 0,
   };
 }
@@ -214,7 +215,7 @@ export function listBatons(deps: Deps, cursor?: string | null, limit = 24) {
   return pageQuery(
     deps,
     `s.status = 'visible' AND s.child_count = 0 AND s.created_at < ?
-     AND p."order" < (SELECT MAX("order") FROM pokemons WHERE is_active = 1)`,
+     AND (${nextExpr("id")}) IS NOT NULL`,
     [threshold],
     cursor,
     limit,
@@ -255,6 +256,7 @@ export async function getHome(deps: Deps): Promise<HomeData> {
     listLongest(deps, 5),
     getFirstPokemon(deps.db),
   ]);
+  const themes = await listThemes(deps.db);
   return {
     progress: { posted: progress?.posted ?? 0, total: progress?.total ?? 0 },
     recent: recent.items,
@@ -262,7 +264,29 @@ export async function getHome(deps: Deps): Promise<HomeData> {
     empty,
     longest,
     firstPokemon: first ? { id: first.id, name: first.name } : null,
+    themes,
   };
+}
+
+/** モード一覧：それぞれの1匹目と匹数（CSV未投入のモードは total = 0 で「準備中」） */
+export async function listThemes(db: Db): Promise<ThemeInfo[]> {
+  const all = await db.all<{ id: number; name: string }>(`SELECT id, name FROM pokemons WHERE is_active = 1 ORDER BY id`);
+  const out: ThemeInfo[] = [];
+  for (const t of THEME_LIST) {
+    let first: PokemonRef | null = null;
+    let total = 0;
+    if (t.kind === "dex") {
+      const inRange = all.filter((p) => p.id >= t.from! && p.id <= t.to!);
+      total = inRange.length;
+      first = inRange[0] ?? null;
+    } else {
+      const [f, n] = await Promise.all([firstPokemon(db, t.slug), themeTotal(db, t.slug)]);
+      first = f ? { id: f.id, name: f.name } : null;
+      total = n;
+    }
+    out.push({ slug: t.slug, name: t.name, description: t.description, group: t.group, total, first });
+  }
+  return out;
 }
 
 /** 全ポケモン一覧（図鑑番号順。お題順は出さない） */
@@ -284,7 +308,7 @@ function ancestors(db: Db, id: string) {
        UNION ALL
        SELECT s.id, s.parent_id FROM submissions s JOIN up ON s.id = up.parent_id
      )
-     SELECT s.*, p.name AS pokemon_name, p."order" AS pokemon_order
+     SELECT ${SUB_COLS}
      FROM up JOIN submissions s ON s.id = up.id JOIN pokemons p ON p.id = s.pokemon_id
      ORDER BY s.depth`,
     [id],
@@ -312,8 +336,7 @@ export async function getLineage(deps: Deps, id: string): Promise<LineageData | 
   const rows = await ancestors(deps.db, leafId);
   const currentIndex = rows.findIndex((r) => r.id === id);
   const last = rows[rows.length - 1];
-  const next = await getNextPokemon(deps.db, last.pokemon_order);
-  const theme = THEMES[DEFAULT_THEME];
+  const theme = themeOf(self.theme);
   return {
     theme: { slug: theme.slug, name: theme.name },
     items: rows.map((r): LineageItem =>
@@ -322,7 +345,7 @@ export async function getLineage(deps: Deps, id: string): Promise<LineageData | 
         : { id: r.id, hidden: true, pokemon: { id: r.pokemon_id, name: r.pokemon_name }, depth: r.depth },
     ),
     currentIndex,
-    lastHasNext: next !== null,
+    lastHasNext: last.next_id !== null,
   };
 }
 
@@ -330,6 +353,8 @@ export async function getLineage(deps: Deps, id: string): Promise<LineageData | 
 
 export interface CreateInput {
   parentToken: string | null;
+  /** 新しくリレーを始めるときのテーマ（続きのときは親のテーマを引き継ぐ） */
+  theme?: string;
   startPokemonId: number | null;
   pokemonId: number;
   authorTokenHash: string;
@@ -341,25 +366,27 @@ export interface CreateInput {
 /** お題の正しさを検証して、親・深さ・木の起点を決める */
 export async function resolvePlacement(
   db: Db,
-  input: Pick<CreateInput, "parentToken" | "startPokemonId" | "pokemonId">,
+  input: Pick<CreateInput, "parentToken" | "startPokemonId" | "pokemonId" | "theme">,
   allowEmptyStart = false,
 ) {
   if (input.parentToken) {
     const parent = await getSubmissionByToken(db, input.parentToken);
     if (!parent || parent.status !== "visible") throw new HttpError(404, "このバトンは無効になっています", "parent_unavailable");
-    const next = await getNextPokemon(db, parent.pokemon_order);
-    if (!next) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
-    if (next.id !== input.pokemonId) throw new HttpError(409, "お題が一致しません。ページを開き直してください", "wrong_pokemon");
-    return { parent, pokemon: next, depth: parent.depth + 1, rootId: parent.root_id };
+    if (parent.next_id === null) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
+    if (parent.next_id !== input.pokemonId) throw new HttpError(409, "お題が一致しません。ページを開き直してください", "wrong_pokemon");
+    const next = await getPokemon(db, parent.next_id);
+    if (!next) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
+    return { parent, pokemon: next, depth: parent.depth + 1, rootId: parent.root_id, theme: parent.theme };
   }
   if (input.startPokemonId == null || input.startPokemonId !== input.pokemonId) {
     throw new HttpError(400, "お題が指定されていません", "bad_request");
   }
   const pokemon = await getPokemon(db, input.pokemonId);
   if (!pokemon) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
-  const check = await checkStartable(db, pokemon, allowEmptyStart);
+  const theme = input.theme ?? DEFAULT_THEME;
+  const check = await checkStartable(db, pokemon, allowEmptyStart, theme);
   if (!check.allowed) throw new HttpError(409, check.reason ?? "ここからは描き始められません", "not_startable");
-  return { parent: null, pokemon, depth: 1, rootId: null };
+  return { parent: null, pokemon, depth: 1, rootId: null, theme };
 }
 
 export async function createSubmission(deps: Deps, input: CreateInput) {
@@ -374,8 +401,8 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
 
   const statements: Statement[] = [
     {
-      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?)`,
+      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at, theme)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?, ?)`,
       params: [
         id,
         placement.pokemon.id,
@@ -387,6 +414,7 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
         input.authorTokenHash,
         input.nickname,
         now.toISOString(),
+        placement.theme,
       ],
     },
     statsDelta(placement.pokemon.id, 1),

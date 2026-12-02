@@ -15,5 +15,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0004_likes.sql",
     "sql": "-- いいねの数（一覧で毎回数えなくて済むように投稿に持たせる）。いいね自体は reactions（kind = 'like'）に1人1回で記録する\nALTER TABLE submissions ADD COLUMN like_count INTEGER NOT NULL DEFAULT 0;\n"
+  },
+  {
+    "name": "0005_themes.sql",
+    "sql": "-- テーマ（モード）：リレーごとにどのテーマか。既存の投稿はすべてオールスターズ1025\nALTER TABLE submissions ADD COLUMN theme TEXT NOT NULL DEFAULT 'allstars';\nCREATE INDEX IF NOT EXISTS idx_submissions_theme ON submissions(theme, status, created_at);\n\n-- CSVで順番を入れるテーマ（ポケモンいえるかな？など）の順番\nCREATE TABLE IF NOT EXISTS theme_orders (\n  theme TEXT NOT NULL,\n  \"order\" INTEGER NOT NULL,\n  pokemon_id INTEGER NOT NULL REFERENCES pokemons(id),\n  PRIMARY KEY (theme, \"order\"),\n  UNIQUE (theme, pokemon_id)\n);\n"
   }
 ];

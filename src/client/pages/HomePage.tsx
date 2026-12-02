@@ -21,42 +21,61 @@ export function HomePage() {
       </div>
     );
   }
-  // 目標：1つのリレーで1025匹つなぐ。いちばん長いリレーがどこまで来ているか
-  const best = data.longest[0]?.depth ?? 0;
-  const pct = Math.round((best / progress.total) * 1000) / 10;
+  const allstars = data.themes.find((t) => t.slug === "allstars");
+  const others = data.themes.filter((t) => t.group === "main" && t.slug !== "allstars");
+  const regions = data.themes.filter((t) => t.group === "region");
+  const drawLink = (slug: string, first: { id: number }) => `/p/${first.id}/draw?theme=${slug}`;
 
   return (
     <div className="home">
-      <section className="hero panel">
-        <h1 className="hero-title">みんなで{progress.total}匹つなごう</h1>
-        <p className="hero-lead">
-          「ポケモンオールスターズ1025」の歌の順番で、1匹ずつ絵を描いて次の人にバトンをつなぐお絵描きリレーです。
-        </p>
-        <div className="progress" aria-label="いちばん長いリレーの進み具合">
-          <p className="progress-caption">いちばん長いリレー</p>
-          <div className="progress-numbers">
-            <span className="progress-big">{best.toLocaleString()}</span>
-            <span> / {progress.total.toLocaleString()} 匹</span>
-            <span className="progress-pct">{pct}%</span>
-          </div>
-          <div className="progress-bar">
-            <div className="progress-fill" style={{ width: `${pct}%` }} />
-          </div>
-          <p className="muted small">描かれたポケモン：{progress.posted.toLocaleString()}種類</p>
-        </div>
-      </section>
-
+      <h2 className="home-label">さいしょからはじめる</h2>
       {data.firstPokemon && (
-        <>
-          <h2 className="home-label">さいしょからはじめる</h2>
-          <div className="start-box">
-            <Link className="btn" to={`/p/${data.firstPokemon.id}/draw`}>
-              「{data.firstPokemon.name}」を描く
-            </Link>
-            <span className="muted small">1匹目から、新しいリレーをはじめます</span>
-          </div>
-        </>
+        <div className="start-box">
+          <Link className="btn" to={drawLink("allstars", data.firstPokemon)}>
+            「{data.firstPokemon.name}」を描く
+          </Link>
+          <span className="muted small">
+            {allstars?.name}（{allstars?.description}）
+          </span>
+        </div>
       )}
+
+      <div className="modes">
+        <p className="modes-title">ほかのモードではじめる</p>
+        <ul className="mode-list">
+          {others.map((t) => (
+            <li key={t.slug} className="mode-item">
+              <div className="mode-text">
+                <strong>{t.name}</strong>
+                <span className="muted small">{t.total > 0 ? `${t.description}・${t.total}匹` : t.description}</span>
+              </div>
+              {t.first && t.total > 0 ? (
+                <Link className="btn btn-small btn-ghost" to={drawLink(t.slug, t.first)}>
+                  「{t.first.name}」から
+                </Link>
+              ) : (
+                <span className="mode-soon">準備中</span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="modes-sub">地方図鑑（その地方で初登場したポケモンを図鑑番号順に）</p>
+        <div className="region-grid">
+          {regions.map((t) =>
+            t.first && t.total > 0 ? (
+              <Link key={t.slug} className="region-chip" to={drawLink(t.slug, t.first)} title={`${t.description}・「${t.first.name}」から`}>
+                {t.name.replace("図鑑", "")}
+                <span className="region-count">{t.total}匹</span>
+              </Link>
+            ) : (
+              <span key={t.slug} className="region-chip is-disabled">
+                {t.name.replace("図鑑", "")}
+                <span className="region-count">準備中</span>
+              </span>
+            ),
+          )}
+        </div>
+      </div>
 
       <h2 className="home-label">つづきからはじめる</h2>
       <p className="muted small home-label-note">絵を開いて、画面の下の「〇〇を描く」からつなげます。</p>

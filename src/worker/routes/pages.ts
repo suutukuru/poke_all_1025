@@ -2,7 +2,7 @@
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../app";
 import type { AppConfig } from "../env";
-import { getNextPokemon, getPokemon, getSubmissionById, getVisibleByToken, imageUrl, ogpKey } from "../services/relay";
+import { getPokemon, getSubmissionById, getVisibleByToken, imageUrl, ogpKey } from "../services/relay";
 import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
 import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
 import { DISCLAIMER } from "../../shared/constants";
@@ -46,7 +46,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   if ((m = path.match(/^\/r\/([^/]+)\/?$/)) && SHARE_TOKEN_RE.test(m[1])) {
     const s = await getVisibleByToken(db, m[1]);
     if (!s) return { ...base, noindex: true };
-    const next = await getNextPokemon(db, s.pokemon_order);
+    const next = s.next_id !== null ? { name: s.next_name! } : null;
     return {
       title: next ? `「${s.pokemon_name}」の次は「${next.name}」！ — ${site}` : `「${s.pokemon_name}」でゴール！ — ${site}`,
       description: next
@@ -59,7 +59,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   if ((m = path.match(/^\/s\/([^/]+)\/?$/)) && ULID_RE.test(m[1])) {
     const s = await getSubmissionById(db, m[1]);
     if (!s || s.status !== "visible") return { ...base, noindex: true };
-    const next = await getNextPokemon(db, s.pokemon_order);
+    const next = s.next_id !== null ? { name: s.next_name! } : null;
     return {
       title: next ? `「${s.pokemon_name}」の次は「${next.name}」！ — ${site}` : `「${s.pokemon_name}」でゴール！ — ${site}`,
       description: `${s.nickname ? `${s.nickname}さんが` : ""}描いた「${s.pokemon_name}」。${next ? `次は「${next.name}」！` : "ゴール！"}`,

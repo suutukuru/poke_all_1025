@@ -153,6 +153,7 @@ export function anonToken(n = 1) {
 export interface PostOpts {
   parentToken?: string;
   start?: number;
+  theme?: string;
   pokemonId: number;
   nickname?: string;
   anon?: string;
@@ -165,6 +166,7 @@ export async function post(ctx: TestCtx, o: PostOpts) {
   const form = new FormData();
   if (o.parentToken) form.set("parent_token", o.parentToken);
   if (o.start != null) form.set("start_pokemon_id", String(o.start));
+  if (o.theme) form.set("theme", o.theme);
   form.set("pokemon_id", String(o.pokemonId));
   if (o.nickname) form.set("nickname", o.nickname);
   form.set("cf-turnstile-response", "x");

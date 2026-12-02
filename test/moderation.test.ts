@@ -192,7 +192,7 @@ describe("お題CSVのアップロード（管理画面）", () => {
     const headers = { "Content-Type": "text/csv", "X-Admin-Request": "1" };
     const ok = await adminReq(ctx, "/pokemons/import", { method: "POST", headers, body: "order,dex,name,generation\n1,25,ピカチュウ,1\n2,149,カイリュー,1\n" });
     expect(ok.body).toEqual({ ok: true, count: 2 });
-    expect((await adminReq(ctx, "/pokemons")).body).toEqual({ total: 2, active: 2, first: "ピカチュウ" });
+    expect((await adminReq(ctx, "/pokemons")).body).toMatchObject({ total: 2, active: 2, first: "ピカチュウ" });
     const bad = await adminReq(ctx, "/pokemons/import", { method: "POST", headers, body: "order,dex,name,generation\n1,25,ピカチュウ,1\n1,149,カイリュー,1\n" });
     expect(bad.status).toBe(400);
     expect(bad.body.error).toMatch(/重複/);

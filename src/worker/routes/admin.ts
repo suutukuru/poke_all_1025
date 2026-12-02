@@ -5,6 +5,8 @@ import { verifyAccessJwt } from "../lib/access";
 import { ULID_RE } from "../lib/ids";
 import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
 import { buildSeedStatements, parsePokemonCsv } from "../../shared/pokemonCsv";
+import { THEMES, THEME_LIST } from "../../shared/themes";
+import { themeOrderStatements, themeTotal } from "../services/themes";
 
 export const admin = new Hono<AppEnv>();
 
@@ -128,13 +130,16 @@ admin.delete("/ngwords/:word", async (c) => {
   return c.json({ ok: true });
 });
 
-/** お題データの件数 */
+/** お題データの件数（オールスターズ）と、CSVで順番を入れるモードの状況 */
 admin.get("/pokemons", async (c) => {
   const row = await c.var.deps.db.first<{ total: number; active: number }>(
     `SELECT COUNT(*) AS total, COALESCE(SUM(is_active), 0) AS active FROM pokemons`,
   );
   const first = await c.var.deps.db.first<{ name: string }>(`SELECT name FROM pokemons WHERE is_active = 1 ORDER BY "order" LIMIT 1`);
-  return c.json({ total: row?.total ?? 0, active: row?.active ?? 0, first: first?.name ?? null });
+  const lists = await Promise.all(
+    THEME_LIST.filter((t) => t.kind === "list").map(async (t) => ({ slug: t.slug, name: t.name, total: await themeTotal(c.var.deps.db, t.slug) })),
+  );
+  return c.json({ total: row?.total ?? 0, active: row?.active ?? 0, first: first?.name ?? null, lists });
 });
 
 /** お題CSVのアップロード（歌詞順のデータを公開リポジトリに置かずに済むよう、管理画面から入れる） */
@@ -147,6 +152,14 @@ admin.post("/pokemons/import", async (c) => {
   } catch (e) {
     throw new HttpError(400, e instanceof Error ? e.message : "CSVを読み取れませんでした", "bad_csv");
   }
-  await c.var.deps.db.batch(buildSeedStatements(rows).map((sql) => ({ sql })));
-  return c.json({ ok: true, count: rows.length });
+  const theme = c.req.query("theme") ?? "allstars";
+  const def = THEMES[theme];
+  if (!def || def.kind === "dex") throw new HttpError(400, "このモードにはCSVを読み込めません", "bad_request");
+  if (def.kind === "allstars") {
+    await c.var.deps.db.batch(buildSeedStatements(rows).map((sql) => ({ sql })));
+  } else {
+    // 順番だけ使う。ポケモン自体（名前など）はオールスターズのデータに入っている必要がある
+    await c.var.deps.db.batch(themeOrderStatements(theme, rows));
+  }
+  return c.json({ ok: true, count: def.kind === "allstars" ? rows.length : await themeTotal(c.var.deps.db, theme) });
 });

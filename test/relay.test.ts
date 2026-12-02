@@ -123,7 +123,12 @@ describe("次のお題", () => {
     expect(landing.body.next).toEqual({ id: 1, name: "フシギダネ" });
     expect((await get(ctx, `/api/s/${root.body.id}`)).body.next).toEqual({ id: 1, name: "フシギダネ" });
     const next = await get(ctx, `/api/r/${root.body.shareToken}/next`);
-    expect(next.body).toEqual({ pokemon: { id: 1, name: "フシギダネ" }, depth: 2, following: { id: 4, name: "ヒトカゲ" } });
+    expect(next.body).toEqual({
+      theme: { slug: "allstars", name: "オールスターズ1025" },
+      pokemon: { id: 1, name: "フシギダネ" },
+      depth: 2,
+      following: { id: 4, name: "ヒトカゲ" },
+    });
     expect((await get(ctx, "/api/start/25")).body.following).toEqual({ id: 1, name: "フシギダネ" });
   });
 

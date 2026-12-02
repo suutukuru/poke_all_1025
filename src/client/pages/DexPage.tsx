@@ -5,13 +5,14 @@ import { ErrorView, Loading } from "../components/Status";
 import { normalizeQuery } from "../kana";
 import { config } from "../config";
 import type { DexEntry } from "../../shared/types";
+import { REGIONS, regionOf } from "../../shared/themes";
 
 /** 全ポケモン一覧。図鑑番号順で表示する（お題順の全リストは出さない） */
 export function DexPage() {
   const { data, error } = useApi<DexEntry[]>("/dex");
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
-  const gen = Number(params.get("gen") ?? 0);
+  const region = params.get("region") ?? "";
   const onlyEmpty = params.get("empty") === "1";
   useTitle(`ずかん — ${config.siteName}`);
 
@@ -22,13 +23,12 @@ export function DexPage() {
     setParams(next, { replace: true });
   };
 
-  const gens = useMemo(() => [...new Set((data ?? []).map((p) => p.generation))].sort((a, b) => a - b), [data]);
   const filtered = useMemo(() => {
     const nq = normalizeQuery(q);
     return (data ?? []).filter(
-      (p) => (!nq || normalizeQuery(p.name).includes(nq) || String(p.id) === nq) && (!gen || p.generation === gen) && (!onlyEmpty || p.count === 0),
+      (p) => (!nq || normalizeQuery(p.name).includes(nq) || String(p.id) === nq) && (!region || regionOf(p.id)?.slug === region) && (!onlyEmpty || p.count === 0),
     );
-  }, [data, q, gen, onlyEmpty]);
+  }, [data, q, region, onlyEmpty]);
 
   if (error) return <ErrorView message={error.message} />;
   if (!data) return <Loading />;
@@ -42,11 +42,11 @@ export function DexPage() {
       </p>
       <div className="filters">
         <input value={q} onChange={(e) => update("q", e.target.value)} placeholder="名前・図鑑番号で探す" aria-label="名前で検索" />
-        <select value={gen} onChange={(e) => update("gen", e.target.value === "0" ? "" : e.target.value)} aria-label="世代">
-          <option value={0}>すべての世代</option>
-          {gens.map((g) => (
-            <option key={g} value={g}>
-              第{g}世代
+        <select value={region} onChange={(e) => update("region", e.target.value)} aria-label="地方">
+          <option value="">すべての地方</option>
+          {REGIONS.map((r) => (
+            <option key={r.slug} value={r.slug}>
+              {r.name}
             </option>
           ))}
         </select>

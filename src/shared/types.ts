@@ -51,6 +51,17 @@ export interface HomeData {
   empty: PokemonRef[];
   longest: SubmissionSummary[];
   firstPokemon: PokemonRef | null;
+  themes: ThemeInfo[];
+}
+
+export interface ThemeInfo {
+  slug: string;
+  name: string;
+  description: string;
+  group: "main" | "region";
+  /** 匹数（0 なら準備中） */
+  total: number;
+  first: PokemonRef | null;
 }
 
 export interface LandingData {
@@ -62,6 +73,7 @@ export interface LandingData {
 }
 
 export interface NextData {
+  theme: ThemeRef;
   pokemon: PokemonRef;
   depth: number;
   /** そのさらに次のポケモン（共有カードに「次は〇〇」と書くため） */
@@ -69,6 +81,7 @@ export interface NextData {
 }
 
 export interface StartData {
+  theme: ThemeRef;
   pokemon: PokemonRef & { generation: number };
   allowed: boolean;
   reason: string | null;

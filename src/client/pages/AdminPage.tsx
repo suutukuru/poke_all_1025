@@ -22,7 +22,12 @@ export function AdminPage() {
   const [items, setItems] = useState<AdminSubmission[]>([]);
   const [words, setWords] = useState<{ word: string; created_at: string }[]>([]);
   const [newWord, setNewWord] = useState("");
-  const [pokemons, setPokemons] = useState<{ total: number; active: number; first: string | null } | null>(null);
+  const [pokemons, setPokemons] = useState<{
+    total: number;
+    active: number;
+    first: string | null;
+    lists: { slug: string; name: string; total: number }[];
+  } | null>(null);
   const [importing, setImporting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -47,7 +52,7 @@ export function AdminPage() {
     ]);
     setItems(s.items);
     setWords(w.items);
-    setPokemons(await adminFetch<{ total: number; active: number; first: string | null }>("/pokemons"));
+    setPokemons(await adminFetch("/pokemons"));
   }, [filter]);
 
   useEffect(() => {
@@ -72,10 +77,10 @@ export function AdminPage() {
     await reload();
   };
 
-  const importCsv = async (file: File) => {
+  const importCsv = async (file: File, theme = "allstars") => {
     setImporting(true);
     try {
-      const r = await adminFetch<{ count: number }>("/pokemons/import", { method: "POST", body: await file.text() });
+      const r = await adminFetch<{ count: number }>(`/pokemons/import?theme=${theme}`, { method: "POST", body: await file.text() });
       setMsg(`お題データを読み込みました（${r.count}匹）`);
       await reload();
     } catch (e) {
@@ -157,6 +162,29 @@ export function AdminPage() {
           />
         </label>
         <p className="fine">形式：order,dex,name,generation（1行目は見出し）。読み込み直すと順番・名前が更新されます。すでにある投稿は消えません。</p>
+
+        {pokemons?.lists.map((l) => (
+          <div key={l.slug} className="admin-theme">
+            <p>
+              <strong>{l.name}</strong>：{l.total > 0 ? `${l.total}匹（公開中）` : "まだ順番が入っていません（ホームでは「準備中」と表示）"}
+            </p>
+            <label className="btn btn-small btn-ghost">
+              {l.name}の順番CSVを読み込む
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                hidden
+                disabled={importing}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void importCsv(f, l.slug);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+        ))}
+        <p className="fine">モード用のCSVも同じ形式です（順番と図鑑番号だけを使います。ポケモンはオールスターズのデータに入っている必要があります）。</p>
       </section>
 
       <div className="tabs">
