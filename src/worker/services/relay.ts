@@ -194,10 +194,12 @@ export function shouldAutoHide(config: AppConfig, reports: number, views: number
 
 /**
  * その絵のページに広告を出してよいか（管理者の確認は不要）：
- * 投稿から ADS_MIN_AGE_HOURS 経っていて、通報の割合が ADS_REPORT_RATE 未満
+ * - 通報がなければ出す（投稿直後でも）
+ * - 通報がついたら一旦止め、投稿から ADS_MIN_AGE_HOURS 経っていて、通報の割合が ADS_REPORT_RATE 未満なら再び出す
  */
 export function adsAllowedFor(deps: Deps, row: Pick<SubmissionRow, "status" | "created_at" | "report_count" | "view_count">) {
   if (row.status !== "visible") return false;
+  if (row.report_count === 0) return true;
   const ageMs = deps.now().getTime() - new Date(row.created_at).getTime();
   if (ageMs < deps.config.adsMinAgeHours * 3600_000) return false;
   return reportRate(deps.config, row.report_count, row.view_count ?? 0) < deps.config.adsReportRate;

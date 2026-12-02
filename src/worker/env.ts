@@ -24,7 +24,7 @@ export interface Env {
   REPORT_HIDE_RATE?: string;
   /** 割合を計算するときの閲覧数の下限（閲覧が少ないうちに1件で割合が跳ね上がらないように。既定20） */
   REPORT_MIN_VIEWS?: string;
-  /** 投稿からこの時間（時間）が経つまでは、その絵のページに広告を出さない（既定24） */
+  /** 通報がついた絵は、投稿からこの時間（時間）が経つまで広告を出さない（既定24） */
   ADS_MIN_AGE_HOURS?: string;
   /** 通報の割合がこれ以上の絵のページには広告を出さない（既定0.01＝1%） */
   ADS_REPORT_RATE?: string;

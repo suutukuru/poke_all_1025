@@ -81,14 +81,18 @@ describe("通報の割合による自動非表示", () => {
 });
 
 describe("広告を出してよいか（管理者の確認は不要）", () => {
-  it("投稿から24時間たつまでは出さない", async () => {
+  it("通報がなければ投稿直後から出し、24時間以内に通報がついたら止める", async () => {
     const ctx = setup();
     const a = await post(ctx, { start: 25, pokemonId: 25 });
+    expect((await get(ctx, `/api/s/${a.body.id}`)).body.adsAllowed).toBe(true);
+    expect((await get(ctx, `/api/r/${a.body.shareToken}`)).body.adsAllowed).toBe(true);
+    await setViews(ctx, a.body.id!, 1000);
+    await report(ctx, a.body.id!, 1);
+    // 割合は低くても、24時間たつまでは止めたまま
     expect((await get(ctx, `/api/s/${a.body.id}`)).body.adsAllowed).toBe(false);
     expect((await get(ctx, `/api/r/${a.body.shareToken}`)).body.adsAllowed).toBe(false);
     later(ctx, 24);
-    expect((await get(ctx, `/api/s/${a.body.id}`)).body.adsAllowed).toBe(true);
-    expect((await get(ctx, `/api/r/${a.body.shareToken}`)).body.adsAllowed).toBe(true);
+    expect((await get(ctx, `/api/s/${a.body.id}`)).body.adsAllowed).toBe(true); // 1 / 1000 = 0.1%
   });
 
   it("通報の割合が1%以上なら出さない（よく見られている絵は1件では止めない）", async () => {
@@ -104,9 +108,9 @@ describe("広告を出してよいか（管理者の確認は不要）", () => {
   it("つながりのページは、並んでいる絵がすべて条件を満たすときだけ出す", async () => {
     const ctx = setup();
     const a = await post(ctx, { start: 25, pokemonId: 25 });
-    later(ctx, 25);
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
     expect((await get(ctx, `/api/s/${a.body.id}/lineage`)).body.adsAllowed).toBe(true);
-    await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
+    await report(ctx, b.body.id!, 1);
     expect((await get(ctx, `/api/s/${a.body.id}/lineage`)).body.adsAllowed).toBe(false);
   });
 });
