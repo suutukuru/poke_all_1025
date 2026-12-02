@@ -88,3 +88,56 @@ describe("一度きりのデータ更新：既存のリレーをうろ覚えに�
     ]);
   });
 });
+
+describe("一度きりのデータ更新：いちばん長いリレーのコダック・コラッタの時刻変更", () => {
+  async function run(times: string[], extraBranch = false) {
+    const db = new SqliteDb();
+    const { MIGRATIONS } = await import("../src/worker/schema.generated");
+    for (const m of MIGRATIONS.filter((m) => m.name < "0008")) db.raw.exec(m.sql);
+    db.raw.exec(`CREATE TABLE _app_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`);
+    for (const m of MIGRATIONS.filter((m) => m.name < "0008")) db.raw.prepare(`INSERT INTO _app_migrations VALUES (?, 'x')`).run(m.name);
+    const names = ["ピカチュウ", "カイリュー", "ヤドラン", "ピジョン", "コダック", "コラッタ", "ズバット"];
+    const dex = [25, 149, 80, 18, 54, 19, 41];
+    names.forEach((n, i) => db.raw.prepare(`INSERT INTO pokemons (id, "order", name, generation) VALUES (?, ?, ?, 1)`).run(dex[i], i + 1, n));
+    const ins = (id: string, i: number, parent: string | null, root: string, t: string) =>
+      db.raw
+        .prepare(`INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, 'k', 'h', ?)`)
+        .run(id, dex[i], parent, root, i + 1, id + "tok", t);
+    times.forEach((t, i) => ins(`S${i}`, i, i ? `S${i - 1}` : null, "S0", t));
+    if (extraBranch) ins("BRANCH_KODAK", 4, "S3", "S0", "2026-12-02T08:40:00.000Z"); // 別の枝のコダック（対象外）
+    resetSchemaCache();
+    await ensureSchema(db);
+    return db.raw.prepare(`SELECT id, created_at FROM submissions ORDER BY id`).all() as { id: string; created_at: string }[];
+  }
+  const jst = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600_000).toISOString().slice(11, 19);
+
+  it("一本道のコダック・コラッタだけが 17:30〜18:08（日本時間）に入り、順番も保たれる", async () => {
+    for (let n = 0; n < 20; n++) {
+      // 日本時間 17:00, 17:05, 17:10, 17:20, (コダック) 19:00, (コラッタ) 19:10, ズバット 19:20
+      const rows = await run(
+        ["2026-12-02T08:00:00.000Z", "2026-12-02T08:05:00.000Z", "2026-12-02T08:10:00.000Z", "2026-12-02T08:20:00.000Z", "2026-12-02T10:00:00.000Z", "2026-12-02T10:10:00.000Z", "2026-12-02T10:20:00.000Z"],
+        true,
+      );
+      const by = Object.fromEntries(rows.map((r) => [r.id, r.created_at]));
+      const k = jst(by.S4);
+      const r = jst(by.S5);
+      expect(k >= "17:30:00" && k <= "18:08:00").toBe(true);
+      expect(r >= "17:30:00" && r <= "18:08:00").toBe(true);
+      expect(by.S4 < by.S5).toBe(true);
+      expect(by.S3 < by.S4).toBe(true);
+      expect(by.S5 < by.S6).toBe(true);
+      expect(by.S4.slice(0, 10)).toBe("2026-12-02");
+      expect(by.BRANCH_KODAK).toBe("2026-12-02T08:40:00.000Z"); // 別の枝は変わらない
+      expect(by.S6).toBe("2026-12-02T10:20:00.000Z");
+      expect(by.S4).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+    }
+  });
+
+  it("前後の絵との関係で範囲が取れない場合は変更しない", async () => {
+    // ピジョンが日本時間 18:30 なので、コダックを 18:08 までに入れられない
+    const rows = await run(["2026-12-02T08:00:00.000Z", "2026-12-02T08:05:00.000Z", "2026-12-02T08:10:00.000Z", "2026-12-02T09:30:00.000Z", "2026-12-02T10:00:00.000Z", "2026-12-02T10:10:00.000Z", "2026-12-02T10:20:00.000Z"]);
+    const by = Object.fromEntries(rows.map((r) => [r.id, r.created_at]));
+    expect(by.S4).toBe("2026-12-02T10:00:00.000Z");
+    expect(by.S5).toBe("2026-12-02T10:10:00.000Z");
+  });
+});
