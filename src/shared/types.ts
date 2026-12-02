@@ -133,6 +133,9 @@ export interface AdminSubmission {
   nickname: string | null;
   status: SubmissionStatus;
   reportCount: number;
+  viewCount: number;
+  /** 通報の割合（通報数 ÷ 閲覧数。閲覧が少ないときは下限の閲覧数で計算） */
+  reportRate: number;
   depth: number;
   createdAt: string;
   reasons: Record<string, number>;
@@ -163,6 +166,8 @@ export interface LineageData {
   currentIndex: number;
   /** 最後の絵の続きが描けるか（最後のポケモンでなければ true） */
   lastHasNext: boolean;
+  /** 並んでいる絵がすべて広告を出してよい状態か */
+  adsAllowed: boolean;
 }
 
 export interface LikeResult {

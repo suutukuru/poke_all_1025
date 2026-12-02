@@ -2,8 +2,10 @@ import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import {
   HttpError,
+  adsAllowedFor,
   checkStartable,
   createSubmission,
+  deleteOwnSubmission,
   getDetail,
   getHome,
   getLineage,
@@ -16,6 +18,7 @@ import {
   listDex,
   listNgWords,
   listRecent,
+  recordView,
   reportSubmission,
   setLike,
   toSummary,
@@ -123,7 +126,7 @@ api.get("/r/:token", (c) =>
       shareToken: parent.share_token,
       hasNext: parent.next_id !== null || isFreeTheme(parent.theme),
       next: parent.next_id !== null ? { id: parent.next_id, name: parent.next_name! } : null,
-      adsAllowed: parent.report_count === 0,
+      adsAllowed: adsAllowedFor(c.var.deps, parent),
     };
     return c.json(body);
   }),
@@ -258,6 +261,33 @@ api.post("/submissions/:id/report", async (c) => {
   if (!reason) throw new HttpError(400, "通報の理由を選んでください", "bad_request");
   const result = await reportSubmission(deps, id, reason, reporter);
   return c.json({ ok: true, duplicate: result.duplicate });
+});
+
+/**
+ * 閲覧数を数える（詳細ページを開いたとき、ブラウザから1セッション1回送る）。
+ * 閲覧数を水増しして通報の割合を下げられないよう、同じIP（なければ匿名トークン）からは10分に300回まで（学校など同じIPの利用者が多い場合を考えて多め）
+ */
+api.post("/submissions/:id/view", async (c) => {
+  const { deps } = c.var;
+  const id = c.req.param("id");
+  if (!ULID_RE.test(id)) throw new HttpError(404, "投稿が見つかりません", "not_found");
+  const ip = clientIp(c);
+  const who = ip ? await hashWithPepper(requirePepper(deps.config.tokenPepper), "ip", ip) : await anonHash(c, deps.config.tokenPepper);
+  if (!(await hitRateLimit(deps, `view:${who}`, 300, 600))) return c.json({ ok: true, counted: false });
+  return c.json({ ok: true, counted: await recordView(deps, id) });
+});
+
+/** 投稿者本人による削除（投稿したブラウザからだけ） */
+api.post("/submissions/:id/delete", async (c) => {
+  const { deps } = c.var;
+  const id = c.req.param("id");
+  if (!ULID_RE.test(id)) throw new HttpError(404, "削除できる投稿が見つかりません", "not_found");
+  const author = await anonHash(c, deps.config.tokenPepper);
+  if (!(await hitRateLimit(deps, `delete:tok:${author}`, 30, 600))) {
+    throw new HttpError(429, "少し時間をおいてからどうぞ", "rate_limited");
+  }
+  await deleteOwnSubmission(deps, id, author);
+  return c.json({ ok: true });
 });
 
 api.post("/submissions/:id/like", async (c) => {

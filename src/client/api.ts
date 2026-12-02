@@ -36,6 +36,18 @@ export async function apiPost<T>(path: string, body: FormData | object, extraHea
   return handle<T>(res);
 }
 
+/** 閲覧数を数える（同じ絵は1セッション1回だけ送る。失敗しても画面には影響させない） */
+export function recordView(id: string) {
+  const key = `uroboe.viewed.${id}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+  } catch {
+    /* sessionStorage が使えなくても送る */
+  }
+  apiPost(`/submissions/${id}/view`, {}).catch(() => undefined);
+}
+
 const ADMIN_PW_KEY = "uroboe.adminpw";
 export function setAdminPassword(pw: string | null) {
   try {

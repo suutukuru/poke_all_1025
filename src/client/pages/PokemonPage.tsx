@@ -24,6 +24,10 @@ export function PokemonPage() {
         <p>
           <strong>{data.count}</strong> 枚の絵が集まっています
         </p>
+        <p className="muted small pokemon-intro">
+          {regionOf(data.pokemon.id) ? `${regionOf(data.pokemon.id)!.name}地方で初登場した` : ""}「{data.pokemon.name}」を、参加者のみんながお手本を思い出しながら手描きした絵です。
+          リレーの中で描かれた絵を開くと、前後のポケモンとのつながりも見られます。
+        </p>
         {data.startable && (
           <Link className="btn" to={`/p/${data.pokemon.id}/draw?theme=allstars`}>
             {config.allowEmptyStart && data.count === 0 ? "最初の1枚を描いてリレーを始める" : "ここから新しいリレーを始める"}

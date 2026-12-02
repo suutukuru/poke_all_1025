@@ -18,7 +18,16 @@ export interface Env {
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   TOKEN_PEPPER?: string;
+  /** 自動で非表示にするのに最低限必要な通報の件数（既定3） */
   REPORT_HIDE_THRESHOLD?: string;
+  /** 自動で非表示にする通報の割合（通報数 ÷ 閲覧数。既定0.05＝5%） */
+  REPORT_HIDE_RATE?: string;
+  /** 割合を計算するときの閲覧数の下限（閲覧が少ないうちに1件で割合が跳ね上がらないように。既定20） */
+  REPORT_MIN_VIEWS?: string;
+  /** 投稿からこの時間（時間）が経つまでは、その絵のページに広告を出さない（既定24） */
+  ADS_MIN_AGE_HOURS?: string;
+  /** 通報の割合がこれ以上の絵のページには広告を出さない（既定0.01＝1%） */
+  ADS_REPORT_RATE?: string;
   BATON_HOURS?: string;
   /** "true" で「投稿0件のポケモンから好きに始める」機能を有効にする（既定はオフ：1匹目からのみ） */
   ALLOW_EMPTY_START?: string;
@@ -48,6 +57,10 @@ export interface AppConfig {
   turnstileSecret: string;
   tokenPepper: string;
   reportHideThreshold: number;
+  reportHideRate: number;
+  reportMinViews: number;
+  adsMinAgeHours: number;
+  adsReportRate: number;
   batonHours: number;
   allowEmptyStart: boolean;
   adminEmails: string[];
@@ -72,6 +85,12 @@ export interface Deps {
 function int(v: string | undefined, fallback: number, min = 1) {
   const n = Number(v);
   return Number.isFinite(n) && n >= min ? Math.floor(n) : fallback;
+}
+
+/** 0〜1 の割合 */
+function rate(v: string | undefined, fallback: number) {
+  const n = Number(v);
+  return v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 && n <= 1 ? n : fallback;
 }
 
 /** "https://example.com/" → "https://example.com"。URLとして不正なら空 */
@@ -99,6 +118,10 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     turnstileSecret: env.TURNSTILE_SECRET_KEY ?? "",
     tokenPepper: env.TOKEN_PEPPER ?? "", // 未設定なら初回にDBで自動生成
     reportHideThreshold: int(env.REPORT_HIDE_THRESHOLD, 3),
+    reportHideRate: rate(env.REPORT_HIDE_RATE, 0.05),
+    reportMinViews: int(env.REPORT_MIN_VIEWS, 20),
+    adsMinAgeHours: int(env.ADS_MIN_AGE_HOURS, 24, 0),
+    adsReportRate: rate(env.ADS_REPORT_RATE, 0.01),
     batonHours: int(env.BATON_HOURS, 48),
     allowEmptyStart: env.ALLOW_EMPTY_START === "true",
     adminEmails: (env.ADMIN_EMAILS ?? "")

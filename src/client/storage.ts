@@ -36,16 +36,28 @@ export interface MySubmission {
   createdAt: string;
 }
 
-/** 将来のマイページ用に、自分の投稿をブラウザに控えておく */
-export function rememberMySubmission(s: MySubmission) {
-  let list: MySubmission[] = [];
+function loadMine(): MySubmission[] {
   try {
-    list = JSON.parse(load("uroboe.mine") ?? "[]");
+    const list = JSON.parse(load("uroboe.mine") ?? "[]");
+    return Array.isArray(list) ? list : [];
   } catch {
-    list = [];
+    return [];
   }
+}
+
+/** 自分の投稿をブラウザに控えておく（本人削除・将来のマイページ用） */
+export function rememberMySubmission(s: MySubmission) {
+  const list = loadMine();
   list.unshift(s);
   save("uroboe.mine", JSON.stringify(list.slice(0, 200)));
+}
+
+export function isMySubmission(id: string) {
+  return loadMine().some((s) => s.id === id);
+}
+
+export function forgetMySubmission(id: string) {
+  save("uroboe.mine", JSON.stringify(loadMine().filter((s) => s.id !== id)));
 }
 
 /** うろ覚えモード（お手本を見ずに描く）。オンのあいだに投稿した絵に「うろ覚え」タグが付く */

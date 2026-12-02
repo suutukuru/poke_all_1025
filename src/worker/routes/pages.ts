@@ -2,7 +2,7 @@
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../app";
 import type { AppConfig } from "../env";
-import { isFreeTheme } from "../../shared/themes";
+import { isFreeTheme, regionOf } from "../../shared/themes";
 import { getPokemon, getSubmissionById, getVisibleByToken, imageUrl, ogpKey } from "../services/relay";
 import { IMAGE_BROWSER_TTL, IMAGE_EDGE_TTL } from "../adapters/storage";
 import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
@@ -80,15 +80,34 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   if ((m = path.match(/^\/p\/(\d+)\/?$/))) {
     const p = await getPokemon(db, Number(m[1]));
     if (p) {
+      const st = await db.first<{ visible_count: number }>(`SELECT visible_count FROM pokemon_stats WHERE pokemon_id = ?`, [p.id]);
+      const n = st?.visible_count ?? 0;
+      const region = regionOf(p.id);
       return {
-        title: `みんなの「${p.name}」— ${site}`,
-        description: `みんなが描いた${p.name}を並べて見比べよう。`,
+        title: `みんなの「${p.name}」の絵${n > 0 ? `（${n}枚）` : ""} — ${site}`,
+        description: `No.${String(p.id).padStart(4, "0")} ${p.name}${region ? `（${region.name}地方）` : ""}をみんなが手描きしたイラスト${n > 0 ? `が${n}枚` : ""}。お絵描きリレーで描かれた${p.name}を並べて見比べよう。`,
+        // 絵のないページは中身が薄いので検索に出さない
+        noindex: n === 0,
         canonical: `/p/${p.id}`,
       };
     }
   }
   if (/^\/(admin|me)|\/done\/?$|\/draw\/?$/.test(path)) return { ...base, noindex: true };
   const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  if (normalized === "/about") {
+    return {
+      title: `遊び方・運営者について — ${site}`,
+      description: `${site}の遊び方。前の人の絵の続きとして次のポケモンを描き、みんなで1025匹のリレーをつなぐお絵描きリレーです。モードの説明や運営者情報も。`,
+      canonical: normalized,
+    };
+  }
+  if (normalized === "/faq") {
+    return {
+      title: `よくある質問 — ${site}`,
+      description: `${site}についてのよくある質問。参加方法、描きかけの絵、投稿の削除、通報と非表示、広告などについて。`,
+      canonical: normalized,
+    };
+  }
   if (STATIC_PATHS.includes(normalized)) return { ...base, canonical: normalized };
   return base;
 }

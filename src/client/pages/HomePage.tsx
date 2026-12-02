@@ -37,6 +37,10 @@ export function HomePage() {
     <div className="home">
       <FeaturedRelays featured={data.featured} />
 
+      <p className="muted small home-howto">
+        はじめての人は <Link to="/about">遊び方</Link> をチェック！
+      </p>
+
       <h2 className="home-label">つづきからはじめる</h2>
       <p className="muted small home-label-note">絵を開いて、画面の下の「〇〇を描く」からつなげます。</p>
 

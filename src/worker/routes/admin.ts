@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
-import { HttpError, getSubmissionById, ogpKey, setStatus, type SubmissionRow } from "../services/relay";
+import { HttpError, getSubmissionById, ogpKey, reportRate, setStatus, type SubmissionRow } from "../services/relay";
 import { verifyAccessJwt } from "../lib/access";
 import { ULID_RE } from "../lib/ids";
 import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
@@ -86,6 +86,8 @@ admin.get("/submissions", async (c) => {
     nickname: r.nickname,
     status: r.status,
     reportCount: r.report_count,
+    viewCount: r.view_count ?? 0,
+    reportRate: reportRate(deps.config, r.report_count, r.view_count ?? 0),
     depth: r.depth,
     createdAt: r.created_at,
     reasons: Object.fromEntries(reasons.filter((x) => x.submission_id === r.id).map((x) => [x.reason, x.n])),

@@ -467,3 +467,5 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .confirm .field .picker input { max-width: none; }
 .topic-bar > .btn { flex-shrink: 0; white-space: nowrap; }
 .topic-text { flex: 1; }
+.delete-own { display: inline-block; }
+.home-howto { text-align: center; margin: 12px 0 0; }

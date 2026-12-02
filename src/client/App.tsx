@@ -11,6 +11,7 @@ import { PokemonPage } from "./pages/PokemonPage";
 import { DexPage } from "./pages/DexPage";
 import { ListPage } from "./pages/ListPage";
 import { NotFoundPage, PrivacyPage, TermsPage } from "./pages/LegalPages";
+import { AboutPage, FaqPage } from "./pages/GuidePages";
 import { AdminPage } from "./pages/AdminPage";
 import { SongMarksPage } from "./pages/SongMarksPage";
 
@@ -40,6 +41,8 @@ export function App() {
           <Route path="dex" element={<DexPage />} />
           <Route path="batons" element={<ListPage kind="batons" />} />
           <Route path="recent" element={<ListPage kind="recent" />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="faq" element={<FaqPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="admin" element={<AdminPage />} />

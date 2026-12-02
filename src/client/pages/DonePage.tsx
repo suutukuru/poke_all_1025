@@ -79,7 +79,8 @@ export function DonePage() {
           <Link to={`/s/${id}`}>投稿の詳細を見る</Link> ・ <Link to="/">ホームへ</Link>
         </p>
       </div>
-      <AdSlot name="投稿完了：画面の一番下" />
+      {/* 投稿したばかりの絵は、ADS_MIN_AGE_HOURS 経つまで広告を出さない（サーバーが判定） */}
+      <AdSlot show={data?.adsAllowed ?? false} name="投稿完了：画面の一番下" />
     </div>
   );
 }

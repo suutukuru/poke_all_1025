@@ -9,6 +9,8 @@ import { MemoryTag } from "../components/MemoryTag";
 import { PokemonLinks } from "../components/PokemonLinks";
 import { isFreeTheme } from "../../shared/themes";
 import { ReportButton } from "../components/ReportButton";
+import { DeleteOwnButton } from "../components/DeleteOwnButton";
+import { recordView } from "../api";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
@@ -32,6 +34,10 @@ export function DetailPage() {
   const { data: lineage } = useApi<LineageData>(`/s/${id}/lineage`);
   useTitle(data ? `「${data.pokemon.name}」の絵（${data.depth}匹目）— ${config.siteName}` : null);
   useStickyBarSpace();
+  const loadedId = data?.id;
+  useEffect(() => {
+    if (loadedId) recordView(loadedId);
+  }, [loadedId]);
 
   if (error) return <ErrorView message={error.message} status={error.status} />;
   if (!data) return <Loading />;
@@ -122,6 +128,7 @@ export function DetailPage() {
 
       <div className="center">
         <ReportButton submissionId={data.id} />
+        <DeleteOwnButton submissionId={data.id} />
       </div>
 
       <div className="sticky-bar">

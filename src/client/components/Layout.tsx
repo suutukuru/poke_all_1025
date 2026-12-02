@@ -33,6 +33,8 @@ export function Footer() {
     <footer className="footer">
       <p className="disclaimer">{DISCLAIMER}</p>
       <p className="footer-links">
+        <Link to="/about">遊び方・運営者</Link>
+        <Link to="/faq">よくある質問</Link>
         <Link to="/terms">利用規約</Link>
         <Link to="/privacy">プライバシーポリシー</Link>
         <Link to="/terms#contact">お問い合わせ・削除依頼</Link>

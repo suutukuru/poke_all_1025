@@ -264,7 +264,7 @@ export function AdminPage() {
                 </p>
                 <p className="small">ニックネーム：{s.nickname ?? "—"}</p>
                 <p className="small">
-                  通報 {s.reportCount}件
+                  通報 {s.reportCount}件 ・ 閲覧 {s.viewCount}回 ・ 通報の割合 {(s.reportRate * 100).toFixed(1)}%
                   {Object.entries(s.reasons).map(([k, n]) => (
                     <span key={k} className="chip small">
                       {REPORT_REASONS[k as ReportReason] ?? k} ×{n}

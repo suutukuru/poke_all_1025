@@ -72,6 +72,11 @@ describe("正規URLと転送", () => {
     );
     expect((await text(ctx, "http://localhost/p/25", assetsEnv)).body).toContain(`<link rel="canonical" href="http://localhost/p/25">`);
     expect((await text(ctx, "http://localhost/dex/", assetsEnv)).body).toContain(`<link rel="canonical" href="http://localhost/dex">`);
+    expect((await text(ctx, "http://localhost/about", assetsEnv)).body).toContain(`<link rel="canonical" href="http://localhost/about">`);
+    // 絵のないポケモンのページは検索に出さない
+    const empty = (await text(ctx, "http://localhost/p/4", assetsEnv)).body;
+    expect(empty).toContain(`content="noindex"`);
+    expect(empty).not.toContain("canonical");
     const share = (await text(ctx, `http://localhost/r/${a.body.shareToken}`, assetsEnv)).body;
     expect(share).toContain(`content="noindex"`);
     expect(share).not.toContain("canonical");

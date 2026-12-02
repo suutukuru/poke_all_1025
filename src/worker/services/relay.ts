@@ -42,6 +42,7 @@ export interface SubmissionRow {
   child_count: number;
   created_at: string;
   like_count: number;
+  view_count: number;
   from_memory: number;
   theme: string;
   pokemon_name: string;
@@ -175,8 +176,37 @@ export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetai
     hasNext: row.next_id !== null || isFreeTheme(row.theme),
     next: row.next_id !== null ? { id: row.next_id, name: row.next_name! } : null,
     songMoment: videoId && mark ? { url: songMomentUrl(videoId, mark.seconds), seconds: mark.seconds } : null,
-    adsAllowed: row.report_count === 0,
+    adsAllowed: adsAllowedFor(deps, row),
   };
+}
+
+// ---------- 通報の割合と広告 ----------
+
+/** 通報の割合（通報数 ÷ 閲覧数）。閲覧が少ないうちは REPORT_MIN_VIEWS 回見られたものとして計算する */
+export function reportRate(config: AppConfig, reports: number, views: number) {
+  return reports / Math.max(views, config.reportMinViews, 1);
+}
+
+/** 自動で非表示にするか：最低件数を満たし、かつ通報の割合が REPORT_HIDE_RATE 以上 */
+export function shouldAutoHide(config: AppConfig, reports: number, views: number) {
+  return reports >= config.reportHideThreshold && reportRate(config, reports, views) >= config.reportHideRate;
+}
+
+/**
+ * その絵のページに広告を出してよいか（管理者の確認は不要）：
+ * 投稿から ADS_MIN_AGE_HOURS 経っていて、通報の割合が ADS_REPORT_RATE 未満
+ */
+export function adsAllowedFor(deps: Deps, row: Pick<SubmissionRow, "status" | "created_at" | "report_count" | "view_count">) {
+  if (row.status !== "visible") return false;
+  const ageMs = deps.now().getTime() - new Date(row.created_at).getTime();
+  if (ageMs < deps.config.adsMinAgeHours * 3600_000) return false;
+  return reportRate(deps.config, row.report_count, row.view_count ?? 0) < deps.config.adsReportRate;
+}
+
+/** 閲覧数を1増やす（公開中の絵だけ）。増やしたら true */
+export async function recordView(deps: Deps, id: string) {
+  const r = await deps.db.run(`UPDATE submissions SET view_count = view_count + 1 WHERE id = ? AND status = 'visible'`, [id]);
+  return r.changes > 0;
 }
 
 function encodeCursor(r: { created_at: string; id: string }) {
@@ -382,6 +412,7 @@ export async function getLineage(deps: Deps, id: string): Promise<LineageData | 
     ),
     currentIndex,
     lastHasNext: last.next_id !== null || isFreeTheme(last.theme),
+    adsAllowed: rows.every((r) => r.status !== "visible" || adsAllowedFor(deps, r)),
   };
 }
 
@@ -554,15 +585,25 @@ export async function reportSubmission(deps: Deps, id: string, reason: string, r
     [id, reason, reporterHash, deps.now().toISOString()],
   );
   if (inserted.changes === 0) return { hidden: false, duplicate: true };
-  const updated = await deps.db.first<{ report_count: number }>(
-    `UPDATE submissions SET report_count = report_count + 1 WHERE id = ? RETURNING report_count`,
+  const updated = await deps.db.first<{ report_count: number; view_count: number }>(
+    `UPDATE submissions SET report_count = report_count + 1 WHERE id = ? RETURNING report_count, view_count`,
     [id],
   );
-  if ((updated?.report_count ?? 0) >= deps.config.reportHideThreshold) {
+  if (updated && shouldAutoHide(deps.config, updated.report_count, updated.view_count)) {
     await setStatus(deps, id, "hidden");
     return { hidden: true, duplicate: false };
   }
   return { hidden: false, duplicate: false };
+}
+
+/** 投稿者本人による削除。投稿したブラウザの匿名トークンと一致するときだけ。管理画面からは復元できる（ソフト削除） */
+export async function deleteOwnSubmission(deps: Deps, id: string, authorHash: string) {
+  const row = await getSubmissionById(deps.db, id);
+  if (!row || row.status === "deleted" || row.author_token_hash !== authorHash) {
+    // 他人の投稿かどうかを区別させない
+    throw new HttpError(404, "削除できる投稿が見つかりません", "not_found");
+  }
+  await setStatus(deps, id, "deleted");
 }
 
 /** いいね（1人1回）。like = true で付ける、false で外す。結果の状態と件数を返す */

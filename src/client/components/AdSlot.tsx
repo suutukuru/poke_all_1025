@@ -41,7 +41,7 @@ export function AdSlot({ show = true, name }: { show?: boolean; name: string }) 
         <span className="ad-label">広告枠</span>
         <div className="ad-preview-box">
           {name}
-          {!show && <small>（このページでは通報があるため出しません）</small>}
+          {!show && <small>（このページでは出しません：投稿から間もない、または通報の割合が高い絵）</small>}
         </div>
       </div>
     );
