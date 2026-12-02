@@ -43,6 +43,7 @@ export function regionOf(dex: number): Region | null {
 const MAIN: ThemeDef[] = [
   { slug: "allstars", name: "オールスターズ1025", description: "「ポケモンオールスターズ1025」の歌の順番", kind: "allstars", group: "main" },
   { slug: "ierukana", name: "ポケモンいえるかな？", description: "「ポケモンいえるかな？」の歌の順番", kind: "list", group: "main" },
+  { slug: "ierukana_bw", name: "ポケモンいえるかな？BW", description: "「ポケモンいえるかな？BW」の歌の順番", kind: "list", group: "main" },
   { slug: "national", name: "全国図鑑順", description: "図鑑番号1から順番に", kind: "dex", group: "main", from: 1, to: 1025 },
 ];
 
