@@ -227,7 +227,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
                 />
               </label>
               <p className="fine">
-                投稿すると<Link to="/terms" target="_blank">利用規約</Link>に同意したことになります。個人情報は書かないでね。
+                投稿すると<Link to="/terms" target="_blank">利用規約</Link>に同意したものとみなします。ニックネームに個人情報を入力しないでください。
               </p>
               <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} />
               {postError && <p className="error">{postError}</p>}
