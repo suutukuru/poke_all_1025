@@ -23,5 +23,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0006_from_memory.sql",
     "sql": "-- うろ覚えモードで描いた絵（お手本を見ずに描いた）かどうか。カードや詳細に「うろ覚え」タグを出す\nALTER TABLE submissions ADD COLUMN from_memory INTEGER NOT NULL DEFAULT 0;\n"
+  },
+  {
+    "name": "0007_mark_existing_from_memory.sql",
+    "sql": "-- 一度きりのデータ更新：この変更を公開した時点で存在するリレー（投稿）をすべて「うろ覚え」にする。\n-- マイグレーションは一度しか実行されないので、これ以降に始まったリレーには影響しない。\nUPDATE submissions SET from_memory = 1 WHERE from_memory = 0;\n"
   }
 ];

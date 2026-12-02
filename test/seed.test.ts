@@ -61,3 +61,30 @@ describe("スキーマの自動作成", () => {
     expect(splitSql("-- c\nCREATE TABLE a (x);\nINSERT INTO a VALUES\n  (1),\n  (2);\n")).toEqual(["CREATE TABLE a (x)", "INSERT INTO a VALUES\n  (1),\n  (2)"]);
   });
 });
+
+describe("一度きりのデータ更新：既存のリレーをうろ覚えにする", () => {
+  it("適用前からある投稿だけがうろ覚えになり、二度目は実行されない", async () => {
+    const db = new SqliteDb();
+    // 0006 までを適用して投稿を入れた状態を作る
+    const { MIGRATIONS } = await import("../src/worker/schema.generated");
+    resetSchemaCache();
+    for (const m of MIGRATIONS.filter((m) => m.name < "0007")) db.raw.exec(m.sql);
+    db.raw.exec(`CREATE TABLE _app_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`);
+    for (const m of MIGRATIONS.filter((m) => m.name < "0007")) db.raw.prepare(`INSERT INTO _app_migrations VALUES (?, 'x')`).run(m.name);
+    db.raw.exec(`INSERT INTO pokemons (id, "order", name, generation) VALUES (25, 1, 'ピカチュウ', 1)`);
+    const ins = (id: string) =>
+      db.raw.prepare(`INSERT INTO submissions (id, pokemon_id, root_id, depth, share_token, image_key, author_token_hash, created_at) VALUES (?, 25, ?, 1, ?, 'k', 'h', 'now')`).run(id, id, id + "tok");
+    ins("OLD1");
+    ins("OLD2");
+    await ensureSchema(db);
+    ins("NEW1");
+    resetSchemaCache();
+    await ensureSchema(db);
+    const rows = db.raw.prepare(`SELECT id, from_memory FROM submissions ORDER BY id`).all() as any[];
+    expect(rows).toEqual([
+      { id: "NEW1", from_memory: 0 },
+      { id: "OLD1", from_memory: 1 },
+      { id: "OLD2", from_memory: 1 },
+    ]);
+  });
+});
