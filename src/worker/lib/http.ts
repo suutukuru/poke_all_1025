@@ -1,7 +1,15 @@
 import type { Context } from "hono";
 
-/** Workers の Cache API（カスタムドメインで有効）で GET レスポンスをエッジキャッシュし、D1の読み取りを減らす */
-export async function edgeCached(c: Context, ttlSec: number, produce: () => Promise<Response>): Promise<Response> {
+/**
+ * Workers の Cache API（カスタムドメインで有効）で GET レスポンスをエッジキャッシュし、D1の読み取りを減らす。
+ * browserTtlSec を渡すと、ブラウザには長め・エッジ（共有キャッシュ）には ttlSec だけ覚えさせる。
+ */
+export async function edgeCached(
+  c: Context,
+  ttlSec: number,
+  produce: () => Promise<Response>,
+  browserTtlSec: number = ttlSec,
+): Promise<Response> {
   const cache = typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined;
   const key = new Request(c.req.url, { method: "GET" });
   if (cache) {
@@ -11,7 +19,7 @@ export async function edgeCached(c: Context, ttlSec: number, produce: () => Prom
   const res = await produce();
   if (res.status !== 200) return res;
   const out = new Response(res.body, res);
-  out.headers.set("Cache-Control", `public, max-age=${ttlSec}, s-maxage=${ttlSec}`);
+  out.headers.set("Cache-Control", `public, max-age=${browserTtlSec}, s-maxage=${ttlSec}`);
   if (cache) {
     const put = cache.put(key, out.clone());
     try {

@@ -131,6 +131,20 @@ admin.delete("/ngwords/:word", async (c) => {
   return c.json({ ok: true });
 });
 
+/** 画像の保存容量。D1 に保存しているときは上限（DB_LIMIT_MB）に近づいたら管理画面で警告する */
+admin.get("/storage", async (c) => {
+  const { storage, db, config } = c.var.deps;
+  const usage = await storage.usage();
+  const subs = await db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM submissions`);
+  return c.json({
+    backend: usage ? "d1" : "r2",
+    imageCount: usage?.count ?? null,
+    imageBytes: usage?.bytes ?? null,
+    limitBytes: usage ? config.dbLimitMb * 1024 * 1024 : null,
+    submissions: subs?.n ?? 0,
+  });
+});
+
 /** お題データの件数（オールスターズ）と、CSVで順番を入れるモードの状況 */
 admin.get("/pokemons", async (c) => {
   const row = await c.var.deps.db.first<{ total: number; active: number }>(

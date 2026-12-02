@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { post, setup } from "./helpers";
+import type { Env } from "../src/worker/env";
+
+const assetsEnv = {
+  ASSETS: {
+    fetch: async () => new Response("<html><head><!--app-head--></head><body></body></html>", { headers: { "Content-Type": "text/html" } }),
+  },
+} as unknown as Env;
+
+async function text(ctx: ReturnType<typeof setup>, path: string, env: Env = {} as Env) {
+  const res = await ctx.app.request(path, {}, env);
+  return { status: res.status, headers: res.headers, body: await res.text() };
+}
+
+describe("robots.txt / ads.txt", () => {
+  it("robots.txt はサイトマップを案内し、画面が読む /api は塞がない", async () => {
+    const ctx = setup();
+    const r = await text(ctx, "http://localhost/robots.txt");
+    expect(r.status).toBe(200);
+    expect(r.body).toContain("Sitemap: http://localhost/sitemap.xml");
+    expect(r.body).toContain("Disallow: /admin");
+    expect(r.body).not.toMatch(/Disallow: \/api\/\n/);
+  });
+
+  it("SITE_ORIGIN があればサイトマップのURLはそのドメインになる", async () => {
+    const ctx = setup({ SITE_ORIGIN: "https://relay.example/" });
+    expect((await text(ctx, "http://localhost/robots.txt")).body).toContain("Sitemap: https://relay.example/sitemap.xml");
+  });
+
+  it("ads.txt は ADSENSE_CLIENT から作り、未設定なら 404", async () => {
+    expect((await text(setup(), "/ads.txt")).status).toBe(404);
+    const r = await text(setup({ ADSENSE_CLIENT: "ca-pub-1234567890" }), "/ads.txt");
+    expect(r.status).toBe(200);
+    expect(r.body).toBe("google.com, pub-1234567890, DIRECT, f08c47fec0942fa0\n");
+    const custom = await text(setup({ ADS_TXT: "a.com, 1, DIRECT\\nb.com, 2, RESELLER" }), "/ads.txt");
+    expect(custom.body).toBe("a.com, 1, DIRECT\nb.com, 2, RESELLER\n");
+  });
+});
+
+describe("サイトマップ", () => {
+  it("絵のあるポケモンと公開中の絵だけを載せる", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
+    await ctx.db.run(`UPDATE submissions SET status = 'hidden' WHERE id = ?`, [b.body.id!]);
+
+    const index = await text(ctx, "http://localhost/sitemap.xml");
+    expect(index.headers.get("Content-Type")).toContain("application/xml");
+    expect(index.body).toContain("<loc>http://localhost/sitemap-pages.xml</loc>");
+    expect(index.body).toContain("<loc>http://localhost/sitemap-art-1.xml</loc>");
+    expect(index.body).not.toContain("sitemap-art-2.xml");
+
+    const pages = (await text(ctx, "http://localhost/sitemap-pages.xml")).body;
+    expect(pages).toContain("<loc>http://localhost/</loc>");
+    expect(pages).toContain("<loc>http://localhost/p/25</loc>");
+    expect(pages).not.toContain("/p/4<"); // 絵のないポケモンは載せない
+
+    const art = (await text(ctx, "http://localhost/sitemap-art-1.xml")).body;
+    expect(art).toContain(`<loc>http://localhost/s/${a.body.id}</loc><lastmod>2026-12-01</lastmod>`);
+    expect(art).not.toContain(b.body.id!);
+    expect((await text(ctx, "/sitemap-art-2.xml")).status).toBe(404);
+  });
+});
+
+describe("正規URLと転送", () => {
+  it("詳細・ポケモン別・固定ページに canonical を付け、noindex のページには付けない", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    expect((await text(ctx, `http://localhost/s/${a.body.id}/`, assetsEnv)).body).toContain(
+      `<link rel="canonical" href="http://localhost/s/${a.body.id}">`,
+    );
+    expect((await text(ctx, "http://localhost/p/25", assetsEnv)).body).toContain(`<link rel="canonical" href="http://localhost/p/25">`);
+    expect((await text(ctx, "http://localhost/dex/", assetsEnv)).body).toContain(`<link rel="canonical" href="http://localhost/dex">`);
+    const share = (await text(ctx, `http://localhost/r/${a.body.shareToken}`, assetsEnv)).body;
+    expect(share).toContain(`content="noindex"`);
+    expect(share).not.toContain("canonical");
+  });
+
+  it("SITE_ORIGIN と違うホストのページは 301 で転送し、API は転送しない", async () => {
+    const ctx = setup({ ENVIRONMENT: "production", SITE_ORIGIN: "https://relay.example" });
+    const res = await ctx.app.request("https://x.workers.dev/p/25?a=1", {}, {} as Env);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe("https://relay.example/p/25?a=1");
+    expect((await ctx.app.request("https://x.workers.dev/api/home", {}, {} as Env)).status).toBe(200);
+    expect((await ctx.app.request("https://relay.example/robots.txt", {}, {} as Env)).status).toBe(200);
+  });
+
+  it("API の JSON には X-Robots-Tag: noindex を付ける", async () => {
+    const ctx = setup();
+    const res = await ctx.app.request("/api/home", {}, {} as Env);
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
+  });
+});
+
+describe("画像の配信と容量", () => {
+  it("画像はブラウザに長く、エッジには短く覚えさせる", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const res = await ctx.app.request(`/img/s/${a.body.id}.webp`, {}, {} as Env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=604800, s-maxage=600");
+  });
+
+  it("管理画面で画像の保存容量と上限を返す", async () => {
+    const ctx = setup({ DB_LIMIT_MB: "10000" });
+    await post(ctx, { start: 25, pokemonId: 25 });
+    const res = await ctx.app.request("/api/admin/storage", {}, {} as Env);
+    const body = (await res.json()) as any;
+    expect(body.backend).toBe("d1");
+    expect(body.imageCount).toBe(2);
+    expect(body.imageBytes).toBeGreaterThan(0);
+    expect(body.limitBytes).toBe(10000 * 1024 * 1024);
+    expect(body.submissions).toBe(1);
+  });
+});

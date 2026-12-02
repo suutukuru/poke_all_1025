@@ -4,8 +4,10 @@ import type { AppEnv } from "../app";
 import type { AppConfig } from "../env";
 import { isFreeTheme } from "../../shared/themes";
 import { getPokemon, getSubmissionById, getVisibleByToken, imageUrl, ogpKey } from "../services/relay";
+import { IMAGE_BROWSER_TTL, IMAGE_EDGE_TTL } from "../adapters/storage";
 import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
 import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
+import { STATIC_PATHS, siteOrigin } from "./seo";
 import { DISCLAIMER } from "../../shared/constants";
 import type { PublicConfig } from "../../shared/types";
 
@@ -14,7 +16,10 @@ export const pages = new Hono<AppEnv>();
 const IMAGE_PATH_RE = /^(s|o)\/[0-9A-HJKMNP-TV-Z]{26}\.(webp|png|jpg)$/;
 
 pages.get("/img/*", (c) =>
-  edgeCached(c, 600, async () => {
+  edgeCached(
+    c,
+    IMAGE_EDGE_TTL,
+    async () => {
     const key = c.req.path.slice("/img/".length);
     if (!IMAGE_PATH_RE.test(key)) return c.notFound();
     const obj = await c.var.deps.storage.get(key);
@@ -22,7 +27,9 @@ pages.get("/img/*", (c) =>
     return new Response(obj.body, {
       headers: { "Content-Type": obj.contentType, "X-Content-Type-Options": "nosniff" },
     });
-  }),
+    },
+    IMAGE_BROWSER_TTL,
+  ),
 );
 
 interface Meta {
@@ -30,6 +37,8 @@ interface Meta {
   description: string;
   image?: string;
   noindex?: boolean;
+  /** 検索エンジンに伝える正規のパス（重複や末尾スラッシュ違いをまとめる） */
+  canonical?: string;
 }
 
 function absolute(origin: string, url: string) {
@@ -65,6 +74,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       title: next ? `「${s.pokemon_name}」の次は「${next.name}」！ — ${site}` : `「${s.pokemon_name}」でゴール！ — ${site}`,
       description: `${s.nickname ? `${s.nickname}さんが` : ""}描いた「${s.pokemon_name}」。${next ? `次は「${next.name}」！` : "ゴール！"}`,
       image: imageUrl(config, ogpKey(s.id)),
+      canonical: `/s/${s.id}`,
     };
   }
   if ((m = path.match(/^\/p\/(\d+)\/?$/))) {
@@ -73,10 +83,13 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       return {
         title: `みんなの「${p.name}」— ${site}`,
         description: `みんなが描いた${p.name}を並べて見比べよう。`,
+        canonical: `/p/${p.id}`,
       };
     }
   }
   if (/^\/(admin|me)|\/done\/?$|\/draw\/?$/.test(path)) return { ...base, noindex: true };
+  const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  if (STATIC_PATHS.includes(normalized)) return { ...base, canonical: normalized };
   return base;
 }
 
@@ -104,7 +117,7 @@ function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) 
     `<meta property="og:site_name" content="${escapeHtml(config.siteName)}">`,
     `<meta property="og:title" content="${t}">`,
     `<meta property="og:description" content="${d}">`,
-    `<meta property="og:url" content="${escapeHtml(url)}">`,
+    `<meta property="og:url" content="${escapeHtml(meta.canonical ? origin + meta.canonical : url)}">`,
     `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}">`,
     `<meta name="twitter:title" content="${t}">`,
     `<meta name="twitter:description" content="${d}">`,
@@ -119,6 +132,7 @@ function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) 
     );
   }
   if (meta.noindex) tags.push(`<meta name="robots" content="noindex">`);
+  else if (meta.canonical) tags.push(`<link rel="canonical" href="${escapeHtml(origin + meta.canonical)}">`);
   tags.push(`<script>window.__APP_CONFIG__=${scriptJson(publicConfig(config))}</script>`);
   return tags.join("\n    ");
 }
@@ -127,8 +141,9 @@ pages.get("*", async (c) => {
   const res = await c.env.ASSETS.fetch(c.req.raw);
   if (!(res.headers.get("Content-Type") ?? "").includes("text/html")) return res;
   const url = new URL(c.req.url);
+  const origin = siteOrigin(c.var.deps.config, c.req.url);
   const meta = await metaFor(c, url.pathname);
-  const html = (await res.text()).replace("<!--app-head-->", renderHead(meta, url.origin, url.origin + url.pathname, c.var.deps.config));
+  const html = (await res.text()).replace("<!--app-head-->", renderHead(meta, origin, origin + url.pathname, c.var.deps.config));
   return new Response(html, {
     status: res.status,
     headers: {

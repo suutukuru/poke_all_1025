@@ -14,6 +14,50 @@ const FILTERS = [
 
 const STATUS_LABEL: Record<SubmissionStatus, string> = { visible: "公開中", hidden: "非表示", deleted: "削除" };
 
+interface StorageInfo {
+  backend: "d1" | "r2";
+  imageCount: number | null;
+  imageBytes: number | null;
+  limitBytes: number | null;
+  submissions: number;
+}
+
+const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`;
+
+/** 画像の保存容量。D1 に保存しているときは上限に近づいたら警告する */
+function StoragePanel({ info }: { info: StorageInfo }) {
+  if (info.backend === "r2" || info.imageBytes === null || !info.limitBytes) {
+    return (
+      <section className="panel">
+        <h2 className="section-title">保存容量</h2>
+        <p>
+          画像は R2 に保存しています（投稿 {info.submissions.toLocaleString()} 件）。
+        </p>
+      </section>
+    );
+  }
+  const ratio = info.imageBytes / info.limitBytes;
+  const perPost = info.submissions > 0 ? info.imageBytes / info.submissions : 0;
+  const remaining = perPost > 0 ? Math.max(0, Math.floor((info.limitBytes - info.imageBytes) / perPost)) : null;
+  const warn = ratio >= 0.7;
+  return (
+    <section className={`panel${warn ? " needs-setup" : ""}`}>
+      <h2 className="section-title">保存容量（データベース）</h2>
+      <p>
+        画像 <strong>{mb(info.imageBytes)}</strong> / 上限 {mb(info.limitBytes)}（{Math.round(ratio * 100)}%）
+        ・投稿 {info.submissions.toLocaleString()} 件
+        {remaining !== null && <>・あと約 {remaining.toLocaleString()} 件</>}
+      </p>
+      <progress value={info.imageBytes} max={info.limitBytes} style={{ width: "100%" }} />
+      {warn && (
+        <p className="error">
+          上限に近づいています。Workers Paid（月5ドル・上限10GB）にして変数 DB_LIMIT_MB=10000 を設定するか、R2 に切り替えてください（docs/DEPLOY.md「容量が足りなくなったら」）。
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** 管理画面。Cloudflare Access で保護し、アプリ側でも ADMIN_EMAILS を照合する */
 export function AdminPage() {
   useTitle("管理画面");
@@ -29,6 +73,7 @@ export function AdminPage() {
     first: string | null;
     lists: { slug: string; name: string; total: number }[];
   } | null>(null);
+  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
   const [importing, setImporting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -54,6 +99,7 @@ export function AdminPage() {
     setItems(s.items);
     setWords(w.items);
     setPokemons(await adminFetch("/pokemons"));
+    setStorageInfo(await adminFetch<StorageInfo>("/storage"));
   }, [filter]);
 
   useEffect(() => {
@@ -141,6 +187,8 @@ export function AdminPage() {
           ♪ 曲のタイミング記録（ポケモンが呼ばれる瞬間）
         </Link>
       </p>
+
+      {storageInfo && <StoragePanel info={storageInfo} />}
 
       <section className={`panel${pokemons && pokemons.active === 0 ? " needs-setup" : ""}`}>
         <h2 className="section-title">お題データ</h2>

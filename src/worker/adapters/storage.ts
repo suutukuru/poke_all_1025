@@ -19,9 +19,17 @@ export interface Storage {
   restore(key: string): Promise<boolean>;
   /** 管理画面用：退避中の画像を読む */
   getQuarantined(key: string): Promise<StoredObject | null>;
+  /** 管理画面用：保存している画像の枚数と合計バイト数（数えられない保存先は null） */
+  usage(): Promise<{ count: number; bytes: number } | null>;
 }
 
-const CACHE_CONTROL = "public, max-age=600";
+/**
+ * 画像のURLはIDごとに変わらないので、ブラウザには長く覚えさせる（再訪問時の転送とリクエスト数を減らす）。
+ * エッジ（共有キャッシュ）は短くして、非表示にした画像が早く消えるようにする。
+ */
+export const IMAGE_BROWSER_TTL = 7 * 24 * 3600;
+export const IMAGE_EDGE_TTL = 600;
+const CACHE_CONTROL = `public, max-age=${IMAGE_BROWSER_TTL}, s-maxage=${IMAGE_EDGE_TTL}`;
 export const QUARANTINE_PREFIX = "quarantine/";
 
 /**
@@ -73,6 +81,10 @@ export class R2Storage implements Storage {
     if (!obj) return null;
     return { body: obj.body, contentType: obj.httpMetadata?.contentType ?? "application/octet-stream", size: obj.size };
   }
+
+  async usage() {
+    return null; // R2 は容量の上限が大きく、数えるには全件の一覧が必要なので省略
+  }
 }
 
 /** 画像をDBの images テーブルに保存する。素のSQLだけを使う */
@@ -116,5 +128,12 @@ export class DbStorage implements Storage {
 
   getQuarantined(key: string) {
     return this.read(key, 1);
+  }
+
+  async usage() {
+    const row = await this.db.first<{ count: number; bytes: number | null }>(
+      `SELECT COUNT(*) AS count, SUM(LENGTH(data)) AS bytes FROM images`,
+    );
+    return { count: row?.count ?? 0, bytes: row?.bytes ?? 0 };
   }
 }

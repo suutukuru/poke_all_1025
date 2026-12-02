@@ -22,7 +22,8 @@ src/worker/
   services/relay.ts    お題の検証・投稿作成・一覧・モデレーション
   routes/api.ts        公開API
   routes/admin.ts      管理API（パスワード、または Access JWT + ADMIN_EMAILS）
-  routes/pages.ts      HTML 配信（OGPメタ・公開設定の差し込み）、画像配信
+  routes/pages.ts      HTML 配信（OGPメタ・canonical・公開設定の差し込み）、画像配信
+  routes/seo.ts        robots.txt / sitemap.xml / ads.txt
   lib/                 ID生成、画像検証、NGワード、Turnstile、Access
 src/client/            React アプリ（pages/ components/ drawing/）
 test/                  サーバー側ロジックのテスト（Node 組み込み SQLite で D1 と同じSQLを実行）
@@ -39,7 +40,7 @@ npm run preview                 # フロントをビルドして wrangler dev（
 
 - フロントを HMR で触るときは `npx wrangler dev` を立てたまま別ターミナルで `npm run dev`（/api と /img は :8787 にプロキシ）。
 - 管理画面 `/admin` は `ENVIRONMENT=development` のときだけログインなしで入れます。
-- テスト：`npm test`（42件）、型チェック：`npm run typecheck`
+- テスト：`npm test`（91件）、型チェック：`npm run typecheck`
 
 ## 本番の準備
 

@@ -67,6 +67,11 @@ export class MemoryStorage implements Storage {
     const o = this.privateObjects.get(key);
     return o ? { body: o.data, contentType: o.contentType, size: o.data.byteLength } : null;
   }
+  async usage() {
+    let bytes = 0;
+    for (const o of [...this.objects.values(), ...this.privateObjects.values()]) bytes += o.data.byteLength;
+    return { count: this.objects.size + this.privateObjects.size, bytes };
+  }
 }
 
 export const SAMPLE_CSV = `order,dex,name,generation

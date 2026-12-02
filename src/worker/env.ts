@@ -28,6 +28,12 @@ export interface Env {
   ADMIN_PASSWORD?: string;
   IMAGE_BASE_URL?: string;
   CONTACT_EMAIL?: string;
+  /** データベースの容量上限（MB）。管理画面の残り容量の表示に使う。無料プランは500、Workers Paid は10000 */
+  DB_LIMIT_MB?: string;
+  /** 正規のURL（例 https://example.com）。独自ドメインを使うとき設定すると、canonical・サイトマップに使い、ほかのホスト（workers.dev）からは転送する */
+  SITE_ORIGIN?: string;
+  /** ads.txt の中身をそのまま指定したいとき（改行は \n）。未設定なら ADSENSE_CLIENT から作る */
+  ADS_TXT?: string;
 }
 
 export interface AppConfig {
@@ -50,6 +56,9 @@ export interface AppConfig {
   adminPassword: string;
   imageBaseUrl: string;
   contactEmail: string;
+  dbLimitMb: number;
+  siteOrigin: string;
+  adsTxt: string;
 }
 
 export interface Deps {
@@ -63,6 +72,17 @@ export interface Deps {
 function int(v: string | undefined, fallback: number, min = 1) {
   const n = Number(v);
   return Number.isFinite(n) && n >= min ? Math.floor(n) : fallback;
+}
+
+/** "https://example.com/" → "https://example.com"。URLとして不正なら空 */
+function parseOrigin(v: string | undefined) {
+  if (!v) return "";
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === "https:" || u.protocol === "http:" ? u.origin : "";
+  } catch {
+    return "";
+  }
 }
 
 export function parseConfig(env: Partial<Env>): AppConfig {
@@ -90,5 +110,8 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     adminPassword: env.ADMIN_PASSWORD ?? "",
     imageBaseUrl: (env.IMAGE_BASE_URL ?? "").replace(/\/$/, ""),
     contactEmail: env.CONTACT_EMAIL ?? "",
+    dbLimitMb: int(env.DB_LIMIT_MB, 500),
+    siteOrigin: parseOrigin(env.SITE_ORIGIN),
+    adsTxt: env.ADS_TXT ?? "",
   };
 }

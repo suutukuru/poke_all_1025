@@ -13,8 +13,8 @@
     "directory": "./dist/client",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // ハッシュ付きの JS/CSS などは Worker を通さず無料で配信。HTML（OGP差し込み）・API・画像・メンテナンス判定は Worker を通す
-    "run_worker_first": ["/*", "!/assets/*", "!/favicon.svg", "!/robots.txt"]
+    // ハッシュ付きの JS/CSS などは Worker を通さず無料で配信。HTML（OGP差し込み）・API・画像・メンテナンス判定・robots.txt / sitemap.xml / ads.txt は Worker を通す
+    "run_worker_first": ["/*", "!/assets/*", "!/favicon.svg"]
   },
   "d1_databases": [
     {
