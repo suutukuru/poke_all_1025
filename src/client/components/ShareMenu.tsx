@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { HASHTAG } from "../../shared/constants";
+import { isFreeTheme } from "../../shared/themes";
 
 export function shareUrlForSubmission(id: string) {
   return `${location.origin}/s/${id}`;
 }
 
-export function shareTextFor(pokemonName: string, nextName: string | null) {
-  return nextName ? `「${pokemonName}」の絵！次は「${nextName}」を描いてつなごう👇` : `「${pokemonName}」まで、1025匹つながった！`;
+export function shareTextFor(pokemonName: string, nextName: string | null, themeSlug?: string) {
+  if (nextName) return `「${pokemonName}」の絵！次は「${nextName}」を描いてつなごう👇`;
+  if (isFreeTheme(themeSlug)) return `「${pokemonName}」の絵！次は何でもOK、好きなポケモンを描いてつなごう👇`;
+  return `「${pokemonName}」の絵！このリレーはゴールまでつながりました`;
 }
 
 async function copyText(text: string) {

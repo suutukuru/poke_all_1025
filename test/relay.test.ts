@@ -125,6 +125,7 @@ describe("次のお題", () => {
     const next = await get(ctx, `/api/r/${root.body.shareToken}/next`);
     expect(next.body).toEqual({
       theme: { slug: "allstars", name: "オールスターズ1025" },
+      free: false,
       pokemon: { id: 1, name: "フシギダネ" },
       depth: 2,
       fromMemory: false,

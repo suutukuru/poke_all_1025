@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ModeModal } from "../components/ModeModal";
+import { isFreeTheme } from "../../shared/themes";
 import { FeaturedRelays } from "../components/FeaturedRelays";
 import { load, loadFromMemory, save, saveFromMemory } from "../storage";
 import { MemoryTag } from "../components/MemoryTag";
@@ -29,7 +30,7 @@ export function HomePage() {
       </div>
     );
   }
-  const ready = data.themes.filter((t) => t.total > 0 && t.first);
+  const ready = data.themes.filter((t) => t.total > 0 && (t.first || isFreeTheme(t.slug)));
   const mode = ready.find((t) => t.slug === modeSlug) ?? ready.find((t) => t.slug === "allstars") ?? ready[0];
 
   return (
@@ -55,15 +56,21 @@ export function HomePage() {
       </section>
 
       <h2 className="home-label">さいしょからはじめる</h2>
-      {mode?.first && (
+      {mode && (mode.first || isFreeTheme(mode.slug)) && (
         <div className="start-box">
           <span className="start-mode">
             モード：<strong>{mode.name}</strong>
             {fromMemory && <MemoryTag />}
           </span>
-          <Link className="btn start-btn" to={`/p/${mode.first.id}/draw?theme=${mode.slug}`}>
-            「{mode.first.name}」を描く
-          </Link>
+          {mode.first ? (
+            <Link className="btn start-btn" to={`/p/${mode.first.id}/draw?theme=${mode.slug}`}>
+              「{mode.first.name}」を描く
+            </Link>
+          ) : (
+            <Link className="btn start-btn" to="/free/draw">
+              好きなポケモンを描く
+            </Link>
+          )}
           <button type="button" className="link-button mode-change" onClick={() => setShowModes(true)}>
             モードを変える
           </button>

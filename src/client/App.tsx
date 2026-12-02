@@ -32,6 +32,7 @@ export function App() {
           <Route path="r/:token" element={<LandingPage />} />
           <Route path="r/:token/draw" element={<DrawPage mode="relay" />} />
           <Route path="p/:dex/draw" element={<DrawPage mode="start" />} />
+          <Route path="free/draw" element={<DrawPage mode="free" />} />
           <Route path="s/:id" element={<DetailPage />} />
           <Route path="s/:id/done" element={<DonePage />} />
           <Route path="s/:id/chain" element={<ChainPage />} />

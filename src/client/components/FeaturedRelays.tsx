@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { MemoryTag } from "./MemoryTag";
+import { isFreeTheme } from "../../shared/themes";
 import type { FeaturedRelay, HomeData } from "../../shared/types";
 
 function Card({ f, badges }: { f: FeaturedRelay; badges: string[] }) {
@@ -21,7 +22,11 @@ function Card({ f, badges }: { f: FeaturedRelay; badges: string[] }) {
         <span className="theme-tag">{f.tip.theme.name}</span>
         {f.tip.fromMemory && <MemoryTag />}
       </span>
-      <span className="featured-next">{f.tip.nextName ? `次は「${f.tip.nextName}」を描いてつなぐ →` : "🏁 ゴールまでつながりました"}</span>
+      <span className="featured-next">{f.tip.nextName
+          ? `次は「${f.tip.nextName}」を描いてつなぐ →`
+          : isFreeTheme(f.tip.theme.slug)
+            ? "次は何でもOK、描いてつなぐ →"
+            : "🏁 ゴールまでつながりました"}</span>
     </Link>
   );
 }

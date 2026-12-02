@@ -33,7 +33,7 @@ import {
   OGP_WIDTH,
   REPORT_REASONS,
 } from "../../shared/constants";
-import { THEMES, themeOf } from "../../shared/themes";
+import { THEMES, isFreeTheme, themeOf } from "../../shared/themes";
 import type { CreateSubmissionResult, LandingData, NextData, PokemonPageData, StartData } from "../../shared/types";
 
 export const api = new Hono<AppEnv>();
@@ -121,7 +121,7 @@ api.get("/r/:token", (c) =>
     const body: LandingData = {
       parent: toSummary(c.var.deps.config, parent),
       shareToken: parent.share_token,
-      hasNext: parent.next_id !== null,
+      hasNext: parent.next_id !== null || isFreeTheme(parent.theme),
       next: parent.next_id !== null ? { id: parent.next_id, name: parent.next_name! } : null,
       adsAllowed: parent.report_count === 0,
     };
@@ -135,12 +135,24 @@ api.get("/r/:token/next", async (c) => {
   if (!SHARE_TOKEN_RE.test(token)) throw new HttpError(404, "このバトンは見つかりません", "not_found");
   const parent = await getVisibleByToken(c.var.deps.db, token);
   if (!parent) throw new HttpError(404, "このバトンは見つからないか、無効になっています", "not_found");
+  const theme = themeOf(parent.theme);
+  if (isFreeTheme(parent.theme)) {
+    const body: NextData = {
+      theme: { slug: theme.slug, name: theme.name },
+      pokemon: null,
+      free: true,
+      depth: parent.depth + 1,
+      fromMemory: parent.from_memory === 1,
+      following: null,
+    };
+    return c.json(body, 200, { "Cache-Control": "no-store" });
+  }
   if (parent.next_id === null) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
   const next = { id: parent.next_id, name: parent.next_name! };
   const following = await getNextPokemon(c.var.deps.db, parent.theme, next.id);
-  const theme = themeOf(parent.theme);
   const body: NextData = {
     theme: { slug: theme.slug, name: theme.name },
+    free: false,
     pokemon: { id: next.id, name: next.name },
     depth: parent.depth + 1,
     fromMemory: parent.from_memory === 1,

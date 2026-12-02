@@ -7,6 +7,7 @@ import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
 import type { SubmissionDetail } from "../../shared/types";
 import { PokemonLinks } from "../components/PokemonLinks";
+import { isFreeTheme } from "../../shared/themes";
 
 interface DoneState {
   shareToken: string;
@@ -34,7 +35,12 @@ export function DonePage() {
 
   const url = shareUrlForSubmission(id);
   const nextName = data?.next?.name;
-  const text = nextName ? `「${name}」を描いたよ！次は「${nextName}」！続きを描いてつなごう👇` : `「${name}」を描いたよ！`;
+  const free = isFreeTheme(data?.theme.slug);
+  const text = nextName
+    ? `「${name}」を描いたよ！次は「${nextName}」！続きを描いてつなごう👇`
+    : free
+      ? `「${name}」を描いたよ！次は何でもOK、好きなポケモンを描いてつなごう👇`
+      : `「${name}」を描いたよ！`;
   const canContinue = data?.hasNext === true;
 
   return (
@@ -47,7 +53,11 @@ export function DonePage() {
         </p>
         {dex && <PokemonLinks dex={dex} name={name} songUrl={data?.songMoment?.url} />}
         <h2 className="section-title">バトンを次の人へ</h2>
-        <p className="muted">{nextName ? `このリンクを開いた人が「${nextName}」を描いてつなぎます。` : "このリンクで描いた絵を見てもらえます。"}</p>
+        <p className="muted">{nextName
+            ? `このリンクを開いた人が「${nextName}」を描いてつなぎます。`
+            : free
+              ? "このリンクを開いた人が、好きなポケモンを描いてつなぎます。"
+              : "このリンクで描いた絵を見てもらえます。"}</p>
         <ShareButtons url={url} text={text} />
       </div>
 
@@ -58,7 +68,7 @@ export function DonePage() {
               まだ描ける？ <strong>連続チャレンジ</strong>{streak > 1 && `（いま${streak}匹連続）`}
             </p>
             <Link className="btn" to={`/r/${token}/draw?streak=${streak + 1}`}>
-              続けて「{nextName}」を描く
+              {nextName ? `続けて「${nextName}」を描く` : "続けて描く（ポケモンは自由）"}
             </Link>
             <p className="fine">続けて描いた場合は、最後に描いた絵のリンクを共有してね。</p>
           </>

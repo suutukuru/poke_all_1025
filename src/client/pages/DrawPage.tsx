@@ -5,6 +5,8 @@ import { composeOgp, exportDrawing } from "../drawing/export";
 import { ApiError, apiGet, apiPost } from "../api";
 import { config } from "../config";
 import { Turnstile } from "../components/Turnstile";
+import { PokemonPicker } from "../components/PokemonPicker";
+import { THEMES } from "../../shared/themes";
 import { ErrorView, Loading } from "../components/Status";
 import { load, loadFromMemory, rememberMySubmission, save } from "../storage";
 import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
@@ -14,7 +16,10 @@ import { useTitle } from "../hooks";
 type Phase = "ready" | "loading" | "drawing" | "confirm" | "posting";
 interface Topic {
   theme: ThemeRef;
-  pokemon: PokemonRef;
+  /** 描くポケモン。なんでもOKモードでは描く人が選ぶ（選ぶまで null） */
+  pokemon: PokemonRef | null;
+  /** なんでもOKモード */
+  free: boolean;
   depth: number;
   /** そのさらに次のポケモン（共有カードに「次は〇〇」と書く） */
   following: PokemonRef | null;
@@ -36,7 +41,7 @@ function useLockViewport(active: boolean) {
   }, [active]);
 }
 
-export function DrawPage({ mode }: { mode: "relay" | "start" }) {
+export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
   const { token = "", dex = "" } = useParams();
   const [search] = useSearchParams();
   const navigate = useNavigate();
@@ -51,7 +56,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   const [blank, setBlank] = useState(false);
   const [nickname, setNickname] = useState(() => load("uroboe.nick") ?? "");
   // うろ覚えかどうかはリレー単位。新しく始めるときは自分の設定、続きのときは親のリレーに従う
-  const [fromMemory, setFromMemory] = useState(() => (mode === "start" ? loadFromMemory() : false));
+  const [fromMemory, setFromMemory] = useState(() => (mode !== "relay" ? loadFromMemory() : false));
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [postError, setPostError] = useState<string | null>(null);
@@ -67,7 +72,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       .then((d) => {
         setStartInfo(d);
         if (d.allowed) {
-          setTopic({ theme: d.theme, pokemon: { id: d.pokemon.id, name: d.pokemon.name }, depth: 1, following: d.following });
+          setTopic({ theme: d.theme, pokemon: { id: d.pokemon.id, name: d.pokemon.name }, free: false, depth: 1, following: d.following });
           setPhase("drawing");
         }
       })
@@ -80,7 +85,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       setPhase("loading");
       try {
         const next = await apiGet<NextData>(`/r/${token}/next`);
-        setTopic({ theme: next.theme, pokemon: next.pokemon, depth: next.depth, following: next.following });
+        setTopic({ theme: next.theme, pokemon: next.pokemon, free: next.free, depth: next.depth, following: next.following });
         setFromMemory(next.fromMemory);
       } catch (e) {
         const err = e as ApiError;
@@ -93,6 +98,13 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
 
   // 次のお題は秘密にしないので、開いたらすぐ描きはじめる
   useEffect(() => {
+    if (mode === "free") {
+      // なんでもOKモードで新しく始める：描くポケモンは描く人が選ぶ
+      const t = THEMES.free;
+      setTopic({ theme: { slug: t.slug, name: t.name }, pokemon: null, free: true, depth: 1, following: null });
+      setPhase("drawing");
+      return;
+    }
     if (mode === "relay" && phase === "ready") void begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -113,9 +125,16 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
     setPhase("confirm");
   };
 
+  const setChosen = (p: PokemonRef | null) => setTopic((t) => (t ? { ...t, pokemon: p } : t));
+
   const submit = async () => {
     const handle = canvasRef.current;
     if (!handle || !topic) return;
+    const pokemon = topic.pokemon;
+    if (!pokemon) {
+      setPostError("描いたポケモンを選んでください");
+      return;
+    }
     setPhase("posting");
     setPostError(null);
     try {
@@ -123,8 +142,9 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       const [image, ogp] = await Promise.all([
         exportDrawing(cv),
         composeOgp(cv, {
-          pokemonName: topic.pokemon.name,
-          nextName: topic.following?.name ?? null,
+          pokemonName: pokemon.name,
+          nextName: topic.free ? null : (topic.following?.name ?? null),
+          freeNext: topic.free,
           themeName: topic.theme.name,
           fromMemory,
           siteName: config.siteName,
@@ -133,12 +153,12 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       const form = new FormData();
       if (mode === "relay") form.set("parent_token", token);
       else {
-        form.set("start_pokemon_id", String(topic.pokemon.id));
+        form.set("start_pokemon_id", String(pokemon.id));
         form.set("theme", topic.theme.slug);
       }
-      form.set("pokemon_id", String(topic.pokemon.id));
+      form.set("pokemon_id", String(pokemon.id));
       if (nickname.trim()) form.set("nickname", nickname.trim());
-      if (mode === "start" && fromMemory) form.set("from_memory", "1");
+      if (mode !== "relay" && fromMemory) form.set("from_memory", "1");
       form.set("cf-turnstile-response", turnstileToken);
       form.set("image", image, `drawing.${image.type.split("/")[1]}`);
       form.set("ogp", ogp, "ogp.jpg");
@@ -148,13 +168,13 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       rememberMySubmission({
         id: res.id,
         shareToken: res.shareToken,
-        pokemonName: topic.pokemon.name,
+        pokemonName: pokemon.name,
         depth: topic.depth,
         createdAt: new Date().toISOString(),
       });
       navigate(`/s/${res.id}/done?streak=${streak}`, {
         replace: true,
-        state: { shareToken: res.shareToken, pokemonId: topic.pokemon.id, pokemonName: topic.pokemon.name, depth: topic.depth, imageUrl: preview },
+        state: { shareToken: res.shareToken, pokemonId: pokemon.id, pokemonName: pokemon.name, depth: topic.depth, imageUrl: preview },
       });
     } catch (e) {
       setPostError(e instanceof Error ? e.message : "投稿に失敗しました");
@@ -181,7 +201,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
 
   if (phase === "ready" || phase === "loading" || !topic) return <Loading />;
 
-  const draftKey = mode === "relay" ? `r:${token}` : `p:${themeParam}:${topic?.pokemon.id ?? dex}`;
+  const draftKey = mode === "relay" ? `r:${token}` : mode === "free" ? "free:start" : `p:${themeParam}:${topic?.pokemon?.id ?? dex}`;
 
   return (
     <div className={`draw-page${fromMemory ? " is-memory" : ""}`}>
@@ -190,7 +210,11 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
           <span className="eyebrow">
             #{topic.depth}（{topic.theme.name}）{streak > 1 && `・連続 ${streak}匹目`}
           </span>
-          <strong className="topic-inline">{topic.pokemon.name}</strong>
+          {topic.free ? (
+            <PokemonPicker value={topic.pokemon} onChange={setChosen} />
+          ) : (
+            <strong className="topic-inline">{topic.pokemon?.name}</strong>
+          )}
           <span className={`relay-kind${fromMemory ? " is-memory" : ""}`}>
             {fromMemory ? "うろ覚えリレー：お手本を見ずに描こう" : "ふつうのリレー：資料を見て描いてもOK"}
           </span>
@@ -216,6 +240,12 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
             <p className="error">白紙のままでは投稿できません。</p>
           ) : (
             <>
+              {topic.free && (
+                <div className="field">
+                  <span>描いたポケモン</span>
+                  <PokemonPicker value={topic.pokemon} onChange={setChosen} />
+                </div>
+              )}
               <label className="field">
                 <span>ニックネーム（任意）</span>
                 <input
@@ -235,7 +265,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
                 type="button"
                 className="btn btn-big"
                 onClick={submit}
-                disabled={phase === "posting" || (!!config.turnstileSiteKey && !turnstileToken)}
+                disabled={phase === "posting" || !topic.pokemon || (!!config.turnstileSiteKey && !turnstileToken)}
               >
                 {phase === "posting" ? "投稿中…" : "投稿してバトンを渡す"}
               </button>

@@ -16,7 +16,7 @@ import type {
   FeaturedRelay,
 } from "../../shared/types";
 import { randomToken, ulid } from "../lib/ids";
-import { DEFAULT_THEME, SONG_VIDEOS, THEMES, THEME_LIST, songMomentUrl, themeOf } from "../../shared/themes";
+import { DEFAULT_THEME, FREE_THEME_SLUGS, SONG_VIDEOS, THEMES, THEME_LIST, isFreeTheme, songMomentUrl, themeOf } from "../../shared/themes";
 import { firstPokemon, nextExpr, nextPokemon, themeTotal } from "./themes";
 
 export interface PokemonRow {
@@ -125,6 +125,7 @@ export async function checkStartable(
 ): Promise<{ allowed: boolean; reason: string | null }> {
   if (!THEMES[theme]) return { allowed: false, reason: "このモードはありません" };
   if (!pokemon.is_active) return { allowed: false, reason: "このポケモンは現在お題に含まれていません" };
+  if (isFreeTheme(theme)) return { allowed: true, reason: null };
   const first = await getFirstPokemon(db, theme);
   if (!first) return { allowed: false, reason: "このモードは準備中です" };
   if (first && first.id === pokemon.id) return { allowed: true, reason: null };
@@ -171,7 +172,7 @@ export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetai
     rootId: row.root_id,
     parent: parent && parent.status === "visible" ? toSummary(deps.config, parent) : null,
     children: children.map((c) => toSummary(deps.config, c)),
-    hasNext: row.next_id !== null,
+    hasNext: row.next_id !== null || isFreeTheme(row.theme),
     next: row.next_id !== null ? { id: row.next_id, name: row.next_name! } : null,
     songMoment: videoId && mark ? { url: songMomentUrl(videoId, mark.seconds), seconds: mark.seconds } : null,
     adsAllowed: row.report_count === 0,
@@ -223,7 +224,7 @@ export function listBatons(deps: Deps, cursor?: string | null, limit = 24) {
   return pageQuery(
     deps,
     `s.status = 'visible' AND s.child_count = 0 AND s.created_at < ?
-     AND (${nextExpr("id")}) IS NOT NULL`,
+     AND ((${nextExpr("id")}) IS NOT NULL OR s.theme IN (${FREE_THEME_SLUGS.map((t) => `'${t}'`).join(", ") || "''"}))`,
     [threshold],
     cursor,
     limit,
@@ -380,7 +381,7 @@ export async function getLineage(deps: Deps, id: string): Promise<LineageData | 
         : { id: r.id, hidden: true, pokemon: { id: r.pokemon_id, name: r.pokemon_name }, depth: r.depth },
     ),
     currentIndex,
-    lastHasNext: last.next_id !== null,
+    lastHasNext: last.next_id !== null || isFreeTheme(last.theme),
   };
 }
 
@@ -409,6 +410,12 @@ export async function resolvePlacement(
   if (input.parentToken) {
     const parent = await getSubmissionByToken(db, input.parentToken);
     if (!parent || parent.status !== "visible") throw new HttpError(404, "このバトンは無効になっています", "parent_unavailable");
+    if (isFreeTheme(parent.theme)) {
+      // なんでもOKモード：描く人が選んだポケモン（有効なものならなんでも）
+      const chosen = await getPokemon(db, input.pokemonId);
+      if (!chosen || !chosen.is_active) throw new HttpError(400, "ポケモンを選んでください", "bad_pokemon");
+      return { parent, pokemon: chosen, depth: parent.depth + 1, rootId: parent.root_id, theme: parent.theme };
+    }
     if (parent.next_id === null) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
     if (parent.next_id !== input.pokemonId) throw new HttpError(409, "お題が一致しません。ページを開き直してください", "wrong_pokemon");
     const next = await getPokemon(db, parent.next_id);

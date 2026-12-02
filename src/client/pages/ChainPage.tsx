@@ -59,7 +59,7 @@ export function ChainPage() {
               {!it.hidden && (
                 <div className="chain-foot">
                   <LikeButton id={it.id} count={it.likeCount} />
-                  <ShareMenu url={shareUrlForSubmission(it.id)} text={shareTextFor(it.pokemon.name, it.nextName)} />
+                  <ShareMenu url={shareUrlForSubmission(it.id)} text={shareTextFor(it.pokemon.name, it.nextName, it.theme.slug)} />
                   <span className="chain-by">{it.nickname ?? "名無しのトレーナー"}</span>
                 </div>
               )}

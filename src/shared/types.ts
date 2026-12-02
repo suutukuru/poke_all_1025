@@ -90,7 +90,10 @@ export interface LandingData {
 
 export interface NextData {
   theme: ThemeRef;
-  pokemon: PokemonRef;
+  /** 次に描くポケモン。なんでもOKモードでは null（描く人が選ぶ） */
+  pokemon: PokemonRef | null;
+  /** なんでもOKモードか */
+  free: boolean;
   depth: number;
   /** うろ覚えのリレーか */
   fromMemory: boolean;

@@ -2,8 +2,9 @@
 //  - allstars：「ポケモンオールスターズ1025」の歌の順（pokemons."order"。管理画面のCSVで入れる）
 //  - list   ：管理画面のCSVで順番を入れるテーマ（theme_orders テーブル）。未投入のあいだは「準備中」
 //  - dex    ：図鑑番号の範囲を番号順に（地方別・全国図鑑順）
+//  - free   ：なんでもOK。描く人がポケモンを選ぶ（同じポケモンが続いてもよい。終わりはない）
 
-export type ThemeKind = "allstars" | "list" | "dex";
+export type ThemeKind = "allstars" | "list" | "dex" | "free";
 
 export interface ThemeDef {
   slug: string;
@@ -44,6 +45,7 @@ const MAIN: ThemeDef[] = [
   { slug: "allstars", name: "オールスターズ1025", description: "「ポケモンオールスターズ1025」の歌の順番", kind: "allstars", group: "main" },
   { slug: "ierukana", name: "ポケモンいえるかな？", description: "「ポケモンいえるかな？」の歌の順番", kind: "list", group: "main" },
   { slug: "ierukana_bw", name: "ポケモンいえるかな？BW", description: "「ポケモンいえるかな？BW」の歌の順番", kind: "list", group: "main" },
+  { slug: "free", name: "なんでもOKモード", description: "描く人が好きなポケモンを選ぶ。同じポケモンが続いてもOK", kind: "free", group: "main" },
   { slug: "national", name: "全国図鑑順", description: "図鑑番号1から順番に", kind: "dex", group: "main", from: 1, to: 1025 },
 ];
 
@@ -74,3 +76,9 @@ export const SONG_VIDEOS: Record<string, string> = {
 export function songMomentUrl(videoId: string, seconds: number) {
   return `https://youtu.be/${videoId}?t=${Math.max(0, Math.floor(seconds) - 1)}`;
 }
+
+/** なんでもOKモード（描く人がポケモンを選ぶ）か */
+export function isFreeTheme(slug: string | null | undefined) {
+  return !!slug && THEMES[slug]?.kind === "free";
+}
+export const FREE_THEME_SLUGS = THEME_LIST.filter((t) => t.kind === "free").map((t) => t.slug);

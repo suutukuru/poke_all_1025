@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { ThemeInfo } from "../../shared/types";
+import { isFreeTheme } from "../../shared/themes";
 
 /** モード選択のモーダル */
 export function ModeModal({
@@ -29,7 +30,7 @@ export function ModeModal({
 
   const main = themes.filter((t) => t.group === "main");
   const regions = themes.filter((t) => t.group === "region");
-  const ready = (t: ThemeInfo) => t.total > 0 && t.first !== null;
+  const ready = (t: ThemeInfo) => t.total > 0 && (t.first !== null || isFreeTheme(t.slug));
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -60,7 +61,7 @@ export function ModeModal({
                   <strong>{t.name}</strong>
                   <span className="muted small">{t.description}</span>
                 </span>
-                <span className="mode-side">{ready(t) ? `${t.total}匹` : "準備中"}</span>
+                <span className="mode-side">{!ready(t) ? "準備中" : isFreeTheme(t.slug) ? "自由" : `${t.total}匹`}</span>
               </button>
             </li>
           ))}

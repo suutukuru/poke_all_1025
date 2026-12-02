@@ -7,6 +7,7 @@ import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/Sh
 import { LikeButton } from "../components/LikeButton";
 import { MemoryTag } from "../components/MemoryTag";
 import { PokemonLinks } from "../components/PokemonLinks";
+import { isFreeTheme } from "../../shared/themes";
 import { ReportButton } from "../components/ReportButton";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
@@ -37,7 +38,8 @@ export function DetailPage() {
 
   // ここまでの一本道：最初の絵から、この絵まで
   const path = lineage ? lineage.items.slice(0, lineage.currentIndex + 1) : [];
-  const shareText = shareTextFor(data.pokemon.name, data.next?.name ?? null);
+  const shareText = shareTextFor(data.pokemon.name, data.next?.name ?? null, data.theme.slug);
+  const free = isFreeTheme(data.theme.slug);
   const shareUrl = shareUrlForSubmission(data.id);
 
   return (
@@ -102,7 +104,11 @@ export function DetailPage() {
           />
         ) : (
           <p className="muted small">
-            {data.next ? `まだ枝はありません。「${data.next.name}」を描いて、最初の枝を伸ばそう！` : "ここがゴールです。"}
+            {data.next
+              ? `まだ枝はありません。「${data.next.name}」を描いて、最初の枝を伸ばそう！`
+              : free
+                ? "まだ枝はありません。好きなポケモンを描いて、最初の枝を伸ばそう！"
+                : "ここがゴールです。"}
           </p>
         )}
       </section>
@@ -119,13 +125,13 @@ export function DetailPage() {
       </div>
 
       <div className="sticky-bar">
-        {data.next ? (
+        {data.next || free ? (
           <Link className="btn btn-big sticky-btn" to={`/r/${data.shareToken}/draw`}>
-            「{data.next.name}」を描く
+            {data.next ? `「${data.next.name}」を描く` : "続きを描く（ポケモンは自由）"}
             <span className="sticky-sub">#{data.depth + 1}</span>
           </Link>
         ) : (
-          <p className="sticky-goal">🏁 1025匹目！このリレーはゴールです</p>
+          <p className="sticky-goal">🏁 このリレーはゴールまでつながりました</p>
         )}
       </div>
     </div>

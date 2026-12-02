@@ -13,6 +13,9 @@ function nextSubquery(t: ThemeDef, col: string) {
       return `(SELECT n.${col} FROM pokemons n WHERE n.is_active = 1 AND n."order" > p."order" ORDER BY n."order" LIMIT 1)`;
     case "dex":
       return `(SELECT n.${col} FROM pokemons n WHERE n.is_active = 1 AND n.id > p.id AND n.id <= ${t.to} ORDER BY n.id LIMIT 1)`;
+    case "free":
+      // 次のポケモンは描く人が選ぶので決まっていない
+      return "NULL";
     case "list":
       return `(SELECT n.${col} FROM theme_orders a JOIN theme_orders b ON b.theme = a.theme AND b."order" > a."order"
                JOIN pokemons n ON n.id = b.pokemon_id
@@ -38,6 +41,8 @@ export function firstPokemon(db: Db, themeSlug: string) {
   const t = THEMES[themeSlug];
   if (!t) return Promise.resolve(null);
   switch (t.kind) {
+    case "free":
+      return Promise.resolve(null);
     case "allstars":
       return db.first<PokemonRow>(`SELECT ${COLS} FROM pokemons n WHERE n.is_active = 1 ORDER BY n."order" LIMIT 1`);
     case "dex":
@@ -58,7 +63,7 @@ export async function themeTotal(db: Db, themeSlug: string) {
   const t = THEMES[themeSlug];
   if (!t) return 0;
   const row =
-    t.kind === "allstars"
+    t.kind === "allstars" || t.kind === "free"
       ? await db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM pokemons WHERE is_active = 1`)
       : t.kind === "dex"
         ? await db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM pokemons WHERE is_active = 1 AND id BETWEEN ? AND ?`, [t.from!, t.to!])

@@ -163,3 +163,40 @@ describe("一度きりのデータ更新：オールスターズの記録を1秒
     ]);
   });
 });
+
+describe("なんでもOKモード", () => {
+  it("好きなポケモンで始めて、続きも好きなポケモン（同じでもOK）。終わりはない", async () => {
+    const ctx = setup({ ALLOW_EMPTY_START: "false" });
+    // 1匹目からでなくても、どのポケモンでも始められる
+    const a = await post(ctx, { start: 133, theme: "free", pokemonId: 133 });
+    expect(a.status).toBe(201);
+    const d = (await get(ctx, `/api/s/${a.body.id}`)).body;
+    expect(d).toMatchObject({ theme: { slug: "free" }, hasNext: true, next: null });
+    const next = (await get(ctx, `/api/r/${a.body.shareToken}/next`)).body;
+    expect(next).toMatchObject({ free: true, pokemon: null, depth: 2 });
+    // 同じポケモンが続いてもOK
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 133 });
+    expect(b.status).toBe(201);
+    const c = await post(ctx, { parentToken: b.body.shareToken, pokemonId: 25 });
+    expect(c.status).toBe(201);
+    expect((await get(ctx, `/api/s/${c.body.id}`)).body.theme.slug).toBe("free");
+    // 存在しないポケモンは拒否
+    expect((await post(ctx, { parentToken: c.body.shareToken, pokemonId: 9999 })).body.code).toBe("bad_pokemon");
+    // 一本道の最後もまだ続けられる
+    expect((await get(ctx, `/api/s/${c.body.id}/lineage`)).body.lastHasNext).toBe(true);
+  });
+
+  it("迷子のリレーにも出る（ゴールがないので）", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 133, theme: "free", pokemonId: 133 });
+    ctx.clock.now = new Date(ctx.clock.now.getTime() + 49 * 3600_000);
+    expect((await get(ctx, "/api/batons")).body.items.map((s: any) => s.id)).toContain(a.body.id);
+  });
+
+  it("ホームのモード一覧に出る（1匹目は決まっていない）", async () => {
+    const ctx = setup();
+    const t = (await get(ctx, "/api/home")).body.themes.find((t: any) => t.slug === "free");
+    expect(t).toMatchObject({ name: "なんでもOKモード", first: null });
+    expect(t.total).toBeGreaterThan(0);
+  });
+});

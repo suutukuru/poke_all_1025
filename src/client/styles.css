@@ -454,3 +454,16 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .featured-stats strong { font-size: 1.05rem; }
 .featured-tip { font-size: .72rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .featured-next { font-size: .75rem; font-weight: 800; color: var(--primary); }
+
+/* ポケモンを選ぶ（なんでもOKモード） */
+.picker { position: relative; margin-top: 2px; }
+.picker input { width: 100%; max-width: 260px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 10px; font-size: 1rem; background: #fff; }
+.picker-list { position: absolute; z-index: 40; left: 0; top: calc(100% + 4px); width: min(260px, 80vw); list-style: none; margin: 0; padding: 4px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); max-height: 300px; overflow-y: auto; }
+.picker-list button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border: none; background: none; padding: 8px; font: inherit; font-weight: 700; cursor: pointer; border-radius: 6px; color: var(--ink); }
+.picker-list button:hover { background: #fff3c4; }
+.picker-no { font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.picker-none { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
+.picker-chosen { display: inline-flex; align-items: baseline; gap: 8px; }
+.confirm .field .picker input { max-width: none; }
+.topic-bar > .btn { flex-shrink: 0; white-space: nowrap; }
+.topic-text { flex: 1; }

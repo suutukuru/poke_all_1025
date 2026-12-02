@@ -20,7 +20,7 @@ export function SubmissionCard({ s, showName = true, to }: { s: SubmissionSummar
       </Link>
       <div className="card-actions">
         <LikeButton id={s.id} count={s.likeCount} />
-        <ShareMenu url={shareUrlForSubmission(s.id)} text={shareTextFor(s.pokemon.name, s.nextName)} />
+        <ShareMenu url={shareUrlForSubmission(s.id)} text={shareTextFor(s.pokemon.name, s.nextName, s.theme.slug)} />
       </div>
     </div>
   );
