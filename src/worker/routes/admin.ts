@@ -159,7 +159,10 @@ admin.post("/pokemons/import", async (c) => {
     await c.var.deps.db.batch(buildSeedStatements(rows).map((sql) => ({ sql })));
   } else {
     // 順番だけ使う。ポケモン自体（名前など）はオールスターズのデータに入っている必要がある
-    await c.var.deps.db.batch(themeOrderStatements(theme, rows));
+    const existing = new Set((await c.var.deps.db.all<{ id: number }>(`SELECT id FROM pokemons`)).map((r) => r.id));
+    const { statements, skipped } = themeOrderStatements(theme, rows, existing);
+    if (skipped === rows.length) throw new HttpError(400, "先にオールスターズのお題データを読み込んでください", "bad_csv");
+    await c.var.deps.db.batch(statements);
   }
   return c.json({ ok: true, count: def.kind === "allstars" ? rows.length : await themeTotal(c.var.deps.db, theme) });
 });

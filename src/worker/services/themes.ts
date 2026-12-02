@@ -69,17 +69,22 @@ export async function themeTotal(db: Db, themeSlug: string) {
   return row?.n ?? 0;
 }
 
-/** CSVで順番を入れるテーマに、順番を入れ直す */
-export function themeOrderStatements(themeSlug: string, rows: { order: number; dex: number }[], chunk = 300) {
+/**
+ * CSVで順番を入れるテーマに、順番を入れ直す。
+ * existing：DBにあるポケモンの図鑑番号（ないポケモンは外部キーで失敗するので先に除く）。
+ * D1 は UNION ALL を長くつなげられない（compound SELECT の上限）ので、複数行の VALUES で入れる。
+ */
+export function themeOrderStatements(themeSlug: string, rows: { order: number; dex: number }[], existing: Set<number>, chunk = 300) {
+  const usable = rows.filter((r) => existing.has(r.dex));
   const out = [{ sql: `DELETE FROM theme_orders WHERE theme = ?`, params: [themeSlug] as (string | number)[] }];
-  for (let i = 0; i < rows.length; i += chunk) {
-    const part = rows.slice(i, i + chunk);
+  for (let i = 0; i < usable.length; i += chunk) {
     out.push({
-      sql: `INSERT INTO theme_orders (theme, "order", pokemon_id) SELECT v.theme, v.ord, v.pid FROM (${part
-        .map((r) => `SELECT ${q(themeSlug)} AS theme, ${Number(r.order)} AS ord, ${Number(r.dex)} AS pid`)
-        .join(" UNION ALL ")}) v JOIN pokemons p ON p.id = v.pid`,
+      sql: `INSERT INTO theme_orders (theme, "order", pokemon_id) VALUES ${usable
+        .slice(i, i + chunk)
+        .map((r) => `(${q(themeSlug)}, ${Number(r.order)}, ${Number(r.dex)})`)
+        .join(", ")}`,
       params: [],
     });
   }
-  return out;
+  return { statements: out, skipped: rows.length - usable.length };
 }

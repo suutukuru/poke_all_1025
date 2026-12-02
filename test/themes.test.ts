@@ -81,3 +81,14 @@ describe("モード（テーマ）", () => {
     expect(regionOf(1025)?.name).toBe("パルデア");
   });
 });
+
+describe("いえるかな等の順番CSVの取り込みSQL（D1 の制限対策）", () => {
+  it("UNION をつなげず複数行 VALUES で入れる。DBにないポケモンは除く", async () => {
+    const { themeOrderStatements } = await import("../src/worker/services/themes");
+    const rows = Array.from({ length: 160 }, (_, i) => ({ order: i + 1, dex: i + 1 }));
+    const { statements, skipped } = themeOrderStatements("ierukana", rows, new Set(rows.slice(0, 150).map((r) => r.dex)));
+    expect(skipped).toBe(10);
+    for (const s of statements) expect(s.sql).not.toMatch(/UNION/i);
+    expect(statements[1].sql).toMatch(/VALUES \('ierukana', 1, 1\)/);
+  });
+});
