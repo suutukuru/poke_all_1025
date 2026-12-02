@@ -114,6 +114,28 @@ export function SongMarksPage() {
 
   const items = data?.items ?? [];
   const now = () => playerRef.current?.getCurrentTime() ?? 0;
+
+  // 再生位置の補間：プレーヤーの値はこまめに更新されないことがあるので、
+  // 50ミリ秒ごとに「再生位置」と「そのときの時計」を控え、押した瞬間の位置を時計の差から計算する
+  const clock = useRef<{ t: number; at: number; playing: boolean } | null>(null);
+  useEffect(() => {
+    const id = setInterval(() => {
+      const p = playerRef.current;
+      if (!p || typeof p.getCurrentTime !== "function") return;
+      const t = p.getCurrentTime();
+      const playing = p.getPlayerState?.() === 1;
+      const prev = clock.current;
+      // 値が変わったとき（または止まっているとき）だけ基準を更新する
+      if (!prev || t !== prev.t || !playing) clock.current = { t, at: performance.now(), playing };
+      else clock.current = { ...prev, playing };
+    }, 50);
+    return () => clearInterval(id);
+  }, [data]);
+  const timeAt = (at: number) => {
+    const c = clock.current;
+    if (!c) return now();
+    return c.playing ? c.t + (at - c.at) / 1000 : c.t;
+  };
   const seek = (t: number, play = true) => {
     const p = playerRef.current;
     if (!p) return;
@@ -139,9 +161,9 @@ export function SongMarksPage() {
     [backupKey],
   );
 
-  const markNow = useCallback(() => {
+  const markNow = useCallback((at: number = performance.now()) => {
     if (cur >= items.length) return;
-    setMark(items[cur].pokemonId, now() - offset);
+    setMark(items[cur].pokemonId, timeAt(at) - offset);
     setCur((c) => Math.min(items.length, c + 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cur, items, offset, setMark]);
@@ -183,7 +205,7 @@ export function SongMarksPage() {
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
       if (e.key === " ") {
         e.preventDefault();
-        markNow();
+        if (!e.repeat) markNow(performance.now());
       } else if (e.key === "ArrowLeft" || e.key === "Backspace") {
         e.preventDefault();
         back();
@@ -198,7 +220,10 @@ export function SongMarksPage() {
 
   // 記録中の行が見えるようにスクロール
   useEffect(() => {
-    listRef.current?.querySelector(".mark-row.is-current")?.scrollIntoView({ block: "nearest" });
+    // scrollIntoView はページ全体も動かしてしまうので、一覧の中だけを動かす
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>(".mark-row.is-current");
+    if (list && row) list.scrollTop = row.offsetTop - list.offsetTop - list.clientHeight / 2 + row.clientHeight / 2;
   }, [cur]);
 
   const done = useMemo(() => items.filter((it) => marks[it.pokemonId] != null).length, [items, marks]);
@@ -259,7 +284,21 @@ export function SongMarksPage() {
           <button type="button" className="btn btn-ghost" onClick={back} title="← / Backspace">
             ◀ 1匹戻る
           </button>
-          <button type="button" className="btn btn-big marks-hit" onClick={markNow} disabled={!current} title="スペースキー">
+          <button
+            type="button"
+            className="btn btn-big marks-hit"
+            // 指やマウスが触れた瞬間に記録する（click はスマホで遅れる・ダブルタップ扱いになるため使わない）
+            onPointerDown={(e) => {
+              e.preventDefault();
+              markNow(performance.now());
+            }}
+            onClick={(e) => {
+              if (e.detail === 0) markNow(performance.now()); // キーボードで押したとき
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+            disabled={!current}
+            title="スペースキー"
+          >
             ● 今！
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => seek(now() - 3)} title="R">

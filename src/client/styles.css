@@ -431,3 +431,7 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .mark-actions { display: flex; gap: 3px; }
 .mark-actions button { border: 1.5px solid var(--ink); background: #fff; border-radius: 6px; padding: 2px 6px; font-size: .75rem; cursor: pointer; }
 .mark-actions button:disabled { opacity: .3; }
+/* スマホで連打しても拡大・選択・スクロールが起きないようにする */
+.marks button, .marks .btn { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.marks-hit { touch-action: none; min-height: 72px; }
+.marks-list { position: relative; overscroll-behavior: contain; }
