@@ -437,3 +437,4 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .marks-list { position: relative; overscroll-behavior: contain; }
 .marks-shift { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .marks-shift input { width: 70px; padding: 2px 6px; border: 2px solid var(--ink); border-radius: 6px; }
+.pokemon-links { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 8px; font-size: .85rem; }

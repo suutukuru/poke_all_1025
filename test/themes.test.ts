@@ -150,6 +150,7 @@ describe("一度きりのデータ更新：オールスターズの記録を1秒
     for (const m of MIGRATIONS.filter((m) => m.name < "0010")) db.raw.exec(m.sql);
     db.raw.exec(`CREATE TABLE _app_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)`);
     for (const m of MIGRATIONS.filter((m) => m.name < "0010")) db.raw.prepare(`INSERT INTO _app_migrations VALUES (?, 'x')`).run(m.name);
+    // 0010（+1秒）と 0011（+0.5秒）の両方が一度ずつ適用される
     db.raw.exec(`INSERT INTO pokemons (id, "order", name, generation) VALUES (25, 1, 'ピカチュウ', 1)`);
     db.raw.exec(`INSERT INTO song_marks VALUES ('allstars', 25, 40.5), ('ierukana', 25, 3)`);
     resetSchemaCache();
@@ -157,7 +158,7 @@ describe("一度きりのデータ更新：オールスターズの記録を1秒
     resetSchemaCache();
     await ensureSchema(db); // 二度目は実行されない
     expect(db.raw.prepare(`SELECT theme, seconds FROM song_marks ORDER BY theme`).all()).toEqual([
-      { theme: "allstars", seconds: 41.5 },
+      { theme: "allstars", seconds: 42 },
       { theme: "ierukana", seconds: 3 },
     ]);
   });

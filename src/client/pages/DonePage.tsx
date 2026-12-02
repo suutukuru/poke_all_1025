@@ -6,7 +6,7 @@ import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
 import type { SubmissionDetail } from "../../shared/types";
-import { officialZukanUrl } from "../../shared/constants";
+import { PokemonLinks } from "../components/PokemonLinks";
 
 interface DoneState {
   shareToken: string;
@@ -45,20 +45,7 @@ export function DonePage() {
         <p className="done-name">
           <strong>「{name}」</strong>
         </p>
-        {dex && (
-          <p className="zukan-link">
-            <a href={officialZukanUrl(dex)} target="_blank" rel="noopener noreferrer">
-              公式ポケモンずかんで「{name}」を見る ↗
-            </a>
-          </p>
-        )}
-        {data?.songMoment && (
-          <p className="zukan-link">
-            <a href={data.songMoment.url} target="_blank" rel="noopener noreferrer">
-              ♪ 曲の中で「{name}」が呼ばれる瞬間 ↗
-            </a>
-          </p>
-        )}
+        {dex && <PokemonLinks dex={dex} name={name} songUrl={data?.songMoment?.url} />}
         <h2 className="section-title">バトンを次の人へ</h2>
         <p className="muted">{nextName ? `このリンクを開いた人が「${nextName}」を描いてつなぎます。` : "このリンクで描いた絵を見てもらえます。"}</p>
         <ShareButtons url={url} text={text} />

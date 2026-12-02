@@ -39,5 +39,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0010_shift_allstars_marks.sql",
     "sql": "-- 一度きりのデータ更新：オールスターズ1025の「呼ばれる瞬間」の記録を、すべて1秒遅くする\nUPDATE song_marks SET seconds = seconds + 1 WHERE theme = 'allstars';\n"
+  },
+  {
+    "name": "0011_shift_allstars_marks_half.sql",
+    "sql": "-- 一度きりのデータ更新：オールスターズ1025の「呼ばれる瞬間」の記録を、すべてさらに0.5秒遅くする\nUPDATE song_marks SET seconds = seconds + 0.5 WHERE theme = 'allstars';\n"
   }
 ];

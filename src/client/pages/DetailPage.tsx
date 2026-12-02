@@ -6,6 +6,7 @@ import { ShareButtons } from "../components/ShareButtons";
 import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
 import { LikeButton } from "../components/LikeButton";
 import { MemoryTag } from "../components/MemoryTag";
+import { PokemonLinks } from "../components/PokemonLinks";
 import { ReportButton } from "../components/ReportButton";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
@@ -51,13 +52,7 @@ export function DetailPage() {
           </Link>
         </div>
         <img className="detail-img" src={data.imageUrl} alt={`${data.pokemon.name}の絵`} width={512} height={512} />
-        {data.songMoment && (
-          <p className="song-link">
-            <a href={data.songMoment.url} target="_blank" rel="noopener noreferrer">
-              ♪ 曲の中で「{data.pokemon.name}」が呼ばれる瞬間 ↗
-            </a>
-          </p>
-        )}
+        <PokemonLinks dex={data.pokemon.id} name={data.pokemon.name} songUrl={data.songMoment?.url} />
         <div className="detail-actions">
           <LikeButton id={data.id} count={data.likeCount} size="big" />
           <ShareMenu url={shareUrl} text={shareText} size="big" />
