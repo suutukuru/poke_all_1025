@@ -41,6 +41,7 @@ export interface SubmissionRow {
   child_count: number;
   created_at: string;
   like_count: number;
+  from_memory: number;
   theme: string;
   pokemon_name: string;
   pokemon_order: number;
@@ -81,6 +82,7 @@ export function toSummary(config: AppConfig, r: SubmissionRow): SubmissionSummar
     nickname: r.nickname,
     childCount: r.child_count,
     likeCount: r.like_count ?? 0,
+    fromMemory: r.from_memory === 1,
     nextName: r.next_name ?? null,
     createdAt: r.created_at,
   };
@@ -355,6 +357,8 @@ export interface CreateInput {
   parentToken: string | null;
   /** 新しくリレーを始めるときのテーマ（続きのときは親のテーマを引き継ぐ） */
   theme?: string;
+  /** うろ覚えモードで描いた */
+  fromMemory?: boolean;
   startPokemonId: number | null;
   pokemonId: number;
   authorTokenHash: string;
@@ -401,8 +405,8 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
 
   const statements: Statement[] = [
     {
-      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at, theme)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?, ?)`,
+      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at, theme, from_memory)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?, ?, ?)`,
       params: [
         id,
         placement.pokemon.id,
@@ -415,6 +419,7 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
         input.nickname,
         now.toISOString(),
         placement.theme,
+        input.fromMemory ? 1 : 0,
       ],
     },
     statsDelta(placement.pokemon.id, 1),

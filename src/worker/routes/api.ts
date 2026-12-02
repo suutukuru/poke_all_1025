@@ -220,6 +220,7 @@ api.post("/submissions", async (c) => {
   const created = await createSubmission(deps, {
     parentToken: parentToken || null,
     theme: themeRaw ?? undefined,
+    fromMemory: str("from_memory") === "1",
     startPokemonId: parentToken ? null : startRaw ? Number(startRaw) : null,
     pokemonId,
     authorTokenHash: authorHash,

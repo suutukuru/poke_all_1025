@@ -273,3 +273,28 @@ describe("つながり（系譜）", () => {
     expect((await get(ctx, `/api/s/${b.body.id}/lineage`)).status).toBe(404);
   });
 });
+
+describe("うろ覚えモード", () => {
+  it("from_memory=1 で投稿すると fromMemory が付き、なしなら付かない", async () => {
+    const ctx = setup();
+    const form = (extra: Record<string, string>) => {
+      const f = new FormData();
+      f.set("start_pokemon_id", "25");
+      f.set("pokemon_id", "25");
+      for (const [k, v] of Object.entries(extra)) f.set(k, v);
+      return f;
+    };
+    const { fakeWebp, fakeJpeg } = await import("./helpers");
+    const send = async (extra: Record<string, string>) => {
+      const f = form(extra);
+      f.set("image", new Blob([fakeWebp(512, 512)]), "a.webp");
+      f.set("ogp", new Blob([fakeJpeg(1200, 630)]), "o.jpg");
+      const res = await ctx.app.request("/api/submissions", { method: "POST", body: f, headers: { "X-Anon-Token": anonToken() } }, {} as any);
+      return ((await res.json()) as any).id as string;
+    };
+    const a = await send({ from_memory: "1" });
+    const b = await send({});
+    expect((await get(ctx, `/api/s/${a}`)).body.fromMemory).toBe(true);
+    expect((await get(ctx, `/api/s/${b}`)).body.fromMemory).toBe(false);
+  });
+});

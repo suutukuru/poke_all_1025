@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { LikeButton } from "./LikeButton";
+import { MemoryTag } from "./MemoryTag";
 import { ShareMenu, shareTextFor, shareUrlForSubmission } from "./ShareMenu";
 import type { SubmissionSummary } from "../../shared/types";
 
@@ -13,6 +14,7 @@ export function SubmissionCard({ s, showName = true, to }: { s: SubmissionSummar
           <span className="theme-tag" title={`テーマ：${s.theme.name}`}>
             {s.theme.name}
           </span>
+          {s.fromMemory && <MemoryTag />}
         </span>
         {s.nickname && <span className="card-nick">{s.nickname}</span>}
       </Link>

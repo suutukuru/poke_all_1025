@@ -2,7 +2,21 @@ import { useEffect } from "react";
 import type { ThemeInfo } from "../../shared/types";
 
 /** モード選択のモーダル */
-export function ModeModal({ themes, current, onSelect, onClose }: { themes: ThemeInfo[]; current: string; onSelect: (slug: string) => void; onClose: () => void }) {
+export function ModeModal({
+  themes,
+  current,
+  onSelect,
+  onClose,
+  fromMemory,
+  onFromMemory,
+}: {
+  themes: ThemeInfo[];
+  current: string;
+  onSelect: (slug: string) => void;
+  onClose: () => void;
+  fromMemory: boolean;
+  onFromMemory: (v: boolean) => void;
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -26,6 +40,13 @@ export function ModeModal({ themes, current, onSelect, onClose }: { themes: Them
             ×
           </button>
         </div>
+        <label className={`memory-toggle${fromMemory ? " is-on" : ""}`}>
+          <input type="checkbox" checked={fromMemory} onChange={(e) => onFromMemory(e.target.checked)} />
+          <span className="mode-text">
+            <strong>うろ覚えモード</strong>
+            <span className="muted small">お手本を見ずに描く。投稿した絵に「うろ覚え」タグが付きます</span>
+          </span>
+        </label>
         <ul className="mode-list">
           {main.map((t) => (
             <li key={t.slug}>

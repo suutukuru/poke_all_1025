@@ -5,6 +5,7 @@ import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
 import { LikeButton } from "../components/LikeButton";
+import { MemoryTag } from "../components/MemoryTag";
 import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
 import type { LineageData } from "../../shared/types";
 
@@ -45,6 +46,7 @@ export function ChainPage() {
               <div className="chain-head">
                 <span className="chain-no">{i + 1}</span>
                 <strong className="chain-name">{it.pokemon.name}</strong>
+                {!it.hidden && it.fromMemory && <MemoryTag />}
                 {isCurrent && <span className="chain-here">見ていた絵</span>}
               </div>
               {it.hidden ? (

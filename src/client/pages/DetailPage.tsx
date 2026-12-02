@@ -5,6 +5,7 @@ import { Strip, branchLetter } from "../components/Strip";
 import { ShareButtons } from "../components/ShareButtons";
 import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
 import { LikeButton } from "../components/LikeButton";
+import { MemoryTag } from "../components/MemoryTag";
 import { ReportButton } from "../components/ReportButton";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
@@ -43,6 +44,7 @@ export function DetailPage() {
       <div className="detail-main">
         <div className="detail-head">
           <span className="theme-tag">{data.theme.name}</span>
+          {data.fromMemory && <MemoryTag />}
           <span className="detail-no">#{data.depth}</span>
           <Link to={`/p/${data.pokemon.id}`} className="detail-name">
             {data.pokemon.name}

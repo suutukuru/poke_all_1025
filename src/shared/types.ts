@@ -22,6 +22,8 @@ export interface SubmissionSummary {
   nickname: string | null;
   childCount: number;
   likeCount: number;
+  /** うろ覚えモードで描いた絵 */
+  fromMemory: boolean;
   /** 次に描くポケモンの名前（最後なら null）。共有文に使う */
   nextName: string | null;
   createdAt: string;

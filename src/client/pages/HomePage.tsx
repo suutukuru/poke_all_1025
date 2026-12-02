@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ModeModal } from "../components/ModeModal";
-import { load, save } from "../storage";
+import { load, loadFromMemory, save, saveFromMemory } from "../storage";
+import { MemoryTag } from "../components/MemoryTag";
 import { useApi, useTitle } from "../hooks";
 import { SubmissionCard, SubmissionGrid } from "../components/SubmissionGrid";
 import { ErrorView, Loading } from "../components/Status";
@@ -13,6 +14,7 @@ export function HomePage() {
   const { data, error } = useApi<HomeData>("/home");
   const [modeSlug, setModeSlug] = useState(() => load("uroboe.mode") ?? "allstars");
   const [showModes, setShowModes] = useState(false);
+  const [fromMemory, setFromMemory] = useState(loadFromMemory);
   useTitle(`${config.siteName} — みんなで1025匹つなぐお絵描きリレー`);
 
   if (error) return <ErrorView message={error.message} />;
@@ -36,6 +38,7 @@ export function HomePage() {
         <div className="start-box">
           <span className="start-mode">
             モード：<strong>{mode.name}</strong>
+            {fromMemory && <MemoryTag />}
           </span>
           <Link className="btn start-btn" to={`/p/${mode.first.id}/draw?theme=${mode.slug}`}>
             「{mode.first.name}」を描く
@@ -55,6 +58,11 @@ export function HomePage() {
             setShowModes(false);
           }}
           onClose={() => setShowModes(false)}
+          fromMemory={fromMemory}
+          onFromMemory={(v) => {
+            setFromMemory(v);
+            saveFromMemory(v);
+          }}
         />
       )}
 

@@ -47,3 +47,11 @@ export function rememberMySubmission(s: MySubmission) {
   list.unshift(s);
   save("uroboe.mine", JSON.stringify(list.slice(0, 200)));
 }
+
+/** うろ覚えモード（お手本を見ずに描く）。オンのあいだに投稿した絵に「うろ覚え」タグが付く */
+export function loadFromMemory(): boolean {
+  return load("uroboe.fromMemory") === "1";
+}
+export function saveFromMemory(v: boolean) {
+  save("uroboe.fromMemory", v ? "1" : "0");
+}

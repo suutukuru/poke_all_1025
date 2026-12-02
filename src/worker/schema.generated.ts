@@ -19,5 +19,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0005_themes.sql",
     "sql": "-- テーマ（モード）：リレーごとにどのテーマか。既存の投稿はすべてオールスターズ1025\nALTER TABLE submissions ADD COLUMN theme TEXT NOT NULL DEFAULT 'allstars';\nCREATE INDEX IF NOT EXISTS idx_submissions_theme ON submissions(theme, status, created_at);\n\n-- CSVで順番を入れるテーマ（ポケモンいえるかな？など）の順番\nCREATE TABLE IF NOT EXISTS theme_orders (\n  theme TEXT NOT NULL,\n  \"order\" INTEGER NOT NULL,\n  pokemon_id INTEGER NOT NULL REFERENCES pokemons(id),\n  PRIMARY KEY (theme, \"order\"),\n  UNIQUE (theme, pokemon_id)\n);\n"
+  },
+  {
+    "name": "0006_from_memory.sql",
+    "sql": "-- うろ覚えモードで描いた絵（お手本を見ずに描いた）かどうか。カードや詳細に「うろ覚え」タグを出す\nALTER TABLE submissions ADD COLUMN from_memory INTEGER NOT NULL DEFAULT 0;\n"
   }
 ];

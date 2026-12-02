@@ -6,7 +6,8 @@ import { ApiError, apiGet, apiPost } from "../api";
 import { config } from "../config";
 import { Turnstile } from "../components/Turnstile";
 import { ErrorView, Loading } from "../components/Status";
-import { load, rememberMySubmission, save } from "../storage";
+import { load, loadFromMemory, rememberMySubmission, save, saveFromMemory } from "../storage";
+import { MemoryTag } from "../components/MemoryTag";
 import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
 import type { CreateSubmissionResult, NextData, PokemonRef, StartData, ThemeRef } from "../../shared/types";
 import { useTitle } from "../hooks";
@@ -50,6 +51,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [blank, setBlank] = useState(false);
   const [nickname, setNickname] = useState(() => load("uroboe.nick") ?? "");
+  const [fromMemory, setFromMemory] = useState(loadFromMemory);
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [postError, setPostError] = useState<string | null>(null);
@@ -123,6 +125,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
           pokemonName: topic.pokemon.name,
           nextName: topic.following?.name ?? null,
           themeName: topic.theme.name,
+          fromMemory,
           siteName: config.siteName,
         }),
       ]);
@@ -134,6 +137,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       }
       form.set("pokemon_id", String(topic.pokemon.id));
       if (nickname.trim()) form.set("nickname", nickname.trim());
+      if (fromMemory) form.set("from_memory", "1");
       form.set("cf-turnstile-response", turnstileToken);
       form.set("image", image, `drawing.${image.type.split("/")[1]}`);
       form.set("ogp", ogp, "ogp.jpg");
@@ -185,6 +189,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
           <span className="eyebrow">
             #{topic.depth}（{topic.theme.name}）{streak > 1 && `・連続 ${streak}匹目`}
           </span>
+          {fromMemory && <MemoryTag />}
           <strong className="topic-inline">{topic.pokemon.name}</strong>
         </div>
         {phase === "drawing" && (
@@ -217,6 +222,19 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
                   placeholder="名無しのトレーナー"
                   autoComplete="nickname"
                 />
+              </label>
+              <label className="memory-toggle small">
+                <input
+                  type="checkbox"
+                  checked={fromMemory}
+                  onChange={(e) => {
+                    setFromMemory(e.target.checked);
+                    saveFromMemory(e.target.checked);
+                  }}
+                />
+                <span>
+                  <strong>うろ覚え</strong>で描いた（お手本を見ずに描いた）
+                </span>
               </label>
               <p className="fine">
                 投稿すると<Link to="/terms" target="_blank">利用規約</Link>に同意したことになります。個人情報は書かないでね。
