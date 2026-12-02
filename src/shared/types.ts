@@ -24,6 +24,8 @@ export interface SubmissionSummary {
   likeCount: number;
   /** うろ覚えのリレー（最初の1匹を描いた人が決め、続きは引き継ぐ） */
   fromMemory: boolean;
+  /** 代打：非表示になった絵の穴を埋めた絵 */
+  pinchHitter: boolean;
   /** 次に描くポケモンの名前（最後なら null）。共有文に使う */
   nextName: string | null;
   createdAt: string;
@@ -52,6 +54,8 @@ export interface HomeData {
   progress: { posted: number; total: number };
   recent: SubmissionSummary[];
   batons: SubmissionSummary[];
+  /** 穴があいたリレー */
+  holes: HoleSummary[];
   empty: PokemonRef[];
   longest: SubmissionSummary[];
   firstPokemon: PokemonRef | null;
@@ -124,6 +128,8 @@ export interface PokemonPageData {
 export interface CreateSubmissionResult {
   id: string;
   shareToken: string;
+  /** 穴埋めとして入ったか（ほかの人が先に埋めていたら false で、ふつうの枝になる） */
+  filled?: boolean;
 }
 
 export interface AdminSubmission {
@@ -156,7 +162,25 @@ export interface PublicConfig {
 /** リレーのつながり上の1枚。非表示の絵は画像を出さない */
 export type LineageItem =
   | (SubmissionSummary & { hidden: false })
-  | { id: string; hidden: true; pokemon: PokemonRef; depth: number };
+  | { id: string; hidden: true; pokemon: PokemonRef; depth: number; fillable: boolean };
+
+/** 穴：非表示・削除になった絵のうち、後ろに続きがあって、別の人が描き直して埋められるもの */
+export interface HoleSummary {
+  id: string;
+  theme: ThemeRef;
+  pokemon: PokemonRef;
+  depth: number;
+  fromMemory: boolean;
+  /** 穴の前の絵（1匹目の穴なら null） */
+  before: SubmissionSummary | null;
+  /** 穴の後ろの絵 */
+  after: SubmissionSummary | null;
+}
+
+export interface HoleInfo extends HoleSummary {
+  /** 埋めた絵のさらに次のポケモン（共有カード用） */
+  following: PokemonRef | null;
+}
 
 export interface LineageData {
   theme: ThemeRef;

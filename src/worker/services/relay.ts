@@ -3,6 +3,8 @@ import type { Db, Statement } from "../adapters/db";
 import type { AppConfig, Deps } from "../env";
 import type {
   DexEntry,
+  HoleInfo,
+  HoleSummary,
   HomeData,
   LikeResult,
   LineageData,
@@ -44,6 +46,10 @@ export interface SubmissionRow {
   like_count: number;
   view_count: number;
   from_memory: number;
+  /** 穴（非表示・削除された絵）を埋めた絵のID */
+  replaced_by: string | null;
+  /** この絵が埋めた穴のID（「代打」） */
+  fills_id: string | null;
   theme: string;
   pokemon_name: string;
   pokemon_order: number;
@@ -57,6 +63,8 @@ export class HttpError extends Error {
     public readonly status: 400 | 403 | 404 | 409 | 413 | 429 | 500 | 503,
     message: string,
     public readonly code = "error",
+    /** レスポンスの JSON に足す情報 */
+    public readonly extra: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -85,6 +93,7 @@ export function toSummary(config: AppConfig, r: SubmissionRow): SubmissionSummar
     childCount: r.child_count,
     likeCount: r.like_count ?? 0,
     fromMemory: r.from_memory === 1,
+    pinchHitter: !!r.fills_id,
     nextName: r.next_name ?? null,
     createdAt: r.created_at,
   };
@@ -281,7 +290,7 @@ export async function listLongest(deps: Deps, limit = 5): Promise<SubmissionSumm
 }
 
 export async function getHome(deps: Deps): Promise<HomeData> {
-  const [progress, recent, batons, empty, longest, first] = await Promise.all([
+  const [progress, recent, batons, empty, longest, first, holes] = await Promise.all([
     deps.db.first<{ posted: number; total: number }>(
       `SELECT COALESCE(SUM(CASE WHEN st.visible_count > 0 THEN 1 ELSE 0 END), 0) AS posted, COUNT(*) AS total
        FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id WHERE p.is_active = 1`,
@@ -296,12 +305,14 @@ export async function getHome(deps: Deps): Promise<HomeData> {
       : Promise.resolve([] as PokemonRef[]),
     listLongest(deps, 5),
     getFirstPokemon(deps.db),
+    listHoles(deps, 4),
   ]);
   const [themes, featured] = await Promise.all([listThemes(deps.db), getFeatured(deps, longest[0] ?? null)]);
   return {
     progress: { posted: progress?.posted ?? 0, total: progress?.total ?? 0 },
     recent: recent.items,
     batons: batons.items,
+    holes,
     empty,
     longest,
     firstPokemon: first ? { id: first.id, name: first.name } : null,
@@ -383,15 +394,18 @@ function ancestors(db: Db, id: string) {
   );
 }
 
-/** 指定した絵の子孫のうち、いちばん先まで続いている visible な絵（同じ深さなら古いもの） */
+/**
+ * 指定した絵の子孫のうち、いちばん先まで続いている visible な絵（同じ深さなら古いもの）。
+ * 一本道はつねに最後まで見せるため、途中の非表示の絵（穴）も越えてたどる
+ */
 async function deepestDescendant(db: Db, id: string) {
   const row = await db.first<{ id: string }>(
-    `WITH RECURSIVE down(id, depth) AS (
-       SELECT id, depth FROM submissions WHERE id = ?
+    `WITH RECURSIVE down(id, depth, status) AS (
+       SELECT id, depth, status FROM submissions WHERE id = ?
        UNION ALL
-       SELECT s.id, s.depth FROM submissions s JOIN down ON s.parent_id = down.id WHERE s.status = 'visible'
+       SELECT s.id, s.depth, s.status FROM submissions s JOIN down ON s.parent_id = down.id
      )
-     SELECT id FROM down ORDER BY depth DESC, id ASC LIMIT 1`,
+     SELECT id FROM down WHERE status = 'visible' ORDER BY depth DESC, id ASC LIMIT 1`,
     [id],
   );
   return row?.id ?? id;
@@ -407,10 +421,17 @@ export async function getLineage(deps: Deps, id: string): Promise<LineageData | 
   const theme = themeOf(self.theme);
   return {
     theme: { slug: theme.slug, name: theme.name },
-    items: rows.map((r): LineageItem =>
+    items: rows.map((r, i): LineageItem =>
       r.status === "visible"
         ? { ...toSummary(deps.config, r), hidden: false }
-        : { id: r.id, hidden: true, pokemon: { id: r.pokemon_id, name: r.pokemon_name }, depth: r.depth },
+        : {
+            id: r.id,
+            hidden: true,
+            pokemon: { id: r.pokemon_id, name: r.pokemon_name },
+            depth: r.depth,
+            // 前の絵が公開中（または1匹目）で、まだ埋まっていなければ、ここから穴埋めできる
+            fillable: !r.replaced_by && (i === 0 ? r.parent_id === null : rows[i - 1].status === "visible"),
+          },
     ),
     currentIndex,
     lastHasNext: last.next_id !== null || isFreeTheme(last.theme),
@@ -418,10 +439,90 @@ export async function getLineage(deps: Deps, id: string): Promise<LineageData | 
   };
 }
 
+// ---------- 穴埋め ----------
+
+/**
+ * 穴：非表示・削除になった絵のうち、まだ埋まっておらず、前の絵が公開中（または1匹目）で、
+ * 後ろに公開中の続きがあるもの（すぐ後ろが穴で、その後ろに続きがある場合も含む）
+ */
+const OPEN_HOLE_WHERE = `s.status IN ('hidden', 'deleted') AND s.replaced_by IS NULL
+  AND (s.parent_id IS NULL OR EXISTS (SELECT 1 FROM submissions pa WHERE pa.id = s.parent_id AND pa.status = 'visible'))
+  AND (s.child_count > 0 OR EXISTS (
+    SELECT 1 FROM submissions c WHERE c.parent_id = s.id AND c.status != 'visible' AND c.replaced_by IS NULL AND c.child_count > 0))`;
+
+export async function getOpenHole(db: Db, id: string) {
+  return db.first<SubmissionRow>(`${SUB_SELECT} WHERE s.id = ? AND ${OPEN_HOLE_WHERE}`, [id]);
+}
+
+/** 穴の前後の絵（前の絵と、すぐ後ろの公開中の絵のうち古いもの） */
+async function holeNeighbors(deps: Deps, hole: SubmissionRow) {
+  const [parent, next] = await Promise.all([
+    hole.parent_id ? getSubmissionById(deps.db, hole.parent_id) : Promise.resolve(null),
+    deps.db.first<SubmissionRow>(
+      `${SUB_SELECT} WHERE s.parent_id = ? AND s.status = 'visible' ORDER BY s.created_at ASC, s.id ASC LIMIT 1`,
+      [hole.id],
+    ),
+  ]);
+  return {
+    before: parent && parent.status === "visible" ? toSummary(deps.config, parent) : null,
+    after: next ? toSummary(deps.config, next) : null,
+  };
+}
+
+function holeSummary(deps: Deps, hole: SubmissionRow, n: { before: SubmissionSummary | null; after: SubmissionSummary | null }): HoleSummary {
+  const theme = themeOf(hole.theme);
+  return {
+    id: hole.id,
+    theme: { slug: theme.slug, name: theme.name },
+    pokemon: { id: hole.pokemon_id, name: hole.pokemon_name },
+    depth: hole.depth,
+    fromMemory: hole.from_memory === 1,
+    before: n.before,
+    after: n.after,
+  };
+}
+
+/** 穴があいたリレーの一覧（新しい穴から） */
+export async function listHoles(deps: Deps, limit = 24): Promise<HoleSummary[]> {
+  const rows = await deps.db.all<SubmissionRow>(`${SUB_SELECT} WHERE ${OPEN_HOLE_WHERE} ORDER BY s.created_at DESC LIMIT ?`, [limit]);
+  return Promise.all(rows.map(async (r) => holeSummary(deps, r, await holeNeighbors(deps, r))));
+}
+
+/** 穴埋めで描くときのお題。埋まっていたら、埋めた絵のIDを返す */
+export async function getHoleInfo(deps: Deps, id: string): Promise<HoleInfo> {
+  const hole = await getOpenHole(deps.db, id);
+  if (!hole) {
+    const row = await getSubmissionById(deps.db, id);
+    if (row?.replaced_by) {
+      const filled = await resolveReplacement(deps.db, row);
+      if (filled) throw new HttpError(409, "この穴はもう埋まっています", "hole_filled", { replacedBy: filled.id });
+    }
+    throw new HttpError(404, "この穴は見つからないか、埋められなくなっています", "not_found");
+  }
+  const following = isFreeTheme(hole.theme) ? null : await getNextPokemon(deps.db, hole.theme, hole.pokemon_id);
+  return {
+    ...holeSummary(deps, hole, await holeNeighbors(deps, hole)),
+    following: following ? { id: following.id, name: following.name } : null,
+  };
+}
+
+/** 非表示の絵が穴埋めされていれば、いま公開中の代わりの絵（代打がさらに埋められていればその先）をたどる */
+export async function resolveReplacement(db: Db, row: SubmissionRow): Promise<SubmissionRow | null> {
+  let cur: SubmissionRow | null = row;
+  for (let i = 0; i < 10 && cur; i++) {
+    if (cur.status === "visible") return cur;
+    if (!cur.replaced_by) return null;
+    cur = await getSubmissionById(db, cur.replaced_by);
+  }
+  return null;
+}
+
 // ---------- 投稿の作成 ----------
 
 export interface CreateInput {
   parentToken: string | null;
+  /** 穴埋め：埋める穴（非表示・削除された絵）のID */
+  fillId?: string | null;
   /** 新しくリレーを始めるときのテーマ（続きのときは親のテーマを引き継ぐ） */
   theme?: string;
   /** うろ覚えのリレーとして始める（最初の1匹のときだけ有効。続きは親から引き継ぐ） */
@@ -434,12 +535,47 @@ export interface CreateInput {
   ogp: { data: ArrayBuffer } | null;
 }
 
+interface Placement {
+  parent: SubmissionRow | null;
+  pokemon: PokemonRow;
+  depth: number;
+  rootId: string | null;
+  theme: string;
+  /** 穴埋めのとき、埋める穴 */
+  fill?: SubmissionRow | null;
+  /** 穴埋めのとき、うろ覚えかどうかは穴から引き継ぐ */
+  fromMemory?: number;
+}
+
 /** お題の正しさを検証して、親・深さ・木の起点を決める */
 export async function resolvePlacement(
   db: Db,
-  input: Pick<CreateInput, "parentToken" | "startPokemonId" | "pokemonId" | "theme">,
+  input: Pick<CreateInput, "parentToken" | "startPokemonId" | "pokemonId" | "theme" | "fillId" | "authorTokenHash">,
   allowEmptyStart = false,
-) {
+): Promise<Placement> {
+  if (input.fillId) {
+    // 穴埋め：抜けた絵と同じ位置（同じ前の絵・同じ番号）に、同じポケモンを描く
+    const row = await getSubmissionById(db, input.fillId);
+    if (!row || row.status === "visible") throw new HttpError(404, "この穴は見つかりません", "not_found");
+    if (row.pokemon_id !== input.pokemonId) throw new HttpError(409, "お題が一致しません。ページを開き直してください", "wrong_pokemon");
+    const reported = await db.first(`SELECT 1 FROM reports WHERE submission_id = ? AND reporter_token_hash = ?`, [row.id, input.authorTokenHash]);
+    if (reported) throw new HttpError(403, "通報した絵の穴は、ほかの人に埋めてもらいましょう", "reporter_cannot_fill");
+    const parent = row.parent_id ? await getSubmissionById(db, row.parent_id) : null;
+    if (row.parent_id && (!parent || parent.status !== "visible")) throw new HttpError(409, "前の絵が見られなくなっているため、この穴は埋められません", "parent_unavailable");
+    const pokemon = await getPokemon(db, row.pokemon_id);
+    if (!pokemon) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
+    const open = !!(await getOpenHole(db, row.id));
+    // ほかの人が先に埋めていたら、ふつうの枝（1匹目なら新しいリレー）として投稿する
+    return {
+      parent,
+      pokemon,
+      depth: row.depth,
+      rootId: parent || open ? row.root_id : null,
+      theme: row.theme,
+      fill: open ? row : null,
+      fromMemory: row.from_memory,
+    };
+  }
   if (input.parentToken) {
     const parent = await getSubmissionByToken(db, input.parentToken);
     if (!parent || parent.status !== "visible") throw new HttpError(404, "このバトンは無効になっています", "parent_unavailable");
@@ -473,13 +609,33 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
   const shareToken = randomToken(12);
   const imageKey = imageKeyFor(id, input.image.ext);
 
-  await deps.storage.put(imageKey, input.image.data, input.image.contentType);
+  // 穴埋め：先に穴を押さえる（同時に2人が埋めたら、あとの人はふつうの枝になる）
+  let fill = placement.fill ?? null;
+  if (fill) {
+    const claimed = await deps.db.run(
+      `UPDATE submissions SET replaced_by = ? WHERE id = ? AND replaced_by IS NULL AND status != 'visible'`,
+      [id, fill.id],
+    );
+    if (claimed.changes === 0) {
+      fill = null;
+      if (!placement.parent) placement.rootId = null;
+    }
+  }
+  const releaseClaim = () =>
+    fill ? deps.db.run(`UPDATE submissions SET replaced_by = NULL WHERE id = ? AND replaced_by = ?`, [fill.id, id]) : null;
+
+  try {
+    await deps.storage.put(imageKey, input.image.data, input.image.contentType);
+  } catch (e) {
+    await releaseClaim();
+    throw e;
+  }
   if (input.ogp) await deps.storage.put(ogpKey(id), input.ogp.data, "image/jpeg");
 
   const statements: Statement[] = [
     {
-      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at, theme, from_memory)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?, ?, ?)`,
+      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at, theme, from_memory, fills_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?, ?, ?, ?)`,
       params: [
         id,
         placement.pokemon.id,
@@ -493,7 +649,8 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
         now.toISOString(),
         placement.theme,
         // うろ覚えかどうかはリレー単位：最初の1匹を描いた人が決め、続きは引き継ぐ
-        placement.parent ? placement.parent.from_memory : input.fromMemory ? 1 : 0,
+        placement.fromMemory ?? (placement.parent ? placement.parent.from_memory : input.fromMemory ? 1 : 0),
+        fill?.id ?? null,
       ],
     },
     statsDelta(placement.pokemon.id, 1),
@@ -508,13 +665,24 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
   if (placement.parent) {
     statements.push({ sql: `UPDATE submissions SET child_count = child_count + 1 WHERE id = ?`, params: [placement.parent.id] });
   }
+  if (fill) {
+    // 穴の後ろの続きを、埋めた絵の後ろにつなぎ直す
+    statements.push(
+      { sql: `UPDATE submissions SET parent_id = ? WHERE parent_id = ?`, params: [id, fill.id] },
+      {
+        sql: `UPDATE submissions SET child_count = (SELECT COUNT(*) FROM submissions c WHERE c.parent_id = ?1 AND c.status = 'visible') WHERE id = ?1`,
+        params: [id],
+      },
+      { sql: `UPDATE submissions SET child_count = 0 WHERE id = ?`, params: [fill.id] },
+    );
+  }
   try {
     await deps.db.batch(statements);
   } catch (e) {
-    await Promise.allSettled([deps.storage.delete(imageKey), input.ogp ? deps.storage.delete(ogpKey(id)) : null]);
+    await Promise.allSettled([deps.storage.delete(imageKey), input.ogp ? deps.storage.delete(ogpKey(id)) : null, releaseClaim()]);
     throw e;
   }
-  return { id, shareToken, pokemon: placement.pokemon, depth: placement.depth };
+  return { id, shareToken, pokemon: placement.pokemon, depth: placement.depth, filled: !!fill };
 }
 
 function statsDelta(pokemonId: number, delta: number): Statement {

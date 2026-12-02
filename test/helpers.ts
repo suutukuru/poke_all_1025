@@ -157,6 +157,7 @@ export function anonToken(n = 1) {
 
 export interface PostOpts {
   parentToken?: string;
+  fill?: string;
   start?: number;
   theme?: string;
   pokemonId: number;
@@ -170,6 +171,7 @@ export interface PostOpts {
 export async function post(ctx: TestCtx, o: PostOpts) {
   const form = new FormData();
   if (o.parentToken) form.set("parent_token", o.parentToken);
+  if (o.fill) form.set("fill_id", o.fill);
   if (o.start != null) form.set("start_pokemon_id", String(o.start));
   if (o.theme) form.set("theme", o.theme);
   form.set("pokemon_id", String(o.pokemonId));
@@ -182,7 +184,7 @@ export async function post(ctx: TestCtx, o: PostOpts) {
     { method: "POST", body: form, headers: { "X-Anon-Token": o.anon ?? anonToken(), "CF-Connecting-IP": o.ip ?? "203.0.113.1" } },
     {} as Env,
   );
-  const body = (await res.json()) as { id?: string; shareToken?: string; error?: string; code?: string };
+  const body = (await res.json()) as { id?: string; shareToken?: string; filled?: boolean; error?: string; code?: string };
   return { status: res.status, body };
 }
 

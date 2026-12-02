@@ -51,5 +51,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0013_view_count.sql",
     "sql": "-- 閲覧数（詳細ページを開いた回数）。通報の割合（通報数 ÷ 閲覧数）で自動非表示・広告の可否を決めるために使う\nALTER TABLE submissions ADD COLUMN view_count INTEGER NOT NULL DEFAULT 0;\n"
+  },
+  {
+    "name": "0014_holes.sql",
+    "sql": "-- 穴埋め：非表示・削除になった絵（穴）を別の人が描き直して埋める\n-- replaced_by：穴を埋めた絵のID（穴の側）。fills_id：埋めた穴のID（埋めた絵の側。「代打」の印）\nALTER TABLE submissions ADD COLUMN replaced_by TEXT;\nALTER TABLE submissions ADD COLUMN fills_id TEXT;\n"
   }
 ];

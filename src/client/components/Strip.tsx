@@ -7,6 +7,8 @@ export interface StripItem {
   name: string;
   imageUrl: string | null; // null は非表示の絵
   current?: boolean;
+  /** 非表示の絵のうち、描き直して埋められるもの */
+  fillable?: boolean;
 }
 
 /** 絵を横に並べてスクロールで見ていく帯。align="end" で最後（いまの絵）が見える位置から始める */
@@ -24,7 +26,13 @@ export function Strip({ items, align = "start", ariaLabel }: { items: StripItem[
     <ol className="strip" ref={ref} aria-label={ariaLabel}>
       {items.map((it) => (
         <li key={it.id} className={`strip-item${it.current ? " is-current" : ""}`}>
-          {it.imageUrl === null ? (
+          {it.imageUrl === null && it.fillable ? (
+            <Link to={`/s/${it.id}/fill`} className="strip-card is-hidden is-hole" title={`${it.name}を描いて埋める`}>
+              <span className="strip-thumb">？ 埋める</span>
+              <span className="strip-label">{it.label}</span>
+              <span className="strip-name">{it.name}</span>
+            </Link>
+          ) : it.imageUrl === null ? (
             <span className="strip-card is-hidden">
               <span className="strip-thumb">非表示</span>
               <span className="strip-label">{it.label}</span>

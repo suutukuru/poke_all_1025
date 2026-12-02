@@ -37,6 +37,7 @@ export function App() {
           <Route path="s/:id" element={<DetailPage />} />
           <Route path="s/:id/done" element={<DonePage />} />
           <Route path="s/:id/chain" element={<ChainPage />} />
+          <Route path="s/:id/fill" element={<DrawPage mode="fill" />} />
           <Route path="p/:dex" element={<PokemonPage />} />
           <Route path="dex" element={<DexPage />} />
           <Route path="batons" element={<ListPage kind="batons" />} />

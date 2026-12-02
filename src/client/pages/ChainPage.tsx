@@ -6,6 +6,7 @@ import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
 import { LikeButton } from "../components/LikeButton";
 import { MemoryTag } from "../components/MemoryTag";
+import { PinchTag } from "../components/HoleCard";
 import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
 import type { LineageData } from "../../shared/types";
 
@@ -47,9 +48,17 @@ export function ChainPage() {
                 <span className="chain-no">{i + 1}</span>
                 <strong className="chain-name">{it.pokemon.name}</strong>
                 {!it.hidden && it.fromMemory && <MemoryTag />}
+                {!it.hidden && it.pinchHitter && <PinchTag />}
                 {isCurrent && <span className="chain-here">見ていた絵</span>}
               </div>
-              {it.hidden ? (
+              {it.hidden && it.fillable ? (
+                <div className="chain-img is-hidden chain-fill">
+                  <span>この絵は見られなくなりました</span>
+                  <Link className="btn btn-small" to={`/s/${it.id}/fill`}>
+                    「{it.pokemon.name}」を描いて穴を埋める
+                  </Link>
+                </div>
+              ) : it.hidden ? (
                 <div className="chain-img is-hidden">この絵は非表示になっています</div>
               ) : (
                 <Link to={`/s/${it.id}`}>

@@ -7,6 +7,7 @@ import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
 import type { SubmissionDetail } from "../../shared/types";
 import { PokemonLinks } from "../components/PokemonLinks";
+import { PinchTag } from "../components/HoleCard";
 import { isFreeTheme } from "../../shared/themes";
 
 interface DoneState {
@@ -36,24 +37,35 @@ export function DonePage() {
   const url = shareUrlForSubmission(id);
   const nextName = data?.next?.name;
   const free = isFreeTheme(data?.theme.slug);
-  const text = nextName
+  // 穴埋めした絵は、後ろの続きをもう引き継いでいる
+  const filled = search.get("filled") === "1";
+  const text = filled
+    ? `見られなくなっていた「${name}」を代わりに描いたよ！リレーがまたつながった👇`
+    : nextName
     ? `「${name}」を描いたよ！次は「${nextName}」！続きを描いてつなごう👇`
     : free
       ? `「${name}」を描いたよ！次は何でもOK、好きなポケモンを描いてつなごう👇`
       : `「${name}」を描いたよ！`;
-  const canContinue = data?.hasNext === true;
+  const canContinue = data?.hasNext === true && !filled;
 
   return (
     <div className="done">
       <div className="panel center">
         <p className="done-title">🎉 投稿できました！</p>
+        {filled && (
+          <p className="done-filled">
+            <PinchTag /> 抜けていたところに入って、リレーがまたつながりました！
+          </p>
+        )}
         {image && <img className="hero-img small" src={image} alt={`描いた${name}`} width={512} height={512} />}
         <p className="done-name">
           <strong>「{name}」</strong>
         </p>
         {dex && <PokemonLinks dex={dex} name={name} songUrl={data?.songMoment?.url} />}
-        <h2 className="section-title">バトンを次の人へ</h2>
-        <p className="muted">{nextName
+        <h2 className="section-title">{filled ? "つながったリレーをシェア" : "バトンを次の人へ"}</h2>
+        <p className="muted">{filled
+            ? "このリンクで、つながったリレーを見てもらえます。"
+            : nextName
             ? `このリンクを開いた人が「${nextName}」を描いてつなぎます。`
             : free
               ? "このリンクを開いた人が、好きなポケモンを描いてつなぎます。"
@@ -72,6 +84,12 @@ export function DonePage() {
             </Link>
             <p className="fine">続けて描いた場合は、最後に描いた絵のリンクを共有してね。</p>
           </>
+        ) : filled ? (
+          <p>
+            <Link className="btn" to={`/s/${id}/chain#current`}>
+              つながったリレーを見る
+            </Link>
+          </p>
         ) : data ? (
           <p>🏁 このリレーはゴールに到達しました！</p>
         ) : null}

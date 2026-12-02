@@ -3,7 +3,7 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "../app";
 import type { AppConfig } from "../env";
 import { isFreeTheme, regionOf } from "../../shared/themes";
-import { getPokemon, getSubmissionById, getVisibleByToken, imageUrl, ogpKey } from "../services/relay";
+import { getPokemon, getSubmissionById, getSubmissionByToken, imageUrl, ogpKey, resolveReplacement } from "../services/relay";
 import { IMAGE_BROWSER_TTL, IMAGE_EDGE_TTL } from "../adapters/storage";
 import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
 import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
@@ -54,7 +54,9 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   };
   let m: RegExpMatchArray | null;
   if ((m = path.match(/^\/r\/([^/]+)\/?$/)) && SHARE_TOKEN_RE.test(m[1])) {
-    const s = await getVisibleByToken(db, m[1]);
+    // 非表示になった絵の共有リンクは、穴埋めされていれば代わりの絵のカードを出す
+    const row = await getSubmissionByToken(db, m[1]);
+    const s = row ? await resolveReplacement(db, row) : null;
     if (!s) return { ...base, noindex: true };
     const next = s.next_id !== null ? { name: s.next_name! } : isFreeTheme(s.theme) ? { name: "なんでもOK" } : null;
     return {
@@ -92,7 +94,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       };
     }
   }
-  if (/^\/(admin|me)|\/done\/?$|\/draw\/?$/.test(path)) return { ...base, noindex: true };
+  if (/^\/(admin|me)|\/done\/?$|\/draw\/?$|\/fill\/?$/.test(path)) return { ...base, noindex: true };
   const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
   if (normalized === "/about") {
     return {

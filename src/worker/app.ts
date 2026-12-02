@@ -46,7 +46,7 @@ export function createApp(makeDeps: (env: Env) => Deps) {
   app.route("/", pages);
 
   app.onError((err, c) => {
-    if (err instanceof HttpError) return c.json({ error: err.message, code: err.code }, err.status);
+    if (err instanceof HttpError) return c.json({ ...err.extra, error: err.message, code: err.code }, err.status);
     console.error(err);
     return c.json({ error: "サーバーでエラーが発生しました", code: "internal" }, 500);
   });

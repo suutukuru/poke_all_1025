@@ -5,15 +5,17 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public code: string,
+    /** エラーの JSON に入っていたそのほかの情報（replacedBy など） */
+    public data: Record<string, unknown> = {},
   ) {
     super(message);
   }
 }
 
 async function handle<T>(res: Response): Promise<T> {
-  const data = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
+  const data = (await res.json().catch(() => null)) as ({ error?: string; code?: string } & Record<string, unknown>) | null;
   if (!res.ok) {
-    throw new ApiError(res.status, data?.error ?? `通信エラー（${res.status}）`, data?.code ?? "error");
+    throw new ApiError(res.status, data?.error ?? `通信エラー（${res.status}）`, data?.code ?? "error", data ?? {});
   }
   return data as T;
 }

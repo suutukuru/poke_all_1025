@@ -9,6 +9,7 @@ import { useApi, useTitle } from "../hooks";
 import { SubmissionCard, SubmissionGrid } from "../components/SubmissionGrid";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
+import { HoleList } from "../components/HoleCard";
 import { config } from "../config";
 import type { HomeData } from "../../shared/types";
 
@@ -50,6 +51,16 @@ export function HomePage() {
         </h3>
         <SubmissionGrid items={data.recent} empty="まだ投稿がありません。最初の1枚を描こう！" />
       </section>
+
+      {data.holes.length > 0 && (
+        <section>
+          <h3 className="section-title">
+            穴があいたリレー <Link to="/batons" className="more">もっと見る</Link>
+          </h3>
+          <p className="muted small">途中の絵が見られなくなったリレーです。抜けたポケモンを描いて、つなぎ直そう。</p>
+          <HoleList items={data.holes} />
+        </section>
+      )}
 
       <section>
         <h3 className="section-title">

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { PinchTag } from "../components/HoleCard";
 import { useApi, useTitle } from "../hooks";
 import { Strip, branchLetter } from "../components/Strip";
 import { ShareButtons } from "../components/ShareButtons";
@@ -39,6 +40,9 @@ export function DetailPage() {
     if (loadedId) recordView(loadedId);
   }, [loadedId]);
 
+  if (error?.code === "replaced" && typeof error.data.replacedBy === "string") {
+    return <Navigate to={`/s/${error.data.replacedBy}`} replace />;
+  }
   if (error) return <ErrorView message={error.message} status={error.status} />;
   if (!data) return <Loading />;
 
@@ -54,6 +58,7 @@ export function DetailPage() {
         <div className="detail-head">
           <span className="theme-tag">{data.theme.name}</span>
           {data.fromMemory && <MemoryTag />}
+          {data.pinchHitter && <PinchTag />}
           <span className="detail-no">#{data.depth}</span>
           <Link to={`/p/${data.pokemon.id}`} className="detail-name">
             {data.pokemon.name}
@@ -88,6 +93,7 @@ export function DetailPage() {
               label: `#${i + 1}`,
               name: it.pokemon.name,
               imageUrl: it.hidden ? null : it.imageUrl,
+              fillable: it.hidden && it.fillable,
               current: i === path.length - 1,
             }))}
           />

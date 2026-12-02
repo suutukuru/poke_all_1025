@@ -10,7 +10,7 @@ import { THEMES } from "../../shared/themes";
 import { ErrorView, Loading } from "../components/Status";
 import { load, loadFromMemory, rememberMySubmission, save } from "../storage";
 import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
-import type { CreateSubmissionResult, NextData, PokemonRef, StartData, ThemeRef } from "../../shared/types";
+import type { CreateSubmissionResult, HoleInfo, NextData, PokemonRef, StartData, ThemeRef } from "../../shared/types";
 import { useTitle } from "../hooks";
 
 type Phase = "ready" | "loading" | "drawing" | "confirm" | "posting";
@@ -41,8 +41,8 @@ function useLockViewport(active: boolean) {
   }, [active]);
 }
 
-export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
-  const { token = "", dex = "" } = useParams();
+export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }) {
+  const { token = "", dex = "", id: holeId = "" } = useParams();
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const themeParam = search.get("theme") || "allstars";
@@ -56,7 +56,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
   const [blank, setBlank] = useState(false);
   const [nickname, setNickname] = useState(() => load("uroboe.nick") ?? "");
   // うろ覚えかどうかはリレー単位。新しく始めるときは自分の設定、続きのときは親のリレーに従う
-  const [fromMemory, setFromMemory] = useState(() => (mode !== "relay" ? loadFromMemory() : false));
+  const [fromMemory, setFromMemory] = useState(() => (mode === "start" || mode === "free" ? loadFromMemory() : false));
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [postError, setPostError] = useState<string | null>(null);
@@ -81,6 +81,25 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
 
   const begin = useCallback(async () => {
     setPostError(null);
+    if (mode === "fill") {
+      // 穴埋め：抜けた絵と同じポケモンを、同じ位置に描く
+      setPhase("loading");
+      try {
+        const h = await apiGet<HoleInfo>(`/holes/${holeId}`);
+        setTopic({ theme: h.theme, pokemon: h.pokemon, free: false, depth: h.depth, following: h.following });
+        setFromMemory(h.fromMemory);
+      } catch (e) {
+        const err = e as ApiError;
+        if (err.code === "hole_filled" && typeof err.data.replacedBy === "string") {
+          navigate(`/s/${err.data.replacedBy}`, { replace: true });
+          return;
+        }
+        setFatal({ message: err.message, status: err.status });
+        return;
+      }
+      setPhase("drawing");
+      return;
+    }
     if (mode === "relay") {
       setPhase("loading");
       try {
@@ -94,7 +113,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
       }
     }
     setPhase("drawing");
-  }, [mode, token]);
+  }, [mode, token, holeId, navigate]);
 
   // 次のお題は秘密にしないので、開いたらすぐ描きはじめる
   useEffect(() => {
@@ -105,7 +124,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
       setPhase("drawing");
       return;
     }
-    if (mode === "relay" && phase === "ready") void begin();
+    if ((mode === "relay" || mode === "fill") && phase === "ready") void begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -152,13 +171,14 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
       ]);
       const form = new FormData();
       if (mode === "relay") form.set("parent_token", token);
+      else if (mode === "fill") form.set("fill_id", holeId);
       else {
         form.set("start_pokemon_id", String(pokemon.id));
         form.set("theme", topic.theme.slug);
       }
       form.set("pokemon_id", String(pokemon.id));
       if (nickname.trim()) form.set("nickname", nickname.trim());
-      if (mode !== "relay" && fromMemory) form.set("from_memory", "1");
+      if ((mode === "start" || mode === "free") && fromMemory) form.set("from_memory", "1");
       form.set("cf-turnstile-response", turnstileToken);
       form.set("image", image, `drawing.${image.type.split("/")[1]}`);
       form.set("ogp", ogp, "ogp.jpg");
@@ -172,7 +192,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
         depth: topic.depth,
         createdAt: new Date().toISOString(),
       });
-      navigate(`/s/${res.id}/done?streak=${streak}`, {
+      navigate(`/s/${res.id}/done?streak=${streak}${res.filled ? "&filled=1" : ""}`, {
         replace: true,
         state: { shareToken: res.shareToken, pokemonId: pokemon.id, pokemonName: pokemon.name, depth: topic.depth, imageUrl: preview },
       });
@@ -201,14 +221,15 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" }) {
 
   if (phase === "ready" || phase === "loading" || !topic) return <Loading />;
 
-  const draftKey = mode === "relay" ? `r:${token}` : mode === "free" ? "free:start" : `p:${themeParam}:${topic?.pokemon?.id ?? dex}`;
+  const draftKey =
+    mode === "relay" ? `r:${token}` : mode === "fill" ? `h:${holeId}` : mode === "free" ? "free:start" : `p:${themeParam}:${topic?.pokemon?.id ?? dex}`;
 
   return (
     <div className={`draw-page${fromMemory ? " is-memory" : ""}`}>
       <div className="topic-bar">
         <div className="topic-text">
           <span className="eyebrow">
-            #{topic.depth}（{topic.theme.name}）{streak > 1 && `・連続 ${streak}匹目`}
+            {mode === "fill" && "穴埋め・"}#{topic.depth}（{topic.theme.name}）{streak > 1 && `・連続 ${streak}匹目`}
           </span>
           {topic.free ? (
             <PokemonPicker value={topic.pokemon} onChange={setChosen} />

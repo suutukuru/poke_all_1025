@@ -261,17 +261,17 @@ describe("つながり（系譜）", () => {
     expect(fromA.currentIndex).toBe(0);
   });
 
-  it("途中の絵が非表示なら画像を出さず、その先の枝はたどらない", async () => {
+  it("途中の絵が非表示なら画像を出さず、一本道はその先まで表示して、そこを穴埋めできる印を付ける", async () => {
     const ctx = setup();
     const a = await post(ctx, { start: 25, pokemonId: 25 });
     const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
     const c = await post(ctx, { parentToken: b.body.shareToken, pokemonId: 4 });
     await setStatus(ctx.deps, b.body.id!, "hidden");
     const fromC = (await get(ctx, `/api/s/${c.body.id}/lineage`)).body;
-    expect(fromC.items[1]).toEqual({ id: b.body.id, hidden: true, pokemon: { id: 1, name: "フシギダネ" }, depth: 2 });
+    expect(fromC.items[1]).toEqual({ id: b.body.id, hidden: true, pokemon: { id: 1, name: "フシギダネ" }, depth: 2, fillable: true });
     expect(fromC.items[1].imageUrl).toBeUndefined();
     const fromA = (await get(ctx, `/api/s/${a.body.id}/lineage`)).body;
-    expect(fromA.items).toHaveLength(1);
+    expect(fromA.items.map((it: any) => it.id)).toEqual([a.body.id, b.body.id, c.body.id]);
     expect((await get(ctx, `/api/s/${b.body.id}/lineage`)).status).toBe(404);
   });
 });

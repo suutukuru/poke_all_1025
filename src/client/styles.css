@@ -469,3 +469,17 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .topic-text { flex: 1; }
 .delete-own { display: inline-block; }
 .home-howto { text-align: center; margin: 12px 0 0; }
+
+/* 穴埋め */
+.hole-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin-bottom: 8px; }
+.hole-card { border: 2px dashed var(--ink); border-radius: 14px; padding: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.hole-row { display: flex; align-items: center; gap: 6px; }
+.hole-thumb { width: 72px; height: 72px; border-radius: 10px; border: 2px solid var(--ink); object-fit: cover; background: #fff; display: grid; place-items: center; font-size: .7rem; color: var(--muted); }
+.hole-thumb.is-empty { background: #f4f4f4; }
+.hole-gap { width: 72px; height: 72px; border-radius: 10px; border: 2px dashed var(--danger); display: grid; place-items: center; font-size: 1.8rem; font-weight: 800; color: var(--danger); text-decoration: none; background: #fff6f6; }
+.hole-arrow { color: var(--muted); font-weight: 800; }
+.hole-text { margin: 0; font-size: .9rem; }
+.hole-text .theme-tag { margin-left: 6px; }
+.strip-card.is-hole .strip-thumb { border-color: var(--danger); color: var(--danger); background: #fff6f6; font-weight: 800; }
+.chain-fill { display: grid; place-items: center; gap: 8px; text-align: center; }
+.pinch-tag { display: inline-block; white-space: nowrap; background: #fff1e0; color: #a14a00; border: 1.5px solid #a14a00; border-radius: 999px; padding: 0 8px; font-size: .66rem; font-weight: 800; line-height: 1.5; margin-left: 4px; }

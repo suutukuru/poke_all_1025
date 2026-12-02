@@ -7,6 +7,7 @@ import {
   createSubmission,
   deleteOwnSubmission,
   getDetail,
+  getHoleInfo,
   getHome,
   getLineage,
   getNextPokemon,
@@ -16,6 +17,10 @@ import {
   listBatons,
   listByPokemon,
   listDex,
+  listHoles,
+  resolveReplacement,
+  getSubmissionByToken,
+  getSubmissionById,
   listNgWords,
   listRecent,
   recordView,
@@ -119,8 +124,10 @@ api.get("/r/:token", (c) =>
   edgeCached(c, LIST_TTL, async () => {
     const token = c.req.param("token");
     if (!SHARE_TOKEN_RE.test(token)) throw new HttpError(404, "このバトンは見つかりません", "not_found");
-    const parent = await getVisibleByToken(c.var.deps.db, token);
-    if (!parent) throw new HttpError(404, "このバトンは見つからないか、無効になっています", "not_found");
+    // 非表示になった絵の共有リンクは、穴埋めされていれば代わりの絵を開く
+    const row = await getSubmissionByToken(c.var.deps.db, token);
+    const parent = row ? await resolveReplacement(c.var.deps.db, row) : null;
+    if (!parent) throw new HttpError(404, "この絵は見られなくなりました", "not_found");
     const body: LandingData = {
       parent: toSummary(c.var.deps.config, parent),
       shareToken: parent.share_token,
@@ -169,7 +176,12 @@ api.get("/s/:id", (c) =>
     const id = c.req.param("id");
     if (!ULID_RE.test(id)) throw new HttpError(404, "投稿が見つかりません", "not_found");
     const detail = await getDetail(c.var.deps, id);
-    if (!detail) throw new HttpError(404, "投稿が見つからないか、非表示になっています", "not_found");
+    if (!detail) {
+      const row = await getSubmissionById(c.var.deps.db, id);
+      const replacement = row && row.status !== "visible" ? await resolveReplacement(c.var.deps.db, row) : null;
+      if (replacement) throw new HttpError(404, "この絵は見られなくなり、別の人が描き直しました", "replaced", { replacedBy: replacement.id });
+      throw new HttpError(404, "投稿が見つからないか、非表示になっています", "not_found");
+    }
     return c.json(detail);
   }),
 );
@@ -184,6 +196,16 @@ api.get("/s/:id/lineage", (c) =>
     return c.json(data);
   }),
 );
+
+/** 穴があいたリレー（非表示になった絵を描き直して埋める） */
+api.get("/holes", (c) => edgeCached(c, LIST_TTL, async () => c.json({ items: await listHoles(c.var.deps, 48) })));
+
+/** 穴埋めで描くときのお題 */
+api.get("/holes/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!ULID_RE.test(id)) throw new HttpError(404, "この穴は見つかりません", "not_found");
+  return c.json(await getHoleInfo(c.var.deps, id), 200, { "Cache-Control": "no-store" });
+});
 
 /** 投稿：Turnstile → 入力検証 → お題検証 → 保存（連続投稿は制限しない） */
 api.post("/submissions", async (c) => {
@@ -225,6 +247,8 @@ api.post("/submissions", async (c) => {
   const ogp = validateImage(ogpBuf, { formats: ["jpeg"], width: OGP_WIDTH, height: OGP_HEIGHT, maxBytes: OGP_MAX_BYTES });
   if (!ogp.ok) throw new HttpError(400, `共有用画像: ${ogp.error}`, "bad_ogp");
 
+  const fillId = str("fill_id");
+  if (fillId && !ULID_RE.test(fillId)) throw new HttpError(404, "この穴は見つかりません", "not_found");
   const parentToken = str("parent_token");
   if (parentToken && !SHARE_TOKEN_RE.test(parentToken)) throw new HttpError(404, "このバトンは見つかりません", "not_found");
   const startRaw = str("start_pokemon_id");
@@ -234,7 +258,8 @@ api.post("/submissions", async (c) => {
   if (!Number.isInteger(pokemonId)) throw new HttpError(400, "お題が指定されていません", "bad_request");
 
   const created = await createSubmission(deps, {
-    parentToken: parentToken || null,
+    fillId: fillId || null,
+    parentToken: fillId ? null : parentToken || null,
     theme: themeRaw ?? undefined,
     fromMemory: str("from_memory") === "1",
     startPokemonId: parentToken ? null : startRaw ? Number(startRaw) : null,
@@ -244,7 +269,7 @@ api.post("/submissions", async (c) => {
     image: { data: imageBuf, ext: image.info.format === "jpeg" ? "jpg" : image.info.format, contentType: CONTENT_TYPES[image.info.format] },
     ogp: { data: ogpBuf },
   });
-  const body: CreateSubmissionResult = { id: created.id, shareToken: created.shareToken };
+  const body: CreateSubmissionResult = { id: created.id, shareToken: created.shareToken, filled: created.filled };
   return c.json(body, 201);
 });
 
