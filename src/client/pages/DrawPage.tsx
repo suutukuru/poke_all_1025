@@ -6,8 +6,7 @@ import { ApiError, apiGet, apiPost } from "../api";
 import { config } from "../config";
 import { Turnstile } from "../components/Turnstile";
 import { ErrorView, Loading } from "../components/Status";
-import { load, loadFromMemory, rememberMySubmission, save, saveFromMemory } from "../storage";
-import { MemoryTag } from "../components/MemoryTag";
+import { load, loadFromMemory, rememberMySubmission, save } from "../storage";
 import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
 import type { CreateSubmissionResult, NextData, PokemonRef, StartData, ThemeRef } from "../../shared/types";
 import { useTitle } from "../hooks";
@@ -51,7 +50,8 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [blank, setBlank] = useState(false);
   const [nickname, setNickname] = useState(() => load("uroboe.nick") ?? "");
-  const [fromMemory, setFromMemory] = useState(loadFromMemory);
+  // うろ覚えかどうかはリレー単位。新しく始めるときは自分の設定、続きのときは親のリレーに従う
+  const [fromMemory, setFromMemory] = useState(() => (mode === "start" ? loadFromMemory() : false));
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [postError, setPostError] = useState<string | null>(null);
@@ -81,6 +81,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       try {
         const next = await apiGet<NextData>(`/r/${token}/next`);
         setTopic({ theme: next.theme, pokemon: next.pokemon, depth: next.depth, following: next.following });
+        setFromMemory(next.fromMemory);
       } catch (e) {
         const err = e as ApiError;
         setFatal({ message: err.message, status: err.status });
@@ -137,7 +138,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       }
       form.set("pokemon_id", String(topic.pokemon.id));
       if (nickname.trim()) form.set("nickname", nickname.trim());
-      if (fromMemory) form.set("from_memory", "1");
+      if (mode === "start" && fromMemory) form.set("from_memory", "1");
       form.set("cf-turnstile-response", turnstileToken);
       form.set("image", image, `drawing.${image.type.split("/")[1]}`);
       form.set("ogp", ogp, "ogp.jpg");
@@ -183,14 +184,16 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   const draftKey = mode === "relay" ? `r:${token}` : `p:${themeParam}:${topic?.pokemon.id ?? dex}`;
 
   return (
-    <div className="draw-page">
+    <div className={`draw-page${fromMemory ? " is-memory" : ""}`}>
       <div className="topic-bar">
         <div className="topic-text">
           <span className="eyebrow">
             #{topic.depth}（{topic.theme.name}）{streak > 1 && `・連続 ${streak}匹目`}
           </span>
-          {fromMemory && <MemoryTag />}
           <strong className="topic-inline">{topic.pokemon.name}</strong>
+          <span className={`relay-kind${fromMemory ? " is-memory" : ""}`}>
+            {fromMemory ? "うろ覚えリレー：お手本を見ずに描こう" : "ふつうのリレー：資料を見て描いてもOK"}
+          </span>
         </div>
         {phase === "drawing" && (
           <button type="button" className="btn btn-small" onClick={finish}>
@@ -222,19 +225,6 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
                   placeholder="名無しのトレーナー"
                   autoComplete="nickname"
                 />
-              </label>
-              <label className="memory-toggle small">
-                <input
-                  type="checkbox"
-                  checked={fromMemory}
-                  onChange={(e) => {
-                    setFromMemory(e.target.checked);
-                    saveFromMemory(e.target.checked);
-                  }}
-                />
-                <span>
-                  <strong>うろ覚え</strong>で描いた（お手本を見ずに描いた）
-                </span>
               </label>
               <p className="fine">
                 投稿すると<Link to="/terms" target="_blank">利用規約</Link>に同意したことになります。個人情報は書かないでね。

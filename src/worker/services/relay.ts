@@ -357,7 +357,7 @@ export interface CreateInput {
   parentToken: string | null;
   /** 新しくリレーを始めるときのテーマ（続きのときは親のテーマを引き継ぐ） */
   theme?: string;
-  /** うろ覚えモードで描いた */
+  /** うろ覚えのリレーとして始める（最初の1匹のときだけ有効。続きは親から引き継ぐ） */
   fromMemory?: boolean;
   startPokemonId: number | null;
   pokemonId: number;
@@ -419,7 +419,8 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
         input.nickname,
         now.toISOString(),
         placement.theme,
-        input.fromMemory ? 1 : 0,
+        // うろ覚えかどうかはリレー単位：最初の1匹を描いた人が決め、続きは引き継ぐ
+        placement.parent ? placement.parent.from_memory : input.fromMemory ? 1 : 0,
       ],
     },
     statsDelta(placement.pokemon.id, 1),

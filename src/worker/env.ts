@@ -11,6 +11,8 @@ export interface Env {
   MAINTENANCE_MODE?: string;
   SITE_NAME?: string;
   ADS_ENABLED?: string;
+  /** "true" で広告の代わりに「広告枠」の目印を表示（配置の検討用） */
+  ADS_PREVIEW?: string;
   ADSENSE_CLIENT?: string;
   ADSENSE_SLOT?: string;
   TURNSTILE_SITE_KEY?: string;
@@ -33,6 +35,7 @@ export interface AppConfig {
   maintenance: boolean;
   siteName: string;
   adsEnabled: boolean;
+  adsPreview: boolean;
   adsenseClient: string;
   adsenseSlot: string;
   turnstileSiteKey: string;
@@ -69,6 +72,7 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     maintenance: env.MAINTENANCE_MODE === "true",
     siteName: env.SITE_NAME || "うろ覚えリレー",
     adsEnabled: env.ADS_ENABLED === "true",
+    adsPreview: env.ADS_PREVIEW === "true",
     adsenseClient: env.ADSENSE_CLIENT ?? "",
     adsenseSlot: env.ADSENSE_SLOT ?? "",
     turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? "",

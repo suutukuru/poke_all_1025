@@ -65,7 +65,7 @@ export function DonePage() {
           <Link to={`/s/${id}`}>投稿の詳細を見る</Link> ・ <Link to="/">ホームへ</Link>
         </p>
       </div>
-      <AdSlot />
+      <AdSlot name="投稿完了：画面の一番下" />
     </div>
   );
 }

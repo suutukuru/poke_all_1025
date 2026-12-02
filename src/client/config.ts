@@ -10,6 +10,7 @@ export const config: PublicConfig = {
   siteName: "うろ覚えリレー",
   turnstileSiteKey: "",
   adsEnabled: false,
+  adsPreview: false,
   adsenseClient: "",
   adsenseSlot: "",
   contactEmail: "",

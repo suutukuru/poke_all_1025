@@ -143,6 +143,7 @@ api.get("/r/:token/next", async (c) => {
     theme: { slug: theme.slug, name: theme.name },
     pokemon: { id: next.id, name: next.name },
     depth: parent.depth + 1,
+    fromMemory: parent.from_memory === 1,
     following: following ? { id: following.id, name: following.name } : null,
   };
   return c.json(body, 200, { "Cache-Control": "no-store" });

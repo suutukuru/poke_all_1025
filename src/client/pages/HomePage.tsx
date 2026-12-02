@@ -84,7 +84,7 @@ export function HomePage() {
         <SubmissionGrid items={data.batons} empty="迷子のリレーはありません" />
       </section>
 
-      <AdSlot />
+      <AdSlot name="ホーム：迷子のリレーと長く続いているリレーの間" />
 
       {data.longest.length > 0 && (
         <section>

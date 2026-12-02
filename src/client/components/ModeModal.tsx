@@ -44,7 +44,7 @@ export function ModeModal({
           <input type="checkbox" checked={fromMemory} onChange={(e) => onFromMemory(e.target.checked)} />
           <span className="mode-text">
             <strong>うろ覚えモード</strong>
-            <span className="muted small">お手本を見ずに描く。投稿した絵に「うろ覚え」タグが付きます</span>
+            <span className="muted small">新しく始めるリレーを「お手本を見ずに描く」リレーにします。続きを描く人もうろ覚えで描きます</span>
           </span>
         </label>
         <ul className="mode-list">

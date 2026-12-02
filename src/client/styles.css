@@ -396,3 +396,11 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .memory-toggle.is-on { border-color: #1e4fb0; background: #f0f5ff; }
 .memory-toggle input { width: 20px; height: 20px; accent-color: #1e4fb0; flex-shrink: 0; }
 .memory-toggle.small { justify-content: center; border: none; background: none; padding: 4px; margin: 0 auto 6px; font-size: .9rem; }
+
+/* リレーの種類（描く画面）：うろ覚えリレーはキャンバスの周りを青くする */
+.relay-kind { display: inline-block; margin-top: 2px; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.relay-kind.is-memory { color: #fff; background: #1e4fb0; border-radius: 999px; padding: 1px 10px; }
+.draw-page.is-memory .viewport { border-color: #1e4fb0; box-shadow: 0 0 0 5px #b9cdf5; background: repeating-conic-gradient(#dfe8fb 0% 25%, #eef3fd 0% 50%) 50% / 20px 20px; }
+.draw-page.is-memory { background: #eef3fd; border-radius: 16px; box-shadow: 0 0 0 8px #eef3fd; }
+.ad-preview-box { margin: 4px auto 0; max-width: 336px; min-height: 100px; display: grid; place-items: center; gap: 2px; border: 2px dashed #b08900; background: repeating-linear-gradient(45deg, #fff6d6, #fff6d6 10px, #fff0c0 10px, #fff0c0 20px); border-radius: 8px; font-size: .8rem; font-weight: 800; color: #7a5d00; padding: 8px; }
+.ad-preview-box small { font-weight: 400; }

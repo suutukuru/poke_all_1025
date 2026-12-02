@@ -84,6 +84,7 @@ export function publicConfig(config: AppConfig): PublicConfig {
     siteName: config.siteName,
     turnstileSiteKey: config.turnstileSiteKey,
     adsEnabled: config.adsEnabled,
+    adsPreview: config.adsPreview,
     adsenseClient: config.adsenseClient,
     adsenseSlot: config.adsenseSlot,
     contactEmail: config.contactEmail,

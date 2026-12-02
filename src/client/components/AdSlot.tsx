@@ -22,9 +22,9 @@ function loadAdScript() {
  * 広告枠。ADS_ENABLED=true かつ ADSENSE_CLIENT が設定されているときだけ表示する。
  * 1ページ最大2枠まで。お絵描き画面・通報中/非表示の投稿ページには置かない（呼び出し側で制御）。
  */
-export function AdSlot({ show = true }: { show?: boolean }) {
+export function AdSlot({ show = true, name }: { show?: boolean; name: string }) {
   const ref = useRef<HTMLModElement>(null);
-  const enabled = show && config.adsEnabled && !!config.adsenseClient;
+  const enabled = show && config.adsEnabled && !!config.adsenseClient && !config.adsPreview;
   useEffect(() => {
     if (!enabled || !ref.current || ref.current.dataset.adStatus) return;
     loadAdScript();
@@ -34,6 +34,18 @@ export function AdSlot({ show = true }: { show?: boolean }) {
       /* 広告ブロッカー等 */
     }
   }, [enabled]);
+  // 配置の検討用：ADS_PREVIEW=true のとき、広告の代わりに目印を出す
+  if (config.adsPreview) {
+    return (
+      <div className="ad ad-preview" aria-hidden>
+        <span className="ad-label">広告枠</span>
+        <div className="ad-preview-box">
+          {name}
+          {!show && <small>（このページでは通報があるため出しません）</small>}
+        </div>
+      </div>
+    );
+  }
   if (!enabled) return null;
   return (
     <div className="ad">

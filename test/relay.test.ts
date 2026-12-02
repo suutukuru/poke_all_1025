@@ -127,6 +127,7 @@ describe("次のお題", () => {
       theme: { slug: "allstars", name: "オールスターズ1025" },
       pokemon: { id: 1, name: "フシギダネ" },
       depth: 2,
+      fromMemory: false,
       following: { id: 4, name: "ヒトカゲ" },
     });
     expect((await get(ctx, "/api/start/25")).body.following).toEqual({ id: 1, name: "フシギダネ" });
@@ -296,5 +297,26 @@ describe("うろ覚えモード", () => {
     const b = await send({});
     expect((await get(ctx, `/api/s/${a}`)).body.fromMemory).toBe(true);
     expect((await get(ctx, `/api/s/${b}`)).body.fromMemory).toBe(false);
+  });
+
+  it("うろ覚えはリレー単位：続きは親を引き継ぎ、続きの人は変えられない", async () => {
+    const ctx = setup();
+    const { fakeWebp, fakeJpeg } = await import("./helpers");
+    const send = async (fields: Record<string, string>) => {
+      const f = new FormData();
+      for (const [k, v] of Object.entries(fields)) f.set(k, v);
+      f.set("image", new Blob([fakeWebp(512, 512)]), "a.webp");
+      f.set("ogp", new Blob([fakeJpeg(1200, 630)]), "o.jpg");
+      const res = await ctx.app.request("/api/submissions", { method: "POST", body: f, headers: { "X-Anon-Token": anonToken() } }, {} as any);
+      return (await res.json()) as any;
+    };
+    const memRoot = await send({ start_pokemon_id: "25", pokemon_id: "25", from_memory: "1" });
+    const memChild = await send({ parent_token: memRoot.shareToken, pokemon_id: "1" }); // チェックなしで続けても引き継ぐ
+    expect((await get(ctx, `/api/s/${memChild.id}`)).body.fromMemory).toBe(true);
+    expect((await get(ctx, `/api/r/${memChild.shareToken}/next`)).body.fromMemory).toBe(true);
+
+    const normalRoot = await send({ start_pokemon_id: "25", pokemon_id: "25" });
+    const normalChild = await send({ parent_token: normalRoot.shareToken, pokemon_id: "1", from_memory: "1" }); // 続きの人は変えられない
+    expect((await get(ctx, `/api/s/${normalChild.id}`)).body.fromMemory).toBe(false);
   });
 });

@@ -60,6 +60,7 @@ https://dash.cloudflare.com/sign-up でメールアドレスとパスワード�
 | 通報で非表示になる件数 | テキスト `REPORT_HIDE_THRESHOLD`（既定3） |
 | 迷子のバトンになるまでの時間 | テキスト `BATON_HOURS`（既定48） |
 | 投稿0件のポケモンから好きに始められるようにする | テキスト `ALLOW_EMPTY_START` = `true`（既定はオフ。1匹目のピカチュウからのみ） |
+| 広告の配置を確認（実際の広告は出さない） | テキスト `ADS_PREVIEW` = `true`（各広告枠に場所の名前入りの目印が出る） |
 | 広告 | テキスト `ADS_ENABLED`=`true`、`ADSENSE_CLIENT`、`ADSENSE_SLOT` |
 
 変数を変えたあとは、その画面の **デプロイ** を押すと反映されます。

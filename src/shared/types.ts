@@ -22,7 +22,7 @@ export interface SubmissionSummary {
   nickname: string | null;
   childCount: number;
   likeCount: number;
-  /** うろ覚えモードで描いた絵 */
+  /** うろ覚えのリレー（最初の1匹を描いた人が決め、続きは引き継ぐ） */
   fromMemory: boolean;
   /** 次に描くポケモンの名前（最後なら null）。共有文に使う */
   nextName: string | null;
@@ -78,6 +78,8 @@ export interface NextData {
   theme: ThemeRef;
   pokemon: PokemonRef;
   depth: number;
+  /** うろ覚えのリレーか */
+  fromMemory: boolean;
   /** そのさらに次のポケモン（共有カードに「次は〇〇」と書くため） */
   following: PokemonRef | null;
 }
@@ -123,6 +125,7 @@ export interface PublicConfig {
   siteName: string;
   turnstileSiteKey: string;
   adsEnabled: boolean;
+  adsPreview: boolean;
   adsenseClient: string;
   adsenseSlot: string;
   contactEmail: string;
