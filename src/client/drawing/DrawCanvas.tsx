@@ -220,6 +220,10 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     maxY: number;
     startedAt: number;
     erase: boolean;
+    /** ペン（Apple Pencil など）で描いているか */
+    pen: boolean;
+    /** 直前の太さ（筆圧の変化をなめらかにするため） */
+    lastW: number | null;
   } | null>(null);
 
   const toCanvas = (clientX: number, clientY: number) => {
@@ -227,10 +231,21 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     return { x: ((clientX - r.left) / r.width) * CANVAS_SIZE, y: ((clientY - r.top) / r.height) * CANVAS_SIZE };
   };
 
-  const widthFor = (e: PointerEvent, erase: boolean) => {
-    const base = erase ? eraserSize : size;
-    if (!erase && pressure && e.pointerType === "pen" && e.pressure > 0) return base * (0.15 + 0.85 * Math.min(1, e.pressure * 1.2));
-    return base;
+  /**
+   * 線の太さ。ペンで筆圧がオンのときは筆圧に応じて変える。
+   * ・ペン先が触れた瞬間と離れる瞬間は筆圧が 0 と報告されることがあるので、そのときは直前の太さを使う
+   *   （0 を「筆圧なし」として最大の太さにすると、描き始めと描き終わりに玉ができる）
+   * ・太さが急に変わると線がでこぼこになるので、少しずつ追いかける
+   */
+  const widthFor = (e: PointerEvent, s: { erase: boolean; pen: boolean; lastW: number | null }) => {
+    if (s.erase) return eraserSize;
+    if (!(pressure && s.pen)) return size;
+    const p = e.pressure;
+    if (!(p > 0)) return s.lastW ?? size * 0.3;
+    const target = size * (0.15 + 0.85 * Math.min(1, p * 1.2));
+    const w = s.lastW === null ? target : s.lastW + (target - s.lastW) * 0.3;
+    s.lastW = w;
+    return w;
   };
 
   const drawSegment = (s: NonNullable<typeof stroke.current>) => {
@@ -260,26 +275,29 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const addPoint = (e: PointerEvent) => {
     const s = stroke.current!;
     const raw = toCanvas(e.clientX, e.clientY);
-    s.lastRaw = { ...raw, w: widthFor(e, s.erase) };
+    const w = widthFor(e, s);
+    s.lastRaw = { ...raw, w };
     // 手ぶれ補正：前の位置からゆっくり追いかける
     const k = [0, 0.45, 0.7, 0.85][stabilizer] ?? 0;
     const sm = s.smooth ? { x: s.smooth.x + (raw.x - s.smooth.x) * (1 - k), y: s.smooth.y + (raw.y - s.smooth.y) * (1 - k) } : raw;
     s.smooth = sm;
     const last = s.pts[s.pts.length - 1];
     if (last && Math.hypot(sm.x - last.x, sm.y - last.y) < 0.6) return;
-    const w = widthFor(e, s.erase);
     s.pts.push({ x: sm.x, y: sm.y, w });
     s.minX = Math.min(s.minX, sm.x - w);
     s.minY = Math.min(s.minY, sm.y - w);
     s.maxX = Math.max(s.maxX, sm.x + w);
     s.maxY = Math.max(s.maxY, sm.y + w);
-    drawSegment(s);
+    // ペンは触れた瞬間に点を打たない（点はタップだけのときに最後に打つ）
+    if (!(s.pen && s.pts.length === 1)) drawSegment(s);
   };
 
   const beginStroke = (e: PointerEvent, erase: boolean) => {
     const p = toCanvas(e.clientX, e.clientY);
-    const w = widthFor(e, erase);
+    const w = erase ? eraserSize : size;
     stroke.current = {
+      pen: e.pointerType === "pen",
+      lastW: null,
       pointerId: e.pointerId,
       pts: [],
       smooth: null,
@@ -319,6 +337,11 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       s.minY = Math.min(s.minY, s.lastRaw.y - last.w);
       s.maxX = Math.max(s.maxX, s.lastRaw.x + last.w);
       s.maxY = Math.max(s.maxY, s.lastRaw.y + last.w);
+    }
+    // ペンでトンと触れただけ（動かしていない）なら、ここで点を打つ
+    if (s.pen && s.pts.length === 1) {
+      s.pts[0].w = Math.max(s.pts[0].w, (s.erase ? eraserSize : size) * 0.5);
+      drawSegment(s);
     }
     const x = Math.max(0, Math.floor(s.minX) - 2);
     const y = Math.max(0, Math.floor(s.minY) - 2);
