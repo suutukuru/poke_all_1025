@@ -1,18 +1,26 @@
 import { Link } from "react-router-dom";
+import { LikeButton } from "./LikeButton";
+import { ShareMenu, shareTextFor, shareUrlForSubmission } from "./ShareMenu";
 import type { SubmissionSummary } from "../../shared/types";
 
 export function SubmissionCard({ s, showName = true, to }: { s: SubmissionSummary; showName?: boolean; to?: string }) {
   return (
-    <Link to={to ?? `/s/${s.id}`} className="card">
-      <img src={s.imageUrl} alt={`${s.pokemon.name}の絵`} loading="lazy" width={512} height={512} />
-      <span className="card-meta">
-        {showName && <strong className="card-name">{s.pokemon.name}</strong>}
-        <span className="theme-tag" title={`テーマ：${s.theme.name}`}>
-          {s.theme.name}
+    <div className="card">
+      <Link to={to ?? `/s/${s.id}`} className="card-link">
+        <img src={s.imageUrl} alt={`${s.pokemon.name}の絵`} loading="lazy" width={512} height={512} />
+        <span className="card-meta">
+          {showName && <strong className="card-name">{s.pokemon.name}</strong>}
+          <span className="theme-tag" title={`テーマ：${s.theme.name}`}>
+            {s.theme.name}
+          </span>
         </span>
-      </span>
-      {s.nickname && <span className="card-nick">{s.nickname}</span>}
-    </Link>
+        {s.nickname && <span className="card-nick">{s.nickname}</span>}
+      </Link>
+      <div className="card-actions">
+        <LikeButton id={s.id} count={s.likeCount} />
+        <ShareMenu url={shareUrlForSubmission(s.id)} text={shareTextFor(s.pokemon.name, s.nextName)} />
+      </div>
+    </div>
   );
 }
 

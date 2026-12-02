@@ -17,6 +17,7 @@ import {
   listNgWords,
   listRecent,
   reportSubmission,
+  setLike,
   toSummary,
 } from "../services/relay";
 import { edgeCached } from "../lib/http";
@@ -236,4 +237,16 @@ api.post("/submissions/:id/report", async (c) => {
   if (!reason) throw new HttpError(400, "通報の理由を選んでください", "bad_request");
   const result = await reportSubmission(deps, id, reason, reporter);
   return c.json({ ok: true, duplicate: result.duplicate });
+});
+
+api.post("/submissions/:id/like", async (c) => {
+  const { deps } = c.var;
+  const id = c.req.param("id");
+  if (!ULID_RE.test(id)) throw new HttpError(404, "投稿が見つかりません", "not_found");
+  const author = await anonHash(c, deps.config.tokenPepper);
+  if (!(await hitRateLimit(deps, `like:tok:${author}`, 200, 600))) {
+    throw new HttpError(429, "少し時間をおいてからどうぞ", "rate_limited");
+  }
+  const body = (await c.req.json().catch(() => ({}))) as { like?: boolean };
+  return c.json(await setLike(deps, id, author, body.like !== false));
 });

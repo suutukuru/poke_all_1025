@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from "react";
+import { HASHTAG } from "../../shared/constants";
+
+export function shareUrlForSubmission(id: string) {
+  return `${location.origin}/s/${id}`;
+}
+
+export function shareTextFor(pokemonName: string, nextName: string | null) {
+  return nextName ? `「${pokemonName}」の絵！次は「${nextName}」を描いてつなごう👇` : `「${pokemonName}」まで、1025匹つながった！`;
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+}
+
+/** 「共有」ボタン。押すと X・LINE・リンクコピー（スマホなら端末の共有も）のメニューを出す */
+export function ShareMenu({ url, text, size = "small" }: { url: string; text: string; size?: "small" | "big" }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  const x = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}&hashtags=${encodeURIComponent(HASHTAG)}`;
+  const line = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}`;
+  const canNative = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+  return (
+    <div className="share-menu" ref={ref} onClick={stop}>
+      <button
+        type="button"
+        className={`share-btn ${size}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.preventDefault();
+          setOpen((v) => !v);
+        }}
+        title="共有"
+      >
+        <span aria-hidden>↗</span>
+        {size === "big" ? <span>共有</span> : <span className="visually-hidden">共有</span>}
+      </button>
+      {open && (
+        <div className="share-pop" role="menu">
+          <a role="menuitem" href={x} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+            𝕏 でシェア
+          </a>
+          <a role="menuitem" href={line} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+            LINE で送る
+          </a>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={async () => {
+              await copyText(url);
+              setCopied(true);
+              setTimeout(() => {
+                setCopied(false);
+                setOpen(false);
+              }, 1200);
+            }}
+          >
+            {copied ? "コピーしました！" : "リンクをコピー"}
+          </button>
+          {canNative && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                navigator.share({ text: `${text} #${HASHTAG}`, url }).catch(() => undefined);
+              }}
+            >
+              ほかのアプリ…
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

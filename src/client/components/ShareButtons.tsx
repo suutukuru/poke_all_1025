@@ -1,10 +1,6 @@
 import { useState } from "react";
 import { HASHTAG } from "../../shared/constants";
 
-export function shareUrlFor(token: string) {
-  return `${location.origin}/r/${token}`;
-}
-
 export function ShareButtons({ url, text }: { url: string; text: string }) {
   const [copied, setCopied] = useState(false);
   const x = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}&hashtags=${encodeURIComponent(HASHTAG)}`;

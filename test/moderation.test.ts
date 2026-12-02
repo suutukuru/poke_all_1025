@@ -198,3 +198,32 @@ describe("お題CSVのアップロード（管理画面）", () => {
     expect(bad.body.error).toMatch(/重複/);
   });
 });
+
+describe("いいね", () => {
+  async function like(ctx: ReturnType<typeof setup>, id: string, anon: string, like = true) {
+    const res = await ctx.app.request(
+      `/api/submissions/${id}/like`,
+      { method: "POST", body: JSON.stringify({ like }), headers: { "Content-Type": "application/json", "X-Anon-Token": anon } },
+      {} as Env,
+    );
+    return { status: res.status, body: (await res.json()) as any };
+  }
+  it("1人1回まで数え、外すと減る。一覧・詳細に件数が出る", async () => {
+    const ctx = setup();
+    const s = await post(ctx, { start: 25, pokemonId: 25 });
+    const id = s.body.id!;
+    expect((await like(ctx, id, anonToken(1))).body).toEqual({ liked: true, likeCount: 1 });
+    expect((await like(ctx, id, anonToken(1))).body).toEqual({ liked: true, likeCount: 1 }); // 二重には数えない
+    expect((await like(ctx, id, anonToken(2))).body).toEqual({ liked: true, likeCount: 2 });
+    expect((await like(ctx, id, anonToken(1), false)).body).toEqual({ liked: false, likeCount: 1 });
+    expect((await like(ctx, id, anonToken(1), false)).body.likeCount).toBe(1);
+    expect((await get(ctx, `/api/s/${id}`)).body.likeCount).toBe(1);
+    expect((await get(ctx, "/api/recent")).body.items[0]).toMatchObject({ likeCount: 1, nextName: "フシギダネ" });
+  });
+  it("非表示の投稿にはいいねできない", async () => {
+    const ctx = setup({ REPORT_HIDE_THRESHOLD: "1" });
+    const s = await post(ctx, { start: 25, pokemonId: 25 });
+    await report(ctx, s.body.id!, anonToken(9));
+    expect((await like(ctx, s.body.id!, anonToken(1))).status).toBe(404);
+  });
+});

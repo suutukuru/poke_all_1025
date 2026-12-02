@@ -119,8 +119,9 @@ html.is-drawing .main { padding-top: 10px; padding-bottom: 8px; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 800px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.card { display: flex; flex-direction: column; background: var(--surface); border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; color: var(--ink); text-decoration: none; }
-.card img { aspect-ratio: 1; width: 100%; object-fit: cover; background: #fff; border-bottom: 2px solid var(--ink); }
+.card { display: flex; flex-direction: column; background: var(--surface); border: 2px solid var(--ink); border-radius: 12px; color: var(--ink); position: relative; }
+.card-link { display: flex; flex-direction: column; color: var(--ink); text-decoration: none; border-radius: 10px 10px 0 0; overflow: hidden; }
+.card-link img { aspect-ratio: 1; width: 100%; object-fit: cover; background: #fff; border-bottom: 2px solid var(--ink); }
 .card-meta { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 4px 8px 0; font-size: 0.85rem; }
 .card-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-nick { padding: 0 8px 6px; font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -331,3 +332,26 @@ html.is-drawing .main { padding-top: 10px; padding-bottom: 8px; }
 .sticky-sub { font-size: .72rem; font-weight: 700; opacity: .85; }
 .sticky-goal { margin: 0; font-weight: 900; background: var(--surface); border: 2px solid var(--ink); border-radius: 999px; padding: 10px 18px; }
 html.has-sticky-bar .footer { padding-bottom: 120px; }
+
+/* いいね・共有 */
+.card-actions { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 6px 6px; margin-top: auto; }
+.like-btn { display: inline-flex; align-items: center; gap: 3px; border: none; background: none; color: var(--ink); cursor: pointer; padding: 4px 6px; border-radius: 999px; font-weight: 800; font-size: .82rem; min-height: 32px; }
+.like-btn .like-heart { font-size: 1.1rem; line-height: 1; color: #d81b60; }
+.like-btn.is-on { background: #fde4ec; }
+.like-btn.big { border: 2px solid var(--ink); background: #fff; padding: 6px 14px; font-size: .95rem; min-height: 44px; }
+.like-btn.big.is-on { background: #fde4ec; border-color: #d81b60; }
+.like-btn.big .like-heart { font-size: 1.3rem; }
+.like-btn.big .like-text { margin-left: 4px; font-size: .85rem; }
+.share-menu { position: relative; display: inline-block; }
+.share-btn { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; color: var(--ink); cursor: pointer; font-weight: 900; font-size: 1rem; padding: 4px 8px; border-radius: 999px; min-height: 32px; }
+.share-btn.big { border: 2px solid var(--ink); background: #fff; padding: 6px 14px; font-size: .95rem; min-height: 44px; }
+.share-pop { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; min-width: 170px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); padding: 4px; display: grid; }
+.detail-actions .share-pop { left: 0; right: auto; }
+.share-menu.below .share-pop { bottom: auto; top: calc(100% + 6px); }
+.share-pop a, .share-pop button { display: block; text-align: left; padding: 10px 12px; border: none; background: none; color: var(--ink); text-decoration: none; font: inherit; font-weight: 700; font-size: .9rem; border-radius: 8px; cursor: pointer; }
+.share-pop a:hover, .share-pop button:hover { background: #fff3c4; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.detail-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.detail-actions .detail-by { margin: 0 0 0 auto; text-align: right; line-height: 1.4; }
+.chain-foot { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.chain-foot .chain-by { margin-left: auto; }

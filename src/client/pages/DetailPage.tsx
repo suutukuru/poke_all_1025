@@ -2,7 +2,9 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi, useTitle } from "../hooks";
 import { Strip, branchLetter } from "../components/Strip";
-import { ShareButtons, shareUrlFor } from "../components/ShareButtons";
+import { ShareButtons } from "../components/ShareButtons";
+import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
+import { LikeButton } from "../components/LikeButton";
 import { ReportButton } from "../components/ReportButton";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
@@ -33,9 +35,8 @@ export function DetailPage() {
 
   // ここまでの一本道：最初の絵から、この絵まで
   const path = lineage ? lineage.items.slice(0, lineage.currentIndex + 1) : [];
-  const shareText = data.next
-    ? `「${data.pokemon.name}」を描いたよ！次は「${data.next.name}」！続きを描いてつなごう👇`
-    : `「${data.pokemon.name}」まで、1025匹つながった！`;
+  const shareText = shareTextFor(data.pokemon.name, data.next?.name ?? null);
+  const shareUrl = shareUrlForSubmission(data.id);
 
   return (
     <div className="detail">
@@ -48,9 +49,15 @@ export function DetailPage() {
           </Link>
         </div>
         <img className="detail-img" src={data.imageUrl} alt={`${data.pokemon.name}の絵`} width={512} height={512} />
-        <p className="muted small detail-by">
-          {data.nickname ?? "名無しのトレーナー"} ・ {formatDate(data.createdAt)}
-        </p>
+        <div className="detail-actions">
+          <LikeButton id={data.id} count={data.likeCount} size="big" />
+          <ShareMenu url={shareUrl} text={shareText} size="big" />
+          <span className="muted small detail-by">
+            {data.nickname ?? "名無しのトレーナー"}
+            <br />
+            {formatDate(data.createdAt)}
+          </span>
+        </div>
       </div>
 
       <section className="detail-section">
@@ -100,7 +107,7 @@ export function DetailPage() {
 
       <section className="detail-section">
         <h2 className="section-title">シェアする</h2>
-        <ShareButtons url={shareUrlFor(data.shareToken)} text={shareText} />
+        <ShareButtons url={shareUrl} text={shareText} />
       </section>
 
       <div className="center">

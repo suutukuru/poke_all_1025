@@ -1,6 +1,7 @@
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useApi, useTitle } from "../hooks";
-import { ShareButtons, shareUrlFor } from "../components/ShareButtons";
+import { ShareButtons } from "../components/ShareButtons";
+import { shareUrlForSubmission } from "../components/ShareMenu";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
@@ -28,7 +29,7 @@ export function DonePage() {
   if (error && !state) return <ErrorView message={error.message} status={error.status} />;
   if (!token || !name) return <Loading />;
 
-  const url = shareUrlFor(token);
+  const url = shareUrlForSubmission(id);
   const nextName = data?.next?.name;
   const text = nextName ? `「${name}」を描いたよ！次は「${nextName}」！続きを描いてつなごう👇` : `「${name}」を描いたよ！`;
   const canContinue = data?.hasNext === true;

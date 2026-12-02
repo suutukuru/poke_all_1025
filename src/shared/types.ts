@@ -21,6 +21,9 @@ export interface SubmissionSummary {
   depth: number;
   nickname: string | null;
   childCount: number;
+  likeCount: number;
+  /** 次に描くポケモンの名前（最後なら null）。共有文に使う */
+  nextName: string | null;
   createdAt: string;
 }
 
@@ -125,4 +128,9 @@ export interface LineageData {
   currentIndex: number;
   /** 最後の絵の続きが描けるか（最後のポケモンでなければ true） */
   lastHasNext: boolean;
+}
+
+export interface LikeResult {
+  liked: boolean;
+  likeCount: number;
 }

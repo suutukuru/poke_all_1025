@@ -4,6 +4,8 @@ import { useApi, useTitle } from "../hooks";
 import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
+import { LikeButton } from "../components/LikeButton";
+import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
 import type { LineageData } from "../../shared/types";
 
 /** リレーのつながりを、最初の絵から順に縦に並べて見るページ */
@@ -52,7 +54,13 @@ export function ChainPage() {
                   <img className="chain-img" src={it.imageUrl} alt={`${it.pokemon.name}の絵`} loading="lazy" width={512} height={512} />
                 </Link>
               )}
-              {!it.hidden && <p className="chain-by">{it.nickname ?? "名無しのトレーナー"}</p>}
+              {!it.hidden && (
+                <div className="chain-foot">
+                  <LikeButton id={it.id} count={it.likeCount} />
+                  <ShareMenu url={shareUrlForSubmission(it.id)} text={shareTextFor(it.pokemon.name, it.nextName)} />
+                  <span className="chain-by">{it.nickname ?? "名無しのトレーナー"}</span>
+                </div>
+              )}
             </li>
           );
         })}

@@ -61,7 +61,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     if (!s || s.status !== "visible") return { ...base, noindex: true };
     const next = await getNextPokemon(db, s.pokemon_order);
     return {
-      title: `「${s.pokemon_name}」の絵（${s.depth}匹目）— ${site}`,
+      title: next ? `「${s.pokemon_name}」の次は「${next.name}」！ — ${site}` : `「${s.pokemon_name}」でゴール！ — ${site}`,
       description: `${s.nickname ? `${s.nickname}さんが` : ""}描いた「${s.pokemon_name}」。${next ? `次は「${next.name}」！` : "ゴール！"}`,
       image: imageUrl(config, ogpKey(s.id)),
     };

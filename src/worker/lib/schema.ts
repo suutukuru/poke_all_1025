@@ -35,10 +35,21 @@ async function apply(db: Db) {
   const done = new Set((await db.all<{ name: string }>(`SELECT name FROM _app_migrations`)).map((r) => r.name));
   for (const m of MIGRATIONS) {
     if (done.has(m.name)) continue;
-    await db.batch([
-      ...splitSql(m.sql).map((sql) => ({ sql })),
-      { sql: `INSERT OR IGNORE INTO _app_migrations (name, applied_at) VALUES (?, ?)`, params: [m.name, new Date().toISOString()] },
-    ]);
+    const record = { sql: `INSERT OR IGNORE INTO _app_migrations (name, applied_at) VALUES (?, ?)`, params: [m.name, new Date().toISOString()] };
+    try {
+      await db.batch([...splitSql(m.sql).map((sql) => ({ sql })), record]);
+    } catch (e) {
+      // wrangler のマイグレーションで先に列を足してあった場合など：1文ずつ流し、「もうある」エラーだけ無視する
+      if (!/duplicate column|already exists/i.test(String(e))) throw e;
+      for (const sql of splitSql(m.sql)) {
+        try {
+          await db.run(sql);
+        } catch (err) {
+          if (!/duplicate column|already exists/i.test(String(err))) throw err;
+        }
+      }
+      await db.run(record.sql, record.params);
+    }
   }
 }
 

@@ -4,6 +4,7 @@ import type { AppConfig, Deps } from "../env";
 import type {
   DexEntry,
   HomeData,
+  LikeResult,
   LineageData,
   LineageItem,
   Page,
@@ -37,8 +38,10 @@ export interface SubmissionRow {
   report_count: number;
   child_count: number;
   created_at: string;
+  like_count: number;
   pokemon_name: string;
   pokemon_order: number;
+  next_name?: string | null;
 }
 
 export class HttpError extends Error {
@@ -51,7 +54,8 @@ export class HttpError extends Error {
   }
 }
 
-const SUB_SELECT = `SELECT s.*, p.name AS pokemon_name, p."order" AS pokemon_order
+const SUB_SELECT = `SELECT s.*, p.name AS pokemon_name, p."order" AS pokemon_order,
+  (SELECT n.name FROM pokemons n WHERE n.is_active = 1 AND n."order" > p."order" ORDER BY n."order" LIMIT 1) AS next_name
   FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id`;
 
 export const ogpKey = (id: string) => `o/${id}.jpg`;
@@ -71,6 +75,8 @@ export function toSummary(config: AppConfig, r: SubmissionRow): SubmissionSummar
     depth: r.depth,
     nickname: r.nickname,
     childCount: r.child_count,
+    likeCount: r.like_count ?? 0,
+    nextName: r.next_name ?? null,
     createdAt: r.created_at,
   };
 }
@@ -476,6 +482,24 @@ export async function reportSubmission(deps: Deps, id: string, reason: string, r
     return { hidden: true, duplicate: false };
   }
   return { hidden: false, duplicate: false };
+}
+
+/** いいね（1人1回）。like = true で付ける、false で外す。結果の状態と件数を返す */
+export async function setLike(deps: Deps, id: string, authorHash: string, like: boolean): Promise<LikeResult> {
+  const row = await getSubmissionById(deps.db, id);
+  if (!row || row.status !== "visible") throw new HttpError(404, "投稿が見つかりません", "not_found");
+  if (like) {
+    const r = await deps.db.run(
+      `INSERT OR IGNORE INTO reactions (submission_id, kind, author_token_hash, created_at) VALUES (?, 'like', ?, ?)`,
+      [id, authorHash, deps.now().toISOString()],
+    );
+    if (r.changes > 0) await deps.db.run(`UPDATE submissions SET like_count = like_count + 1 WHERE id = ?`, [id]);
+  } else {
+    const r = await deps.db.run(`DELETE FROM reactions WHERE submission_id = ? AND kind = 'like' AND author_token_hash = ?`, [id, authorHash]);
+    if (r.changes > 0) await deps.db.run(`UPDATE submissions SET like_count = MAX(like_count - 1, 0) WHERE id = ?`, [id]);
+  }
+  const c = await deps.db.first<{ like_count: number }>(`SELECT like_count FROM submissions WHERE id = ?`, [id]);
+  return { liked: like, likeCount: c?.like_count ?? 0 };
 }
 
 export async function listNgWords(db: Db) {

@@ -11,5 +11,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0003_settings.sql",
     "sql": "-- アプリ内部の設定値（例：匿名トークンのハッシュ用ペッパーを自動生成して保存する）\nCREATE TABLE IF NOT EXISTS app_settings (\n  name TEXT PRIMARY KEY,\n  value TEXT NOT NULL\n);\n"
+  },
+  {
+    "name": "0004_likes.sql",
+    "sql": "-- いいねの数（一覧で毎回数えなくて済むように投稿に持たせる）。いいね自体は reactions（kind = 'like'）に1人1回で記録する\nALTER TABLE submissions ADD COLUMN like_count INTEGER NOT NULL DEFAULT 0;\n"
   }
 ];
