@@ -30,7 +30,8 @@ export interface SubmissionDetail extends SubmissionSummary {
   parent: SubmissionSummary | null;
   children: SubmissionSummary[];
   hasNext: boolean;
-  /** 次のポケモン名は出さない（共有リンクを開いて「描く」を押すまでヒミツ） */
+  /** 次に描くポケモン（最後のポケモンなら null） */
+  next: PokemonRef | null;
   /** 通報がある投稿のページには広告を出さない */
   adsAllowed: boolean;
 }
@@ -53,18 +54,22 @@ export interface LandingData {
   parent: SubmissionSummary;
   shareToken: string;
   hasNext: boolean;
+  next: PokemonRef | null;
   adsAllowed: boolean;
 }
 
 export interface NextData {
   pokemon: PokemonRef;
   depth: number;
+  /** そのさらに次のポケモン（共有カードに「次は〇〇」と書くため） */
+  following: PokemonRef | null;
 }
 
 export interface StartData {
   pokemon: PokemonRef & { generation: number };
   allowed: boolean;
   reason: string | null;
+  following: PokemonRef | null;
 }
 
 export interface DexEntry extends PokemonRef {

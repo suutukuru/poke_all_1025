@@ -49,7 +49,7 @@ export function ChainPage() {
                 <div className="chain-img is-hidden">この絵は非表示になっています</div>
               ) : (
                 <Link to={`/s/${it.id}`}>
-                  <img className="chain-img" src={it.imageUrl} alt={`うろ覚えの${it.pokemon.name}`} loading="lazy" width={512} height={512} />
+                  <img className="chain-img" src={it.imageUrl} alt={`${it.pokemon.name}の絵`} loading="lazy" width={512} height={512} />
                 </Link>
               )}
               {!it.hidden && <p className="chain-by">{it.nickname ?? "名無しのトレーナー"}</p>}

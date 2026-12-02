@@ -2,7 +2,7 @@
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../app";
 import type { AppConfig } from "../env";
-import { getPokemon, getSubmissionById, getVisibleByToken, imageUrl, ogpKey } from "../services/relay";
+import { getNextPokemon, getPokemon, getSubmissionById, getVisibleByToken, imageUrl, ogpKey } from "../services/relay";
 import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
 import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
 import { DISCLAIMER } from "../../shared/constants";
@@ -39,16 +39,19 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   const { config, db } = c.var.deps;
   const site = config.siteName;
   const base: Meta = {
-    title: `${site} — うろ覚えで描いてつなぐお絵描きリレー`,
-    description: "ポケモンの名前だけを見て、お手本なしのうろ覚えでイラストを描き、共有リンクで次の人にお題をつなぐ非公式ファンサイトのお絵描きリレー。",
+    title: `${site} — みんなで1025匹つなぐお絵描きリレー`,
+    description: "「ポケモンオールスターズ1025」の順番で、1匹ずつ絵を描いて次の人にバトンをつなぐ、非公式ファンサイトのお絵描きリレー。目標は1025匹！",
   };
   let m: RegExpMatchArray | null;
   if ((m = path.match(/^\/r\/([^/]+)\/?$/)) && SHARE_TOKEN_RE.test(m[1])) {
     const s = await getVisibleByToken(db, m[1]);
     if (!s) return { ...base, noindex: true };
+    const next = await getNextPokemon(db, s.pokemon_order);
     return {
-      title: `「${s.pokemon_name}」からバトンが届きました｜次は何のポケモン？ — ${site}`,
-      description: `うろ覚えで描いた「${s.pokemon_name}」からバトンが届きました。次のお題はリンクを開くまでヒミツ。うろ覚えで描いてつなごう！ #${site}`,
+      title: next ? `「${s.pokemon_name}」の次は「${next.name}」！ — ${site}` : `「${s.pokemon_name}」でゴール！ — ${site}`,
+      description: next
+        ? `「${s.pokemon_name}」からバトンが届きました。次は「${next.name}」を描いてつなごう！目標は1025匹。`
+        : `「${s.pokemon_name}」まで、1025匹つながりました！`,
       image: imageUrl(config, ogpKey(s.id)),
       noindex: true,
     };
@@ -56,9 +59,10 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   if ((m = path.match(/^\/s\/([^/]+)\/?$/)) && ULID_RE.test(m[1])) {
     const s = await getSubmissionById(db, m[1]);
     if (!s || s.status !== "visible") return { ...base, noindex: true };
+    const next = await getNextPokemon(db, s.pokemon_order);
     return {
-      title: `うろ覚えの「${s.pokemon_name}」— ${site}`,
-      description: `${s.nickname ? `${s.nickname}さんが` : ""}うろ覚えで描いた${s.pokemon_name}。次は何のポケモン？`,
+      title: `「${s.pokemon_name}」の絵（${s.depth}匹目）— ${site}`,
+      description: `${s.nickname ? `${s.nickname}さんが` : ""}描いた「${s.pokemon_name}」。${next ? `次は「${next.name}」！` : "ゴール！"}`,
       image: imageUrl(config, ogpKey(s.id)),
     };
   }
@@ -66,8 +70,8 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     const p = await getPokemon(db, Number(m[1]));
     if (p) {
       return {
-        title: `みんなのうろ覚え「${p.name}」答え合わせ — ${site}`,
-        description: `みんながうろ覚えで描いた${p.name}を並べて見比べよう。`,
+        title: `みんなの「${p.name}」— ${site}`,
+        description: `みんなが描いた${p.name}を並べて見比べよう。`,
       };
     }
   }

@@ -9,9 +9,9 @@ import type { SubmissionSummary } from "../../shared/types";
 const PAGES = {
   batons: {
     path: "/batons",
-    title: "迷子のバトン",
-    lead: "しばらく続きが描かれていない絵です。誰でも続きを描けます。絵を開いて「続きを描く」からどうぞ。",
-    empty: "迷子のバトンはありません",
+    title: "迷子のリレー",
+    lead: "しばらく続きが描かれていないリレーです。絵を開いて、画面の下のボタンから続きを描けます。",
+    empty: "迷子のリレーはありません",
   },
   recent: { path: "/recent", title: "最近の投稿", lead: "", empty: "まだ投稿がありません" },
 } as const;

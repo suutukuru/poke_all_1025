@@ -295,3 +295,39 @@ html.is-drawing .main { padding-top: 10px; padding-bottom: 8px; }
 .chain-img { display: block; width: 100%; aspect-ratio: 1; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
 .chain-img.is-hidden { display: grid; place-items: center; background: #eee; color: var(--muted); font-size: .85rem; }
 .chain-by { margin: 4px 0 0; font-size: .78rem; color: var(--muted); text-align: right; }
+
+/* ホーム */
+.progress-caption { margin: 0 0 2px; font-size: .8rem; font-weight: 800; color: var(--muted); }
+.home-label { font-size: 1.05rem; margin: 28px 0 8px; padding: 4px 12px; background: var(--ink); color: var(--accent); border-radius: 999px; display: inline-block; }
+.home-label-note { margin: 0 0 4px; }
+.start-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); padding: 12px 14px; }
+.home .section-title { font-size: 1.05rem; margin-top: 16px; }
+
+/* 絵の詳細 */
+.detail { max-width: 640px; margin: 0 auto; }
+.detail-main { background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); padding: 12px; box-shadow: 4px 4px 0 var(--ink); margin-bottom: 16px; }
+.detail-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.detail-no { font-weight: 900; color: var(--muted); }
+.detail-name { font-size: 1.4rem; font-weight: 900; color: var(--ink); text-decoration: none; }
+.detail-img { display: block; width: 100%; aspect-ratio: 1; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.detail-by { margin: 6px 0 0; text-align: right; }
+.detail-section { background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 16px; }
+.detail-section .section-title { margin: 0 0 4px; font-size: 1.02rem; }
+
+/* 横スクロールの帯（一本道・枝） */
+.strip { list-style: none; margin: 6px 0 0; padding: 8px 2px 10px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.strip-item { flex: 0 0 auto; scroll-snap-align: end; }
+.strip-card { display: flex; flex-direction: column; align-items: center; width: 104px; text-decoration: none; color: var(--ink); }
+.strip-thumb { width: 100px; height: 100px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; object-fit: cover; display: grid; place-items: center; font-size: .72rem; color: var(--muted); }
+.strip-card.is-hidden .strip-thumb { background: #eee; border-style: dashed; }
+.strip-label { font-size: .72rem; font-weight: 900; color: var(--muted); margin-top: 2px; }
+.strip-name { font-size: .78rem; font-weight: 700; max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-item.is-current .strip-thumb { border-color: var(--primary); border-width: 3px; box-shadow: 0 0 0 3px var(--accent); }
+.strip-item.is-current .strip-label, .strip-item.is-current .strip-name { color: var(--primary); }
+
+/* 画面の下に常に出す「〇〇を描く」 */
+.sticky-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, rgba(255,248,225,0)); display: flex; justify-content: center; }
+.sticky-btn { width: 100%; max-width: 480px; margin: 0; flex-direction: column; gap: 0; line-height: 1.3; }
+.sticky-sub { font-size: .72rem; font-weight: 700; opacity: .85; }
+.sticky-goal { margin: 0; font-weight: 900; background: var(--surface); border: 2px solid var(--ink); border-radius: 999px; padding: 10px 18px; }
+html.has-sticky-bar .footer { padding-bottom: 120px; }

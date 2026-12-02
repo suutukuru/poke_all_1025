@@ -1,7 +1,7 @@
+import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi, useTitle } from "../hooks";
-import { SubmissionGrid } from "../components/SubmissionGrid";
-import { Filmstrip } from "../components/Filmstrip";
+import { Strip, branchLetter } from "../components/Strip";
 import { ShareButtons, shareUrlFor } from "../components/ShareButtons";
 import { ReportButton } from "../components/ReportButton";
 import { ErrorView, Loading } from "../components/Status";
@@ -13,58 +13,109 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** 画面の下に常に出しておく「続きを描く」ボタンのぶん、フッターに余白を足す */
+function useStickyBarSpace() {
+  useEffect(() => {
+    document.documentElement.classList.add("has-sticky-bar");
+    return () => document.documentElement.classList.remove("has-sticky-bar");
+  }, []);
+}
+
 export function DetailPage() {
   const { id = "" } = useParams();
   const { data, error } = useApi<SubmissionDetail>(`/s/${id}`);
   const { data: lineage } = useApi<LineageData>(`/s/${id}/lineage`);
-  useTitle(data ? `うろ覚えの「${data.pokemon.name}」— ${config.siteName}` : null);
+  useTitle(data ? `「${data.pokemon.name}」の絵（${data.depth}匹目）— ${config.siteName}` : null);
+  useStickyBarSpace();
 
   if (error) return <ErrorView message={error.message} status={error.status} />;
   if (!data) return <Loading />;
 
+  // ここまでの一本道：最初の絵から、この絵まで
+  const path = lineage ? lineage.items.slice(0, lineage.currentIndex + 1) : [];
+  const shareText = data.next
+    ? `「${data.pokemon.name}」を描いたよ！次は「${data.next.name}」！続きを描いてつなごう👇`
+    : `「${data.pokemon.name}」まで、1025匹つながった！`;
+
   return (
     <div className="detail">
-      <div className="panel center">
-        <p className="landing-head">
-          <span className="theme-tag big">{data.theme.name}</span>
-          <Link to={`/p/${data.pokemon.id}`}>
-            <strong>「{data.pokemon.name}」</strong>
+      <div className="detail-main">
+        <div className="detail-head">
+          <span className="theme-tag">{data.theme.name}</span>
+          <span className="detail-no">#{data.depth}</span>
+          <Link to={`/p/${data.pokemon.id}`} className="detail-name">
+            {data.pokemon.name}
           </Link>
-        </p>
-        <img className="hero-img" src={data.imageUrl} alt={`うろ覚えの${data.pokemon.name}`} width={512} height={512} />
-        <p className="muted small">
+        </div>
+        <img className="detail-img" src={data.imageUrl} alt={`${data.pokemon.name}の絵`} width={512} height={512} />
+        <p className="muted small detail-by">
           {data.nickname ?? "名無しのトレーナー"} ・ {formatDate(data.createdAt)}
         </p>
-        {data.hasNext ? (
-          <Link className="btn btn-big" to={`/r/${data.shareToken}`}>
-            「{data.pokemon.name}」の続きを描く
-          </Link>
-        ) : (
-          <p>🏁 最後のポケモンです！</p>
-        )}
       </div>
+
+      <section className="detail-section">
+        <h2 className="section-title">
+          ここまでの一本道{lineage && `（${path.length}匹）`}
+          <Link to={`/s/${data.id}/chain#current`} className="more">
+            大きく見る ▶
+          </Link>
+        </h2>
+        {lineage ? (
+          <Strip
+            ariaLabel="ここまでの一本道"
+            align="end"
+            items={path.map((it, i) => ({
+              id: it.id,
+              label: `#${i + 1}`,
+              name: it.pokemon.name,
+              imageUrl: it.hidden ? null : it.imageUrl,
+              current: i === path.length - 1,
+            }))}
+          />
+        ) : (
+          <p className="muted small">読み込み中…</p>
+        )}
+      </section>
+
+      <section className="detail-section">
+        <h2 className="section-title">この絵から伸びた枝（{data.children.length}）</h2>
+        {data.children.length > 0 ? (
+          <Strip
+            ariaLabel="この絵から伸びた枝"
+            items={data.children.map((c, i) => ({
+              id: c.id,
+              label: `#${data.depth + 1}-${branchLetter(i)}`,
+              name: c.pokemon.name,
+              imageUrl: c.imageUrl,
+            }))}
+          />
+        ) : (
+          <p className="muted small">
+            {data.next ? `まだ枝はありません。「${data.next.name}」を描いて、最初の枝を伸ばそう！` : "ここがゴールです。"}
+          </p>
+        )}
+      </section>
 
       <AdSlot show={data.adsAllowed} />
 
-      <section className="panel">
-        <h2 className="section-title">
-          つながり{lineage && `（${lineage.items.length}匹）`}
-          <Link to={`/s/${data.id}/chain#current`} className="more">
-            最初から順に見る ▶
-          </Link>
-        </h2>
-        {lineage ? <Filmstrip data={lineage} /> : <p className="muted small">読み込み中…</p>}
-        <h3 className="sub-title">この絵から続いた絵（{data.childCount}）</h3>
-        <SubmissionGrid items={data.children} empty="まだ続きはありません。最初につなぐのはあなたかも！" />
-      </section>
-
-      <section className="panel">
+      <section className="detail-section">
         <h2 className="section-title">シェアする</h2>
-        <ShareButtons url={shareUrlFor(data.shareToken)} text={`うろ覚えの「${data.pokemon.name}」次は何のポケモン？👇`} />
+        <ShareButtons url={shareUrlFor(data.shareToken)} text={shareText} />
       </section>
 
       <div className="center">
         <ReportButton submissionId={data.id} />
+      </div>
+
+      <div className="sticky-bar">
+        {data.next ? (
+          <Link className="btn btn-big sticky-btn" to={`/r/${data.shareToken}/draw`}>
+            「{data.next.name}」を描く
+            <span className="sticky-sub">#{data.depth + 1}</span>
+          </Link>
+        ) : (
+          <p className="sticky-goal">🏁 1025匹目！このリレーはゴールです</p>
+        )}
       </div>
     </div>
   );

@@ -15,6 +15,8 @@ type Phase = "ready" | "loading" | "drawing" | "confirm" | "posting";
 interface Topic {
   pokemon: PokemonRef;
   depth: number;
+  /** そのさらに次のポケモン（共有カードに「次は〇〇」と書く） */
+  following: PokemonRef | null;
 }
 
 /** 描画中はページのスクロール・ピンチズーム（ページ全体の）を止める */
@@ -38,7 +40,6 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const streak = Math.max(Math.floor(Number(search.get("streak"))) || 1, 1);
-  const autoStart = search.get("go") === "1";
 
   const [phase, setPhase] = useState<Phase>("ready");
   const [topic, setTopic] = useState<Topic | null>(null);
@@ -61,7 +62,10 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
     apiGet<StartData>(`/start/${dex}`)
       .then((d) => {
         setStartInfo(d);
-        if (d.allowed) setTopic({ pokemon: { id: d.pokemon.id, name: d.pokemon.name }, depth: 1 });
+        if (d.allowed) {
+          setTopic({ pokemon: { id: d.pokemon.id, name: d.pokemon.name }, depth: 1, following: d.following });
+          setPhase("drawing");
+        }
       })
       .catch((e: ApiError) => setFatal({ message: e.message, status: e.status }));
   }, [mode, dex]);
@@ -72,7 +76,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       setPhase("loading");
       try {
         const next = await apiGet<NextData>(`/r/${token}/next`);
-        setTopic({ pokemon: next.pokemon, depth: next.depth });
+        setTopic({ pokemon: next.pokemon, depth: next.depth, following: next.following });
       } catch (e) {
         const err = e as ApiError;
         setFatal({ message: err.message, status: err.status });
@@ -82,8 +86,9 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
     setPhase("drawing");
   }, [mode, token]);
 
+  // 次のお題は秘密にしないので、開いたらすぐ描きはじめる
   useEffect(() => {
-    if (mode === "relay" && autoStart && phase === "ready") void begin();
+    if (mode === "relay" && phase === "ready") void begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -112,7 +117,12 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       const cv = handle.exportCanvas();
       const [image, ogp] = await Promise.all([
         exportDrawing(cv),
-        composeOgp(cv, { pokemonName: topic.pokemon.name, themeName: THEMES[DEFAULT_THEME].name, siteName: config.siteName }),
+        composeOgp(cv, {
+          pokemonName: topic.pokemon.name,
+          nextName: topic.following?.name ?? null,
+          themeName: THEMES[DEFAULT_THEME].name,
+          siteName: config.siteName,
+        }),
       ]);
       const form = new FormData();
       if (mode === "relay") form.set("parent_token", token);
@@ -159,31 +169,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
     );
   }
 
-  if (phase === "ready" || phase === "loading") {
-    return (
-      <div className="panel center ready">
-        {streak > 1 && <p className="streak">連続チャレンジ {streak}匹目</p>}
-        {mode === "start" && topic ? (
-          <>
-            <p className="eyebrow">新しいリレーのスタート</p>
-            <h1 className="topic-name">{topic.pokemon.name}</h1>
-          </>
-        ) : (
-          <>
-            <p className="eyebrow">次のお題は…？</p>
-            <h1 className="topic-name secret">？？？</h1>
-          </>
-        )}
-        <ul className="rules">
-          <li>お手本はありません。思い出しながら描いてね</li>
-          <li>時間制限はありません。じっくり描いてもOK！</li>
-        </ul>
-        <button type="button" className="btn btn-big" onClick={begin} disabled={phase === "loading"}>
-          {phase === "loading" ? "お題を準備中…" : mode === "start" ? "描きはじめる" : "お題を見て描きはじめる"}
-        </button>
-      </div>
-    );
-  }
+  if (phase === "ready" || phase === "loading" || !topic) return <Loading />;
 
   const draftKey = mode === "relay" ? `r:${token}` : `p:${topic?.pokemon.id ?? dex}`;
 
@@ -192,9 +178,9 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       <div className="topic-bar">
         <div className="topic-text">
           <span className="eyebrow">
-            お題（{THEMES[DEFAULT_THEME].name}）{streak > 1 && `・連続 ${streak}匹目`}
+            #{topic.depth}（{THEMES[DEFAULT_THEME].name}）{streak > 1 && `・連続 ${streak}匹目`}
           </span>
-          <strong className="topic-inline">{topic!.pokemon.name}</strong>
+          <strong className="topic-inline">{topic.pokemon.name}</strong>
         </div>
         {phase === "drawing" && (
           <button type="button" className="btn btn-small" onClick={finish}>

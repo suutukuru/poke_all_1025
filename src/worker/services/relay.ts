@@ -118,7 +118,7 @@ export async function checkStartable(
   const first = await getFirstPokemon(db);
   if (first && first.id === pokemon.id) return { allowed: true, reason: null };
   if (!allowEmptyStart) {
-    return { allowed: false, reason: `リレーは1匹目の「${first?.name ?? ""}」から始まります。共有リンクから参加するか、迷子のバトンの続きを描いてください` };
+    return { allowed: false, reason: `リレーは1匹目の「${first?.name ?? ""}」から始まります。共有リンクから参加するか、迷子のリレーの続きを描いてください` };
   }
   if ((await visibleCount(db, pokemon.id)) === 0) return { allowed: true, reason: null };
   return { allowed: false, reason: "このポケモンにはもう投稿があります。共有リンクからリレーに参加してください" };
@@ -145,7 +145,8 @@ export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetai
   const [parent, children, next] = await Promise.all([
     row.parent_id ? getSubmissionById(deps.db, row.parent_id) : Promise.resolve(null),
     deps.db.all<SubmissionRow>(
-      `${SUB_SELECT} WHERE s.parent_id = ? AND s.status = 'visible' ORDER BY s.created_at DESC LIMIT 60`,
+      // 古い順（枝の a, b, c… の順番になる）
+      `${SUB_SELECT} WHERE s.parent_id = ? AND s.status = 'visible' ORDER BY s.created_at ASC, s.id ASC LIMIT 100`,
       [row.id],
     ),
     getNextPokemon(deps.db, row.pokemon_order),
@@ -157,6 +158,7 @@ export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetai
     parent: parent && parent.status === "visible" ? toSummary(deps.config, parent) : null,
     children: children.map((c) => toSummary(deps.config, c)),
     hasNext: next !== null,
+    next: next ? { id: next.id, name: next.name } : null,
     adsAllowed: row.report_count === 0,
   };
 }
@@ -200,7 +202,7 @@ export function listByPokemon(deps: Deps, pokemonId: number, cursor?: string | n
   return pageQuery(deps, `s.pokemon_id = ? AND s.status = 'visible'`, [pokemonId], cursor, limit);
 }
 
-/** 迷子のバトン：一定時間子がついていない visible 投稿（最後のポケモンは除く） */
+/** 迷子のリレー：一定時間子がついていない visible 投稿（最後のポケモンは除く） */
 export function listBatons(deps: Deps, cursor?: string | null, limit = 24) {
   const threshold = new Date(deps.now().getTime() - deps.config.batonHours * 3600_000).toISOString();
   return pageQuery(

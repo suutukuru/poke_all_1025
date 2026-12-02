@@ -42,8 +42,11 @@ function fitText(c: CanvasRenderingContext2D, text: string, maxWidth: number, ma
   return size;
 }
 
-/** SNSカード用のOGP画像（1200x630 JPEG。DB容量を節約するため）。自分の絵＋お題名＋テーマ＋「次は何のポケモン？」 */
-export async function composeOgp(drawing: HTMLCanvasElement, opts: { pokemonName: string; themeName: string; siteName: string }) {
+/** SNSカード用のOGP画像（1200x630 JPEG。DB容量を節約するため）。自分の絵＋お題名＋テーマ＋「次は〇〇！」 */
+export async function composeOgp(
+  drawing: HTMLCanvasElement,
+  opts: { pokemonName: string; nextName: string | null; themeName: string; siteName: string },
+) {
   const cv = document.createElement("canvas");
   cv.width = OGP_WIDTH;
   cv.height = OGP_HEIGHT;
@@ -92,19 +95,19 @@ export async function composeOgp(drawing: HTMLCanvasElement, opts: { pokemonName
   const nameSize = fitText(c, opts.pokemonName, tw, 92);
   c.fillText(opts.pokemonName, tx, 176 + nameSize + 12);
 
-  // 「次は何のポケモン？」の吹き出し
+  // 「次は〇〇！」の吹き出し
   const by = 360;
   roundRect(c, tx - 6, by, tw + 12, 120, 24);
   c.fillStyle = "#3b2f2f";
   c.fill();
   c.fillStyle = "#fff";
-  const q = "次は何のポケモン？";
+  const q = opts.nextName ? `次は「${opts.nextName}」！` : "1025匹目！ゴール！";
   fitText(c, q, tw - 40, 52);
   c.fillText(q, tx + 18, by + 80);
 
   c.fillStyle = "#3b2f2f";
   c.font = `700 28px ${FONT}`;
-  c.fillText(`#${HASHTAG}  うろ覚えで描いてつなごう`, tx, 560, tw);
+  c.fillText(`#${HASHTAG}  みんなで1025匹つなごう`, tx, 560, tw);
 
   for (const q of [0.85, 0.7, 0.5]) {
     const blob = await toBlob(cv, "image/jpeg", q);

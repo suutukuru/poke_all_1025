@@ -4,7 +4,7 @@ import type { SubmissionSummary } from "../../shared/types";
 export function SubmissionCard({ s, showName = true, to }: { s: SubmissionSummary; showName?: boolean; to?: string }) {
   return (
     <Link to={to ?? `/s/${s.id}`} className="card">
-      <img src={s.imageUrl} alt={`うろ覚えの${s.pokemon.name}`} loading="lazy" width={512} height={512} />
+      <img src={s.imageUrl} alt={`${s.pokemon.name}の絵`} loading="lazy" width={512} height={512} />
       <span className="card-meta">
         {showName && <strong className="card-name">{s.pokemon.name}</strong>}
         <span className="theme-tag" title={`テーマ：${s.theme.name}`}>

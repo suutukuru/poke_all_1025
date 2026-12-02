@@ -17,7 +17,7 @@ export function Layout() {
             ホーム
           </NavLink>
           <NavLink to="/dex">ずかん</NavLink>
-          <NavLink to="/batons">迷子のバトン</NavLink>
+          <NavLink to="/batons">迷子のリレー</NavLink>
         </nav>
       </header>
       <main className="main">

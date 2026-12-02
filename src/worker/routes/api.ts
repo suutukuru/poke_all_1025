@@ -98,9 +98,11 @@ api.get("/start/:dex", async (c) => {
   const pokemon = await getPokemon(c.var.deps.db, Number(c.req.param("dex")));
   if (!pokemon || !pokemon.is_active) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
   const check = await checkStartable(c.var.deps.db, pokemon, c.var.deps.config.allowEmptyStart);
+  const following = await getNextPokemon(c.var.deps.db, pokemon.order);
   const body: StartData = {
     pokemon: { id: pokemon.id, name: pokemon.name, generation: pokemon.generation },
     ...check,
+    following: following ? { id: following.id, name: following.name } : null,
   };
   return c.json(body, 200, { "Cache-Control": "no-store" });
 });
@@ -117,6 +119,7 @@ api.get("/r/:token", (c) =>
       parent: toSummary(c.var.deps.config, parent),
       shareToken: parent.share_token,
       hasNext: next !== null,
+      next: next ? { id: next.id, name: next.name } : null,
       adsAllowed: parent.report_count === 0,
     };
     return c.json(body);
@@ -131,7 +134,12 @@ api.get("/r/:token/next", async (c) => {
   if (!parent) throw new HttpError(404, "このバトンは見つからないか、無効になっています", "not_found");
   const next = await getNextPokemon(c.var.deps.db, parent.pokemon_order);
   if (!next) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
-  const body: NextData = { pokemon: { id: next.id, name: next.name }, depth: parent.depth + 1 };
+  const following = await getNextPokemon(c.var.deps.db, next.order);
+  const body: NextData = {
+    pokemon: { id: next.id, name: next.name },
+    depth: parent.depth + 1,
+    following: following ? { id: following.id, name: following.name } : null,
+  };
   return c.json(body, 200, { "Cache-Control": "no-store" });
 });
 

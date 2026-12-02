@@ -1,49 +1,17 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { useApi, useTitle } from "../hooks";
+import { useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useApi } from "../hooks";
 import { ErrorView, Loading } from "../components/Status";
-import { AdSlot } from "../components/AdSlot";
-import { config } from "../config";
 import type { LandingData } from "../../shared/types";
 
+/** 共有リンク（/r/{token}）：その絵の詳細ページを開く（SNSのカード表示はサーバー側でこのURLに付けている） */
 export function LandingPage() {
   const { token = "" } = useParams();
   const navigate = useNavigate();
   const { data, error } = useApi<LandingData>(`/r/${encodeURIComponent(token)}`);
-  useTitle(data ? `「${data.parent.pokemon.name}」からのバトン — ${config.siteName}` : null);
-
+  useEffect(() => {
+    if (data) navigate(`/s/${data.parent.id}`, { replace: true });
+  }, [data, navigate]);
   if (error) return <ErrorView message={error.message} status={error.status} />;
-  if (!data) return <Loading />;
-  const { parent } = data;
-
-  return (
-    <div className="landing">
-      <p className="eyebrow center">バトンが届きました！</p>
-      <div className="panel center">
-        <p className="landing-head">
-          <span className="theme-tag big">{parent.theme.name}</span>
-          <strong>「{parent.pokemon.name}」</strong>
-          {parent.nickname && <span className="muted">（{parent.nickname}）</span>}
-        </p>
-        <img className="hero-img" src={parent.imageUrl} alt={`うろ覚えの${parent.pokemon.name}`} width={512} height={512} />
-        {data.hasNext ? (
-          <>
-            <p className="landing-lead">
-              次のお題は<strong>描くボタンを押すまでヒミツ</strong>。
-              <br />
-              お手本なしのうろ覚えで描いて、バトンをつなごう！
-            </p>
-            <button type="button" className="btn btn-big" onClick={() => navigate(`/r/${token}/draw?go=1`)}>
-              「{parent.pokemon.name}」の次を描く
-            </button>
-          </>
-        ) : (
-          <p className="landing-lead">🎉 このリレーは最後のポケモンまでたどり着きました！</p>
-        )}
-        <p>
-          <Link to={`/s/${parent.id}`}>この絵の詳細・つながりを見る</Link>
-        </p>
-      </div>
-      <AdSlot show={data.adsAllowed} />
-    </div>
-  );
+  return <Loading />;
 }

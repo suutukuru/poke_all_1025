@@ -115,15 +115,27 @@ describe("子投稿のお題検証", () => {
   });
 });
 
-describe("リンク着地では次のお題を伏せる", () => {
-  it("/api/r/:token は次のポケモン名を含まず、/next で初めて返す", async () => {
+describe("次のお題", () => {
+  it("リンク着地・詳細で次のポケモンがわかり、/next はさらに次も返す", async () => {
     const ctx = setup();
     const root = await post(ctx, { start: 25, pokemonId: 25 });
     const landing = await get(ctx, `/api/r/${root.body.shareToken}`);
-    expect(landing.status).toBe(200);
-    expect(JSON.stringify(landing.body)).not.toContain("フシギダネ");
+    expect(landing.body.next).toEqual({ id: 1, name: "フシギダネ" });
+    expect((await get(ctx, `/api/s/${root.body.id}`)).body.next).toEqual({ id: 1, name: "フシギダネ" });
     const next = await get(ctx, `/api/r/${root.body.shareToken}/next`);
-    expect(next.body).toEqual({ pokemon: { id: 1, name: "フシギダネ" }, depth: 2 });
+    expect(next.body).toEqual({ pokemon: { id: 1, name: "フシギダネ" }, depth: 2, following: { id: 4, name: "ヒトカゲ" } });
+    expect((await get(ctx, "/api/start/25")).body.following).toEqual({ id: 1, name: "フシギダネ" });
+  });
+
+  it("枝（子）は古い順に並ぶ", async () => {
+    const ctx = setup();
+    const root = await post(ctx, { start: 25, pokemonId: 25 });
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      ctx.clock.now = new Date(ctx.clock.now.getTime() + 1000);
+      ids.push((await post(ctx, { parentToken: root.body.shareToken, pokemonId: 1, anon: anonToken(20 + i) })).body.id!);
+    }
+    expect((await get(ctx, `/api/s/${root.body.id}`)).body.children.map((c: any) => c.id)).toEqual(ids);
   });
 
   it("全ポケモン一覧は図鑑番号順で、お題順を含まない", async () => {

@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useApi, useTitle } from "../hooks";
 import { SubmissionCard, SubmissionGrid } from "../components/SubmissionGrid";
 import { ErrorView, Loading } from "../components/Status";
@@ -9,9 +8,7 @@ import type { HomeData } from "../../shared/types";
 
 export function HomePage() {
   const { data, error } = useApi<HomeData>("/home");
-  const [q, setQ] = useState("");
-  const navigate = useNavigate();
-  useTitle(`${config.siteName} — うろ覚えで描いてつなぐお絵描きリレー`);
+  useTitle(`${config.siteName} — みんなで1025匹つなぐお絵描きリレー`);
 
   if (error) return <ErrorView message={error.message} />;
   if (!data) return <Loading />;
@@ -24,83 +21,66 @@ export function HomePage() {
       </div>
     );
   }
-  const pct = progress.total ? Math.round((progress.posted / progress.total) * 1000) / 10 : 0;
+  // 目標：1つのリレーで1025匹つなぐ。いちばん長いリレーがどこまで来ているか
+  const best = data.longest[0]?.depth ?? 0;
+  const pct = Math.round((best / progress.total) * 1000) / 10;
 
   return (
     <div className="home">
       <section className="hero panel">
-        <h1 className="hero-title">名前だけ見て、うろ覚えで描いて、次の人へ。</h1>
+        <h1 className="hero-title">みんなで{progress.total}匹つなごう</h1>
         <p className="hero-lead">
-          お題の順番は「ポケモンオールスターズ1025」の歌に出てくる順。
-          お手本なしで描いた絵を共有すると、リンクを開いた人に<strong>次のポケモン</strong>のお題が届きます。
-          みんなで1025匹をつなごう！
+          「ポケモンオールスターズ1025」の歌の順番で、1匹ずつ絵を描いて次の人にバトンをつなぐお絵描きリレーです。
         </p>
-        <div className="progress" aria-label="全体の進捗">
+        <div className="progress" aria-label="いちばん長いリレーの進み具合">
+          <p className="progress-caption">いちばん長いリレー</p>
           <div className="progress-numbers">
-            <span className="progress-big">{progress.posted.toLocaleString()}</span>
+            <span className="progress-big">{best.toLocaleString()}</span>
             <span> / {progress.total.toLocaleString()} 匹</span>
             <span className="progress-pct">{pct}%</span>
           </div>
           <div className="progress-bar">
             <div className="progress-fill" style={{ width: `${pct}%` }} />
           </div>
-          <p className="muted small">投稿があるポケモンの数</p>
+          <p className="muted small">描かれたポケモン：{progress.posted.toLocaleString()}種類</p>
         </div>
-        {data.firstPokemon && (
-          <Link className="btn btn-big" to={`/p/${data.firstPokemon.id}/draw`}>
-            1匹目の「{data.firstPokemon.name}」から新しいリレーを始める
-          </Link>
-        )}
       </section>
 
-      <form
-        className="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          navigate(`/dex?q=${encodeURIComponent(q)}`);
-        }}
-      >
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ポケモンの名前で探す" aria-label="名前で検索" />
-        <button className="btn btn-small" type="submit">
-          検索
-        </button>
-      </form>
-
-      {data.empty.length > 0 && (
-        <section>
-          <h2 className="section-title">まだ誰も描いていないお題</h2>
-          <p className="muted">ここからはリンクなしで新しいリレーを始められます。</p>
-          <div className="chips">
-            {data.empty.map((p) => (
-              <Link key={p.id} className="chip" to={`/p/${p.id}/draw`}>
-                {p.name}
-              </Link>
-            ))}
+      {data.firstPokemon && (
+        <>
+          <h2 className="home-label">さいしょからはじめる</h2>
+          <div className="start-box">
+            <Link className="btn" to={`/p/${data.firstPokemon.id}/draw`}>
+              「{data.firstPokemon.name}」を描く
+            </Link>
+            <span className="muted small">1匹目から、新しいリレーをはじめます</span>
           </div>
-        </section>
+        </>
       )}
 
-
-      <AdSlot />
+      <h2 className="home-label">つづきからはじめる</h2>
+      <p className="muted small home-label-note">絵を開いて、画面の下の「〇〇を描く」からつなげます。</p>
 
       <section>
-        <h2 className="section-title">
+        <h3 className="section-title">
           最近の投稿 <Link to="/recent" className="more">もっと見る</Link>
-        </h2>
+        </h3>
         <SubmissionGrid items={data.recent} empty="まだ投稿がありません。最初の1枚を描こう！" />
       </section>
 
       <section>
-        <h2 className="section-title">
-          迷子のバトン <Link to="/batons" className="more">もっと見る</Link>
-        </h2>
-        <p className="muted">しばらく続きが描かれていない絵です。誰でも続きを描けます。</p>
-        <SubmissionGrid items={data.batons} empty="迷子のバトンはありません" />
+        <h3 className="section-title">
+          迷子のリレー <Link to="/batons" className="more">もっと見る</Link>
+        </h3>
+        <p className="muted small">しばらく続きが描かれていないリレーです。誰でも続きを描けます。</p>
+        <SubmissionGrid items={data.batons} empty="迷子のリレーはありません" />
       </section>
+
+      <AdSlot />
 
       {data.longest.length > 0 && (
         <section>
-          <h2 className="section-title">長く続いているリレー</h2>
+          <h3 className="section-title">長く続いているリレー</h3>
           <ol className="ranking">
             {data.longest.map((s, i) => (
               <li key={s.id}>

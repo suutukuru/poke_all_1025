@@ -29,7 +29,8 @@ export function DonePage() {
   if (!token || !name) return <Loading />;
 
   const url = shareUrlFor(token);
-  const text = `うろ覚えで「${name}」を描いたよ！次は何のポケモン？👇 続きを描いてね`;
+  const nextName = data?.next?.name;
+  const text = nextName ? `「${name}」を描いたよ！次は「${nextName}」！続きを描いてつなごう👇` : `「${name}」を描いたよ！`;
   const canContinue = data?.hasNext === true;
 
   return (
@@ -41,7 +42,7 @@ export function DonePage() {
           <strong>「{name}」</strong>
         </p>
         <h2 className="section-title">バトンを次の人へ</h2>
-        <p className="muted">このリンクを開いた人は、次のポケモンを描くことになります（お題は開くまでヒミツ）。</p>
+        <p className="muted">{nextName ? `このリンクを開いた人が「${nextName}」を描いてつなぎます。` : "このリンクで描いた絵を見てもらえます。"}</p>
         <ShareButtons url={url} text={text} />
       </div>
 
@@ -51,8 +52,8 @@ export function DonePage() {
             <p>
               まだ描ける？ <strong>連続チャレンジ</strong>{streak > 1 && `（いま${streak}匹連続）`}
             </p>
-            <Link className="btn" to={`/r/${token}/draw?go=1&streak=${streak + 1}`}>
-              続けて次のお題を描く
+            <Link className="btn" to={`/r/${token}/draw?streak=${streak + 1}`}>
+              続けて「{nextName}」を描く
             </Link>
             <p className="fine">続けて描いた場合は、最後に描いた絵のリンクを共有してね。</p>
           </>
