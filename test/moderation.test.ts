@@ -227,3 +227,29 @@ describe("いいね", () => {
     expect((await like(ctx, s.body.id!, anonToken(1))).status).toBe(404);
   });
 });
+
+describe("注目のリレー（ホームの一番上）", () => {
+  it("いちばん伸びているリレーと、いちばん多くの人が関わっているリレーを返す", async () => {
+    const ctx = setup();
+    // リレーA：1人で4匹（いちばん長い）
+    let a = await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(1) });
+    const aRoot = a.body.id;
+    for (const pid of [1, 4, 7]) a = await post(ctx, { parentToken: a.body.shareToken, pokemonId: pid, anon: anonToken(1) });
+    // リレーB：3人で3匹（人数がいちばん多い）
+    let b = await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(2) });
+    const bRoot = b.body.id;
+    b = await post(ctx, { parentToken: b.body.shareToken, pokemonId: 1, anon: anonToken(3) });
+    b = await post(ctx, { parentToken: b.body.shareToken, pokemonId: 4, anon: anonToken(4) });
+    const f = (await get(ctx, "/api/home")).body.featured;
+    expect(f.longest).toMatchObject({ rootId: aRoot, length: 4, people: 1, tip: { id: a.body.id } });
+    expect(f.mostPeople).toMatchObject({ rootId: bRoot, length: 3, people: 3, tip: { id: b.body.id } });
+  });
+
+  it("同じ人が何枚描いても1人として数える", async () => {
+    const ctx = setup();
+    let a = await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(1) });
+    a = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1, anon: anonToken(1) });
+    a = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 4, anon: anonToken(2) });
+    expect((await get(ctx, "/api/home")).body.featured.mostPeople.people).toBe(2);
+  });
+});

@@ -13,6 +13,7 @@ import type {
   SubmissionStatus,
   SubmissionSummary,
   ThemeInfo,
+  FeaturedRelay,
 } from "../../shared/types";
 import { randomToken, ulid } from "../lib/ids";
 import { DEFAULT_THEME, SONG_VIDEOS, THEMES, THEME_LIST, songMomentUrl, themeOf } from "../../shared/themes";
@@ -263,7 +264,7 @@ export async function getHome(deps: Deps): Promise<HomeData> {
     listLongest(deps, 5),
     getFirstPokemon(deps.db),
   ]);
-  const themes = await listThemes(deps.db);
+  const [themes, featured] = await Promise.all([listThemes(deps.db), getFeatured(deps, longest[0] ?? null)]);
   return {
     progress: { posted: progress?.posted ?? 0, total: progress?.total ?? 0 },
     recent: recent.items,
@@ -272,7 +273,34 @@ export async function getHome(deps: Deps): Promise<HomeData> {
     longest,
     firstPokemon: first ? { id: first.id, name: first.name } : null,
     themes,
+    featured,
   };
+}
+
+/** 注目のリレー：いちばん伸びているリレーと、いちばん多くの人が関わっているリレー */
+async function getFeatured(deps: Deps, longestTip: SubmissionSummary | null): Promise<HomeData["featured"]> {
+  const peopleOf = async (rootId: string) =>
+    (await deps.db.first<{ people: number }>(`SELECT people FROM relay_stats WHERE root_id = ?`, [rootId]))?.people ?? 1;
+  const tipOf = (rootId: string) =>
+    deps.db.first<SubmissionRow>(`${SUB_SELECT} WHERE s.root_id = ? AND s.status = 'visible' ORDER BY s.depth DESC, s.created_at ASC LIMIT 1`, [rootId]);
+
+  let longest: FeaturedRelay | null = null;
+  if (longestTip) {
+    const row = await getSubmissionById(deps.db, longestTip.id);
+    if (row) longest = { rootId: row.root_id, tip: longestTip, length: longestTip.depth, people: await peopleOf(row.root_id) };
+  }
+
+  let mostPeople: FeaturedRelay | null = null;
+  // 人数の多い順に見て、表示できる絵が残っている最初のリレー
+  const candidates = await deps.db.all<{ root_id: string; people: number }>(`SELECT root_id, people FROM relay_stats ORDER BY people DESC, root_id ASC LIMIT 5`);
+  for (const c of candidates) {
+    const tip = await tipOf(c.root_id);
+    if (tip) {
+      mostPeople = { rootId: c.root_id, tip: toSummary(deps.config, tip), length: tip.depth, people: c.people };
+      break;
+    }
+  }
+  return { longest, mostPeople };
 }
 
 /** モード一覧：それぞれの1匹目と匹数（CSV未投入のモードは total = 0 で「準備中」） */
@@ -429,6 +457,13 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
       ],
     },
     statsDelta(placement.pokemon.id, 1),
+    // リレーの参加人数（同じ人は1回だけ数える）
+    { sql: `INSERT OR IGNORE INTO relay_people (root_id, author_token_hash) VALUES (?, ?)`, params: [placement.rootId ?? id, input.authorTokenHash] },
+    {
+      sql: `INSERT INTO relay_stats (root_id, people) VALUES (?1, (SELECT COUNT(*) FROM relay_people WHERE root_id = ?1))
+            ON CONFLICT(root_id) DO UPDATE SET people = excluded.people`,
+      params: [placement.rootId ?? id],
+    },
   ];
   if (placement.parent) {
     statements.push({ sql: `UPDATE submissions SET child_count = child_count + 1 WHERE id = ?`, params: [placement.parent.id] });

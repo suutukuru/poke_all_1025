@@ -56,6 +56,18 @@ export interface HomeData {
   longest: SubmissionSummary[];
   firstPokemon: PokemonRef | null;
   themes: ThemeInfo[];
+  /** ホームの一番上に出す注目のリレー */
+  featured: { longest: FeaturedRelay | null; mostPeople: FeaturedRelay | null };
+}
+
+export interface FeaturedRelay {
+  rootId: string;
+  /** いちばん先まで伸びている絵 */
+  tip: SubmissionSummary;
+  /** 何匹つながっているか */
+  length: number;
+  /** 何人が関わっているか */
+  people: number;
 }
 
 export interface ThemeInfo {

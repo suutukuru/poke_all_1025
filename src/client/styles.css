@@ -438,3 +438,19 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .marks-shift { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .marks-shift input { width: 70px; padding: 2px 6px; border: 2px solid var(--ink); border-radius: 6px; }
 .pokemon-links { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 8px; font-size: .85rem; }
+
+/* ホーム一番上：注目のリレー */
+.featured { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 8px; }
+.featured.one { grid-template-columns: 1fr; }
+/* 1枚のときは横長：左に絵、右に説明 */
+.featured.one .featured-card { display: grid; grid-template-columns: 132px 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 12px; row-gap: 4px; align-items: start; }
+.featured.one .featured-card img { grid-row: 1 / span 4; grid-column: 1; }
+.featured.one .featured-badges, .featured.one .featured-stats, .featured.one .featured-tip, .featured.one .featured-next { grid-column: 2; }
+.featured-card { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: 3px 3px 0 var(--ink); padding: 8px; color: var(--ink); text-decoration: none; min-width: 0; }
+.featured-card img { width: 100%; aspect-ratio: 1; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.featured-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.featured-badge { background: var(--primary); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: .7rem; font-weight: 800; white-space: nowrap; }
+.featured-stats { font-size: .8rem; line-height: 1.4; }
+.featured-stats strong { font-size: 1.05rem; }
+.featured-tip { font-size: .72rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.featured-next { font-size: .75rem; font-weight: 800; color: var(--primary); }

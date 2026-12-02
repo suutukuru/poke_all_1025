@@ -43,5 +43,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0011_shift_allstars_marks_half.sql",
     "sql": "-- 一度きりのデータ更新：オールスターズ1025の「呼ばれる瞬間」の記録を、すべてさらに0.5秒遅くする\nUPDATE song_marks SET seconds = seconds + 0.5 WHERE theme = 'allstars';\n"
+  },
+  {
+    "name": "0012_relay_people.sql",
+    "sql": "-- リレーごとの参加人数（異なる匿名トークンの数）。ホームの「いちばん多くの人が関わっているリレー」に使う\nCREATE TABLE IF NOT EXISTS relay_people (\n  root_id TEXT NOT NULL,\n  author_token_hash TEXT NOT NULL,\n  PRIMARY KEY (root_id, author_token_hash)\n);\nCREATE TABLE IF NOT EXISTS relay_stats (\n  root_id TEXT PRIMARY KEY,\n  people INTEGER NOT NULL DEFAULT 0\n);\nCREATE INDEX IF NOT EXISTS idx_relay_stats_people ON relay_stats(people);\n\n-- すでにある投稿から数えておく\nINSERT OR IGNORE INTO relay_people (root_id, author_token_hash) SELECT DISTINCT root_id, author_token_hash FROM submissions;\nINSERT OR REPLACE INTO relay_stats (root_id, people) SELECT root_id, COUNT(*) FROM relay_people GROUP BY root_id;\n"
   }
 ];

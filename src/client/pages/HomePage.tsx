@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ModeModal } from "../components/ModeModal";
+import { FeaturedRelays } from "../components/FeaturedRelays";
 import { load, loadFromMemory, save, saveFromMemory } from "../storage";
 import { MemoryTag } from "../components/MemoryTag";
 import { useApi, useTitle } from "../hooks";
@@ -33,6 +34,26 @@ export function HomePage() {
 
   return (
     <div className="home">
+      <FeaturedRelays featured={data.featured} />
+
+      <h2 className="home-label">つづきからはじめる</h2>
+      <p className="muted small home-label-note">絵を開いて、画面の下の「〇〇を描く」からつなげます。</p>
+
+      <section>
+        <h3 className="section-title">
+          最近の投稿 <Link to="/recent" className="more">もっと見る</Link>
+        </h3>
+        <SubmissionGrid items={data.recent} empty="まだ投稿がありません。最初の1枚を描こう！" />
+      </section>
+
+      <section>
+        <h3 className="section-title">
+          迷子のリレー <Link to="/batons" className="more">もっと見る</Link>
+        </h3>
+        <p className="muted small">しばらく続きが描かれていないリレーです。誰でも続きを描けます。</p>
+        <SubmissionGrid items={data.batons} empty="迷子のリレーはありません" />
+      </section>
+
       <h2 className="home-label">さいしょからはじめる</h2>
       {mode?.first && (
         <div className="start-box">
@@ -66,25 +87,7 @@ export function HomePage() {
         />
       )}
 
-      <h2 className="home-label">つづきからはじめる</h2>
-      <p className="muted small home-label-note">絵を開いて、画面の下の「〇〇を描く」からつなげます。</p>
-
-      <section>
-        <h3 className="section-title">
-          最近の投稿 <Link to="/recent" className="more">もっと見る</Link>
-        </h3>
-        <SubmissionGrid items={data.recent} empty="まだ投稿がありません。最初の1枚を描こう！" />
-      </section>
-
-      <section>
-        <h3 className="section-title">
-          迷子のリレー <Link to="/batons" className="more">もっと見る</Link>
-        </h3>
-        <p className="muted small">しばらく続きが描かれていないリレーです。誰でも続きを描けます。</p>
-        <SubmissionGrid items={data.batons} empty="迷子のリレーはありません" />
-      </section>
-
-      <AdSlot name="ホーム：迷子のリレーと長く続いているリレーの間" />
+      <AdSlot name="ホーム：さいしょからはじめると長く続いているリレーの間" />
 
       {data.longest.length > 0 && (
         <section>
