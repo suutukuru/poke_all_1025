@@ -373,8 +373,10 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     if (e) mainCtx().putImageData(e.after, e.x, e.y);
     afterChange();
   };
+  // ブラウザ標準の confirm() は、スマホのアプリ内ブラウザ等で表示されないことがあるので、画面内で確認する
+  const [confirmClear, setConfirmClear] = useState(false);
   const clearAll = () => {
-    if (!confirm("全部消しますか？（元に戻すで戻せます）")) return;
+    setConfirmClear(false);
     const c = mainCtx();
     const before = c.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     c.fillStyle = BG;
@@ -487,6 +489,8 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     const vp = viewportRef.current!;
 
     const onDown = (e: PointerEvent) => {
+      // 確認ボックスの上の操作は、描画としては扱わない
+      if ((e.target as HTMLElement).closest?.(".clear-confirm")) return;
       if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
       e.preventDefault();
       try {
@@ -711,7 +715,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
           ＋
         </button>
         <span className="spacer" />
-        <button type="button" className="icon-btn" onClick={clearAll} disabled={!!xform} aria-label="全消去" title="全消去">
+        <button type="button" className="icon-btn" onClick={() => setConfirmClear((v) => !v)} disabled={!!xform} aria-label="全消去" title="全消去">
           🗑
         </button>
         <button type="button" className={`icon-btn${showSettings ? " is-on" : ""}`} onClick={() => setShowSettings((v) => !v)} aria-label="設定" title="設定">
@@ -737,6 +741,20 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
         </div>
         {xform && <div className="xform-banner">絵の大きさを調整中</div>}
         {notice && <div className="studio-notice">{notice}</div>}
+        {confirmClear && (
+          <div className="clear-confirm" role="alertdialog" aria-label="全消去の確認">
+            <p>全部消しますか？</p>
+            <p className="fine">「戻す」で元に戻せます</p>
+            <div className="row">
+              <button type="button" className="btn btn-small btn-ghost" onClick={() => setConfirmClear(false)}>
+                やめる
+              </button>
+              <button type="button" className="btn btn-small btn-danger" onClick={clearAll}>
+                全部消す
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {showSettings && (
