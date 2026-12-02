@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { adminFetch, setAdminPassword } from "../api";
 import { REPORT_REASONS, type ReportReason } from "../../shared/constants";
 import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
@@ -135,6 +136,11 @@ export function AdminPage() {
         </button>
       </p>
       {msg && <p className="notice">{msg}</p>}
+      <p>
+        <Link to="/admin/marks" className="btn btn-small btn-ghost">
+          ♪ 曲のタイミング記録（ポケモンが呼ばれる瞬間）
+        </Link>
+      </p>
 
       <section className={`panel${pokemons && pokemons.active === 0 ? " needs-setup" : ""}`}>
         <h2 className="section-title">お題データ</h2>

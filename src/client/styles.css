@@ -407,3 +407,27 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .ad-preview-box small { font-weight: 400; }
 .done-name { margin: 0; }
 .zukan-link { margin: 2px 0 8px; font-size: .85rem; }
+
+.song-link { margin: 6px 0 0; font-size: .85rem; text-align: center; }
+
+/* 曲のタイミング記録（管理） */
+.marks { max-width: 760px; margin: 0 auto; }
+.marks-head { justify-content: space-between; margin-bottom: 8px; }
+.marks-head select { padding: 4px 8px; border-radius: 8px; border: 2px solid var(--ink); }
+.marks-player { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+.marks-player > div, .marks-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+.marks-now { margin-bottom: 12px; }
+.marks-name { font-size: 2rem; font-weight: 900; margin: 0 0 4px; }
+.marks-buttons { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.marks-hit { min-width: 160px; font-size: 1.3rem; }
+.marks-offset input { width: 70px; margin: 0 4px; padding: 2px 6px; border: 2px solid var(--ink); border-radius: 6px; }
+.marks-list-head { justify-content: space-between; margin: 0 0 4px; }
+.marks-list { max-height: 50vh; overflow-y: auto; background: var(--surface); border: 2px solid var(--ink); border-radius: 12px; }
+.mark-row { display: grid; grid-template-columns: 48px 1fr 80px auto; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.mark-row.is-current { background: #fff3c4; font-weight: 800; }
+.mark-row.is-warn .mark-time { color: var(--danger); font-weight: 800; }
+.mark-no { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mark-time { font-variant-numeric: tabular-nums; }
+.mark-actions { display: flex; gap: 3px; }
+.mark-actions button { border: 1.5px solid var(--ink); background: #fff; border-radius: 6px; padding: 2px 6px; font-size: .75rem; cursor: pointer; }
+.mark-actions button:disabled { opacity: .3; }

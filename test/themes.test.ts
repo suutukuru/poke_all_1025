@@ -92,3 +92,35 @@ describe("いえるかな等の順番CSVの取り込みSQL（D1 の制限対策�
     expect(statements[1].sql).toMatch(/VALUES \('ierukana', 1, 1\)/);
   });
 });
+
+describe("曲のタイミング（呼ばれる瞬間）", () => {
+  it("管理画面で記録すると詳細に YouTube のリンクが出る。消すと出なくなる", async () => {
+    const ctx = setup();
+    const headers = { "Content-Type": "application/json", "X-Admin-Request": "1" };
+    const list = (await (await ctx.app.request("/api/admin/marks?theme=allstars", {}, {} as Env)).json()) as any;
+    expect(list.videoId).toBe("PqOBtBOsB_I");
+    expect(list.items.map((r: any) => r.name)).toEqual(["ピカチュウ", "フシギダネ", "ヒトカゲ", "ゼニガメ", "イーブイ"]);
+    expect(list.items[0].seconds).toBeNull();
+
+    const marks = list.items.map((r: any, i: number) => ({ pokemonId: r.pokemonId, seconds: 10.25 + i * 1.5 }));
+    const put = await ctx.app.request("/api/admin/marks", { method: "PUT", headers, body: JSON.stringify({ theme: "allstars", marks }) }, {} as Env);
+    expect(await put.json()).toEqual({ ok: true, saved: 5, cleared: 0 });
+
+    const s = await post(ctx, { start: 25, pokemonId: 25 });
+    const d = (await get(ctx, `/api/s/${s.body.id}`)).body;
+    expect(d.songMoment).toEqual({ url: "https://youtu.be/PqOBtBOsB_I?t=9", seconds: 10.25 });
+
+    await ctx.app.request("/api/admin/marks", { method: "PUT", headers, body: JSON.stringify({ theme: "allstars", marks: [{ pokemonId: 25, seconds: null }] }) }, {} as Env);
+    ctx.clock.now = new Date(ctx.clock.now.getTime() + 60_000);
+    const s2 = await post(ctx, { start: 25, pokemonId: 25, anon: anonToken(4) });
+    expect((await get(ctx, `/api/s/${s2.body.id}`)).body.songMoment).toBeNull();
+  });
+
+  it("不正な値・動画のないモードは400", async () => {
+    const ctx = setup();
+    const headers = { "Content-Type": "application/json", "X-Admin-Request": "1" };
+    const bad = await ctx.app.request("/api/admin/marks", { method: "PUT", headers, body: JSON.stringify({ theme: "allstars", marks: [{ pokemonId: 25, seconds: -1 }] }) }, {} as Env);
+    expect(bad.status).toBe(400);
+    expect((await ctx.app.request("/api/admin/marks?theme=kanto", {}, {} as Env)).status).toBe(400);
+  });
+});

@@ -12,6 +12,7 @@ import { DexPage } from "./pages/DexPage";
 import { ListPage } from "./pages/ListPage";
 import { NotFoundPage, PrivacyPage, TermsPage } from "./pages/LegalPages";
 import { AdminPage } from "./pages/AdminPage";
+import { SongMarksPage } from "./pages/SongMarksPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -41,6 +42,7 @@ export function App() {
           <Route path="terms" element={<TermsPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="admin" element={<AdminPage />} />
+          <Route path="admin/marks" element={<SongMarksPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

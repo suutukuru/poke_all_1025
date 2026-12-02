@@ -64,3 +64,13 @@ export const DEFAULT_THEME = "allstars";
 export function themeOf(slug: string | null | undefined): ThemeDef {
   return (slug && THEMES[slug]) || THEMES[DEFAULT_THEME];
 }
+
+/** テーマごとの曲の公式動画（YouTube の動画ID）。ポケモンが呼ばれる瞬間へのリンクに使う */
+export const SONG_VIDEOS: Record<string, string> = {
+  allstars: "PqOBtBOsB_I",
+};
+
+/** YouTube の指定秒数から再生するURL（呼ばれる少し前から再生する） */
+export function songMomentUrl(videoId: string, seconds: number) {
+  return `https://youtu.be/${videoId}?t=${Math.max(0, Math.floor(seconds) - 1)}`;
+}

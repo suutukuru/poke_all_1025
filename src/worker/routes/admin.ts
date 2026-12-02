@@ -5,7 +5,8 @@ import { verifyAccessJwt } from "../lib/access";
 import { ULID_RE } from "../lib/ids";
 import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
 import { buildSeedStatements, parsePokemonCsv } from "../../shared/pokemonCsv";
-import { THEMES, THEME_LIST } from "../../shared/themes";
+import { SONG_VIDEOS, THEMES, THEME_LIST } from "../../shared/themes";
+import type { SongMarkRow, SongMarksData } from "../../shared/types";
 import { themeOrderStatements, themeTotal } from "../services/themes";
 
 export const admin = new Hono<AppEnv>();
@@ -165,4 +166,63 @@ admin.post("/pokemons/import", async (c) => {
     await c.var.deps.db.batch(statements);
   }
   return c.json({ ok: true, count: def.kind === "allstars" ? rows.length : await themeTotal(c.var.deps.db, theme) });
+});
+
+/** 曲のタイミング：テーマの順番どおりの全ポケモンと、記録済みの秒数 */
+admin.get("/marks", async (c) => {
+  const theme = c.req.query("theme") ?? "allstars";
+  const def = THEMES[theme];
+  const videoId = SONG_VIDEOS[theme];
+  if (!def || !videoId) throw new HttpError(400, "このモードには曲の動画が設定されていません", "bad_request");
+  const db = c.var.deps.db;
+  const rows =
+    def.kind === "allstars"
+      ? await db.all<SongMarkRow>(
+          `SELECT p."order" AS "order", p.id AS pokemonId, p.name AS name, m.seconds AS seconds
+           FROM pokemons p LEFT JOIN song_marks m ON m.theme = ? AND m.pokemon_id = p.id
+           WHERE p.is_active = 1 ORDER BY p."order"`,
+          [theme],
+        )
+      : await db.all<SongMarkRow>(
+          `SELECT a."order" AS "order", p.id AS pokemonId, p.name AS name, m.seconds AS seconds
+           FROM theme_orders a JOIN pokemons p ON p.id = a.pokemon_id
+           LEFT JOIN song_marks m ON m.theme = a.theme AND m.pokemon_id = p.id
+           WHERE a.theme = ? ORDER BY a."order"`,
+          [theme],
+        );
+  const body: SongMarksData = { theme, videoId, items: rows };
+  return c.json(body);
+});
+
+/** 曲のタイミングを保存（seconds が null の行は記録を消す） */
+admin.put("/marks", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { theme?: string; marks?: { pokemonId: number; seconds: number | null }[] };
+  const theme = body.theme ?? "";
+  if (!THEMES[theme] || !SONG_VIDEOS[theme]) throw new HttpError(400, "モードが不正です", "bad_request");
+  const marks = Array.isArray(body.marks) ? body.marks.slice(0, 5000) : [];
+  const ok = (m: { pokemonId: number; seconds: number | null }) =>
+    Number.isInteger(m.pokemonId) && (m.seconds === null || (typeof m.seconds === "number" && m.seconds >= 0 && m.seconds < 36000));
+  if (!marks.every(ok)) throw new HttpError(400, "データが不正です", "bad_request");
+  const existing = new Set((await c.var.deps.db.all<{ id: number }>(`SELECT id FROM pokemons`)).map((r) => r.id));
+  const set = marks.filter((m) => m.seconds !== null && existing.has(m.pokemonId));
+  const del = marks.filter((m) => m.seconds === null);
+  const statements: { sql: string; params?: (string | number)[] }[] = [];
+  for (let i = 0; i < set.length; i += 300) {
+    const part = set.slice(i, i + 300);
+    // D1 はバインド変数が1文100個までなので、検証済みの値（数値と既知のテーマ名）を直接書く
+    statements.push({
+      sql: `INSERT INTO song_marks (theme, pokemon_id, seconds) VALUES ${part
+        .map((m) => `('${theme}', ${Number(m.pokemonId)}, ${Math.round(m.seconds! * 1000) / 1000})`)
+        .join(", ")}
+            ON CONFLICT(theme, pokemon_id) DO UPDATE SET seconds = excluded.seconds`,
+    });
+  }
+  for (let i = 0; i < del.length; i += 300) {
+    const part = del.slice(i, i + 300);
+    statements.push({
+      sql: `DELETE FROM song_marks WHERE theme = '${theme}' AND pokemon_id IN (${part.map((m) => Number(m.pokemonId)).join(", ")})`,
+    });
+  }
+  if (statements.length) await c.var.deps.db.batch(statements);
+  return c.json({ ok: true, saved: set.length, cleared: del.length });
 });

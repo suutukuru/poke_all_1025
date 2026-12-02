@@ -52,6 +52,13 @@ export function DonePage() {
             </a>
           </p>
         )}
+        {data?.songMoment && (
+          <p className="zukan-link">
+            <a href={data.songMoment.url} target="_blank" rel="noopener noreferrer">
+              ♪ 曲の中で「{name}」が呼ばれる瞬間 ↗
+            </a>
+          </p>
+        )}
         <h2 className="section-title">バトンを次の人へ</h2>
         <p className="muted">{nextName ? `このリンクを開いた人が「${nextName}」を描いてつなぎます。` : "このリンクで描いた絵を見てもらえます。"}</p>
         <ShareButtons url={url} text={text} />

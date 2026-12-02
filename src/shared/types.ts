@@ -37,6 +37,8 @@ export interface SubmissionDetail extends SubmissionSummary {
   hasNext: boolean;
   /** 次に描くポケモン（最後のポケモンなら null） */
   next: PokemonRef | null;
+  /** 曲の中でこのポケモンが呼ばれる瞬間（YouTube）。未記録なら null */
+  songMoment: { url: string; seconds: number } | null;
   /** 通報がある投稿のページには広告を出さない */
   adsAllowed: boolean;
 }
@@ -151,4 +153,17 @@ export interface LineageData {
 export interface LikeResult {
   liked: boolean;
   likeCount: number;
+}
+
+export interface SongMarkRow {
+  order: number;
+  pokemonId: number;
+  name: string;
+  seconds: number | null;
+}
+
+export interface SongMarksData {
+  theme: string;
+  videoId: string;
+  items: SongMarkRow[];
 }

@@ -15,7 +15,7 @@ import type {
   ThemeInfo,
 } from "../../shared/types";
 import { randomToken, ulid } from "../lib/ids";
-import { DEFAULT_THEME, THEMES, THEME_LIST, themeOf } from "../../shared/themes";
+import { DEFAULT_THEME, SONG_VIDEOS, THEMES, THEME_LIST, songMomentUrl, themeOf } from "../../shared/themes";
 import { firstPokemon, nextExpr, nextPokemon, themeTotal } from "./themes";
 
 export interface PokemonRow {
@@ -152,13 +152,17 @@ export async function getVisibleByToken(db: Db, token: string) {
 export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetail | null> {
   const row = await getSubmissionById(deps.db, id);
   if (!row || row.status !== "visible") return null;
-  const [parent, children] = await Promise.all([
+  const videoId = SONG_VIDEOS[row.theme];
+  const [parent, children, mark] = await Promise.all([
     row.parent_id ? getSubmissionById(deps.db, row.parent_id) : Promise.resolve(null),
     deps.db.all<SubmissionRow>(
       // 古い順（枝の a, b, c… の順番になる）
       `${SUB_SELECT} WHERE s.parent_id = ? AND s.status = 'visible' ORDER BY s.created_at ASC, s.id ASC LIMIT 100`,
       [row.id],
     ),
+    videoId
+      ? deps.db.first<{ seconds: number }>(`SELECT seconds FROM song_marks WHERE theme = ? AND pokemon_id = ?`, [row.theme, row.pokemon_id])
+      : Promise.resolve(null),
   ]);
   return {
     ...toSummary(deps.config, row),
@@ -168,6 +172,7 @@ export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetai
     children: children.map((c) => toSummary(deps.config, c)),
     hasNext: row.next_id !== null,
     next: row.next_id !== null ? { id: row.next_id, name: row.next_name! } : null,
+    songMoment: videoId && mark ? { url: songMomentUrl(videoId, mark.seconds), seconds: mark.seconds } : null,
     adsAllowed: row.report_count === 0,
   };
 }

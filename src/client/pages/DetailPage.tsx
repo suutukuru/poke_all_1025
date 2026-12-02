@@ -51,6 +51,13 @@ export function DetailPage() {
           </Link>
         </div>
         <img className="detail-img" src={data.imageUrl} alt={`${data.pokemon.name}の絵`} width={512} height={512} />
+        {data.songMoment && (
+          <p className="song-link">
+            <a href={data.songMoment.url} target="_blank" rel="noopener noreferrer">
+              ♪ 曲の中で「{data.pokemon.name}」が呼ばれる瞬間 ↗
+            </a>
+          </p>
+        )}
         <div className="detail-actions">
           <LikeButton id={data.id} count={data.likeCount} size="big" />
           <ShareMenu url={shareUrl} text={shareText} size="big" />
