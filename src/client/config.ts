@@ -7,7 +7,7 @@ declare global {
 }
 
 export const config: PublicConfig = {
-  siteName: "うろ覚えリレー",
+  siteName: "POKE RELAY",
   turnstileSiteKey: "",
   adsEnabled: false,
   adsPreview: false,

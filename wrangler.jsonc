@@ -32,7 +32,7 @@
   // 1日1回、古い通報レート制限レコードを掃除する
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
-    "SITE_NAME": "うろ覚えリレー"
+    "SITE_NAME": "POKE RELAY"
   }
   // そのほかの設定はダッシュボード（Settings → Variables and Secrets）で追加する。一覧は docs/DEPLOY.md
   // 必須のシークレット：ADMIN_PASSWORD（16文字以上）

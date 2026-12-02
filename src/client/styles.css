@@ -405,3 +405,5 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .draw-page.is-memory { background: #eef3fd; border-radius: 16px; box-shadow: 0 0 0 8px #eef3fd; }
 .ad-preview-box { margin: 4px auto 0; max-width: 336px; min-height: 100px; display: grid; place-items: center; gap: 2px; border: 2px dashed #b08900; background: repeating-linear-gradient(45deg, #fff6d6, #fff6d6 10px, #fff0c0 10px, #fff0c0 20px); border-radius: 8px; font-size: .8rem; font-weight: 800; color: #7a5d00; padding: 8px; }
 .ad-preview-box small { font-weight: 400; }
+.done-name { margin: 0; }
+.zukan-link { margin: 2px 0 8px; font-size: .85rem; }

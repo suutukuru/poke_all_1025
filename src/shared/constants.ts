@@ -5,7 +5,7 @@ export const OGP_WIDTH = 1200;
 export const OGP_HEIGHT = 630;
 export const OGP_MAX_BYTES = 400 * 1024;
 export const NICKNAME_MAX_LENGTH = 16;
-export const HASHTAG = "うろ覚えリレー";
+export const HASHTAG = "POKERELAY";
 export const DISCLAIMER =
   "本サイトはファンが運営する非公式サイトであり、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません。";
 
@@ -21,3 +21,8 @@ export type ReportReason = keyof typeof REPORT_REASONS;
 
 
 export { DEFAULT_THEME, THEMES } from "./themes";
+
+/** 公式「ポケモンずかん」の各ポケモンのページ（リンクのみ。画像等は取得・転載しない） */
+export function officialZukanUrl(dex: number) {
+  return `https://zukan.pokemon.co.jp/detail/${String(dex).padStart(4, "0")}`;
+}

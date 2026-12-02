@@ -6,9 +6,11 @@ import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
 import type { SubmissionDetail } from "../../shared/types";
+import { officialZukanUrl } from "../../shared/constants";
 
 interface DoneState {
   shareToken: string;
+  pokemonId?: number;
   pokemonName: string;
   depth: number;
   imageUrl: string | null;
@@ -24,6 +26,7 @@ export function DonePage() {
 
   const token = data?.shareToken ?? state?.shareToken;
   const name = data?.pokemon.name ?? state?.pokemonName;
+  const dex = data?.pokemon.id ?? state?.pokemonId;
   const image = state?.imageUrl ?? data?.imageUrl;
 
   if (error && !state) return <ErrorView message={error.message} status={error.status} />;
@@ -39,9 +42,16 @@ export function DonePage() {
       <div className="panel center">
         <p className="done-title">🎉 投稿できました！</p>
         {image && <img className="hero-img small" src={image} alt={`描いた${name}`} width={512} height={512} />}
-        <p>
+        <p className="done-name">
           <strong>「{name}」</strong>
         </p>
+        {dex && (
+          <p className="zukan-link">
+            <a href={officialZukanUrl(dex)} target="_blank" rel="noopener noreferrer">
+              公式ポケモンずかんで「{name}」を見る ↗
+            </a>
+          </p>
+        )}
         <h2 className="section-title">バトンを次の人へ</h2>
         <p className="muted">{nextName ? `このリンクを開いた人が「${nextName}」を描いてつなぎます。` : "このリンクで描いた絵を見てもらえます。"}</p>
         <ShareButtons url={url} text={text} />

@@ -154,7 +154,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" }) {
       });
       navigate(`/s/${res.id}/done?streak=${streak}`, {
         replace: true,
-        state: { shareToken: res.shareToken, pokemonName: topic.pokemon.name, depth: topic.depth, imageUrl: preview },
+        state: { shareToken: res.shareToken, pokemonId: topic.pokemon.id, pokemonName: topic.pokemon.name, depth: topic.depth, imageUrl: preview },
       });
     } catch (e) {
       setPostError(e instanceof Error ? e.message : "投稿に失敗しました");
