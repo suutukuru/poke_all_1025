@@ -64,14 +64,12 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
   const canvasRef = useRef<DrawCanvasHandle>(null);
 
   useTitle(`お絵描き — ${config.siteName}`);
-  // 上の広告は、そのぶんキャンバスが小さくなる。小さくなるのが15%以内の画面（タブレット・PCなど）だけに出す。
-  // 開いたときに一度だけ決める（styles.css の .studio の --vp と同じ計算）
+  // 上の広告はスマホにも出す（そのぶんキャンバスが少し小さくなる）。ただしキャンバスが240pxを切るほど縦が短い画面には出さない。
+  // 開いたときに一度だけ決める（styles.css の .has-top-ad .studio の --vp と同じ計算）
   const [topAd] = useState(() => {
     if (typeof window === "undefined") return false;
     const w = window.innerWidth >= 900 ? 640 : Math.min(window.innerWidth - 24, 640);
-    const without = Math.min(w, window.innerHeight - 330);
-    const withAd = Math.min(w, window.innerHeight - 410);
-    return withAd >= without * 0.85;
+    return Math.min(w, window.innerHeight - 410) >= 240;
   });
   useLockViewport(phase === "drawing");
 
