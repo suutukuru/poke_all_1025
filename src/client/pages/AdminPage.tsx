@@ -15,7 +15,7 @@ const FILTERS = [
 const STATUS_LABEL: Record<SubmissionStatus, string> = { visible: "公開中", hidden: "非表示", deleted: "削除" };
 
 interface StorageInfo {
-  backend: "d1" | "r2";
+  backend: "d1" | "r2" | "r2+d1";
   imageCount: number | null;
   imageBytes: number | null;
   limitBytes: number | null;
@@ -24,8 +24,51 @@ interface StorageInfo {
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`;
 
+/** D1 → R2 の移行：ボタンを押すと、残りがなくなるまで少しずつ移す */
+function MigratePanel({ info }: { info: StorageInfo }) {
+  const [remaining, setRemaining] = useState(info.imageCount ?? 0);
+  const [state, setState] = useState<"idle" | "running" | "error">("idle");
+  const [message, setMessage] = useState("");
+  const run = async () => {
+    setState("running");
+    try {
+      for (;;) {
+        const r = await adminFetch<{ moved: number; remaining: number }>("/storage/migrate?limit=30", { method: "POST" });
+        setRemaining(r.remaining);
+        if (r.remaining === 0 || r.moved === 0) break;
+      }
+      setState("idle");
+    } catch (e) {
+      setState("error");
+      setMessage(e instanceof Error ? e.message : "失敗しました");
+    }
+  };
+  return (
+    <section className={`panel${remaining > 0 ? " needs-setup" : ""}`}>
+      <h2 className="section-title">保存容量（R2 へ移行中）</h2>
+      <p>新しい絵は R2 に保存しています（投稿 {info.submissions.toLocaleString()} 件）。</p>
+      {remaining > 0 ? (
+        <>
+          <p>
+            データベースに古い画像が <strong>{remaining.toLocaleString()} 枚</strong>残っています。表示はそのままできますが、R2 に移すとデータベースが軽くなります。
+          </p>
+          <button type="button" className="btn btn-small" disabled={state === "running"} onClick={run}>
+            {state === "running" ? "移しています…（このまま待ってください）" : "R2 へ移す"}
+          </button>
+          {state === "error" && <p className="error">{message}（もう一度押すと続きから移します）</p>}
+        </>
+      ) : (
+        <p>
+          ✅ すべての画像を R2 に移しました。画像を Worker を通さずに配信するなら、変数 <code>IMAGE_BASE_URL</code> を設定してください（docs/DEPLOY.md）。
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** 画像の保存容量。D1 に保存しているときは上限に近づいたら警告する */
 function StoragePanel({ info }: { info: StorageInfo }) {
+  if (info.backend === "r2+d1") return <MigratePanel info={info} />;
   if (info.backend === "r2" || info.imageBytes === null || !info.limitBytes) {
     return (
       <section className="panel">

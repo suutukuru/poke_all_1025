@@ -9,7 +9,11 @@ export interface StoredObject {
   size: number;
 }
 
+export type StorageKind = "d1" | "r2" | "r2+d1";
+
 export interface Storage {
+  /** 保存先：D1 だけ／R2 だけ／R2（D1 に残っている古い画像も読む移行中） */
+  readonly kind: StorageKind;
   put(key: string, data: ArrayBuffer, contentType: string): Promise<void>;
   get(key: string): Promise<StoredObject | null>;
   delete(key: string): Promise<void>;
@@ -37,6 +41,7 @@ export const QUARANTINE_PREFIX = "quarantine/";
  * 同じバケットの別パスに退避すると、公開ドメイン経由で URL を推測すれば見えてしまうため。
  */
 export class R2Storage implements Storage {
+  readonly kind: StorageKind = "r2";
   constructor(
     private readonly bucket: R2Bucket,
     private readonly privateBucket: R2Bucket,
@@ -44,6 +49,11 @@ export class R2Storage implements Storage {
 
   async put(key: string, data: ArrayBuffer, contentType: string) {
     await this.bucket.put(key, data, { httpMetadata: { contentType, cacheControl: CACHE_CONTROL } });
+  }
+
+  /** 移行用：非表示の画像は最初から非公開の退避先に置く */
+  async putQuarantined(key: string, data: ArrayBuffer, contentType: string) {
+    await this.privateBucket.put(QUARANTINE_PREFIX + key, data, { httpMetadata: { contentType, cacheControl: CACHE_CONTROL } });
   }
 
   async get(key: string): Promise<StoredObject | null> {
@@ -89,6 +99,7 @@ export class R2Storage implements Storage {
 
 /** 画像をDBの images テーブルに保存する。素のSQLだけを使う */
 export class DbStorage implements Storage {
+  readonly kind: StorageKind = "d1";
   constructor(private readonly db: Db) {}
 
   async put(key: string, data: ArrayBuffer, contentType: string) {
@@ -135,5 +146,65 @@ export class DbStorage implements Storage {
       `SELECT COUNT(*) AS count, SUM(LENGTH(data)) AS bytes FROM images`,
     );
     return { count: row?.count ?? 0, bytes: row?.bytes ?? 0 };
+  }
+}
+
+/**
+ * D1 から R2 への移行中に使う。新しい画像は R2 に保存し、読むときは R2 → D1 の順に探す。
+ * 管理画面の「R2へ移す」で、D1 に残っている画像を少しずつ R2 に移して D1 から消す。
+ */
+export class MigratingStorage implements Storage {
+  readonly kind: StorageKind = "r2+d1";
+  constructor(
+    private readonly r2: R2Storage,
+    private readonly d1: DbStorage,
+    private readonly db: Db,
+  ) {}
+
+  put(key: string, data: ArrayBuffer, contentType: string) {
+    return this.r2.put(key, data, contentType);
+  }
+
+  async get(key: string) {
+    return (await this.r2.get(key)) ?? this.d1.get(key);
+  }
+
+  async delete(key: string) {
+    await Promise.all([this.r2.delete(key), this.d1.delete(key)]);
+  }
+
+  async quarantine(key: string) {
+    return (await this.r2.quarantine(key)) || this.d1.quarantine(key);
+  }
+
+  async restore(key: string) {
+    return (await this.r2.restore(key)) || this.d1.restore(key);
+  }
+
+  async getQuarantined(key: string) {
+    return (await this.r2.getQuarantined(key)) ?? this.d1.getQuarantined(key);
+  }
+
+  /** D1 に残っている（まだ移していない）画像 */
+  usage() {
+    return this.d1.usage();
+  }
+
+  /** D1 の画像を limit 枚 R2 に移す。移した枚数と、残りの枚数を返す */
+  async migrateBatch(limit: number) {
+    const rows = await this.db.all<{ key: string; content_type: string; data: ArrayBuffer | Uint8Array | number[]; is_private: number }>(
+      `SELECT key, content_type, data, is_private FROM images ORDER BY key LIMIT ?`,
+      [limit],
+    );
+    for (const r of rows) {
+      const bytes = r.data instanceof Uint8Array ? r.data : new Uint8Array(r.data as ArrayBuffer | number[]);
+      const buf = bytes.slice().buffer as ArrayBuffer;
+      if (r.is_private) await this.r2.putQuarantined(r.key, buf, r.content_type);
+      else await this.r2.put(r.key, buf, r.content_type);
+      // R2 に置けたものだけ D1 から消す（途中で失敗しても、次に続きから移せる）
+      await this.db.run(`DELETE FROM images WHERE key = ?`, [r.key]);
+    }
+    const left = await this.db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM images`);
+    return { moved: rows.length, remaining: left?.n ?? 0 };
   }
 }

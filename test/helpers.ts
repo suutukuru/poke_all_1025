@@ -36,6 +36,7 @@ export class SqliteDb implements Db {
 }
 
 export class MemoryStorage implements Storage {
+  readonly kind = "d1" as const;
   readonly objects = new Map<string, { data: ArrayBuffer; contentType: string }>();
   async put(key: string, data: ArrayBuffer, contentType: string) {
     this.objects.set(key, { data, contentType });

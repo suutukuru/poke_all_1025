@@ -40,7 +40,7 @@ npm run preview                 # フロントをビルドして wrangler dev（
 
 - フロントを HMR で触るときは `npx wrangler dev` を立てたまま別ターミナルで `npm run dev`（/api と /img は :8787 にプロキシ）。
 - 管理画面 `/admin` は `ENVIRONMENT=development` のときだけログインなしで入れます。
-- テスト：`npm test`（111件）、型チェック：`npm run typecheck`
+- テスト：`npm test`（115件）、型チェック：`npm run typecheck`
 
 ## 本番の準備
 
@@ -53,7 +53,7 @@ npm run preview                 # フロントをビルドして wrangler dev（
 ## 要件定義からの変更・判断した点
 
 - **OGP画像はブラウザで生成**：Workers 無料枠の CPU 10ms では satori + resvg-wasm のラスタライズが収まらないため、投稿時にブラウザの canvas で 1200×630 JPEG を作り、サーバーで形式・寸法・サイズを検証して保存しています（公式素材・公式フォントは不使用）。サーバー生成に切り替える場合も保存先キー（`o/{id}.jpg`）は同じです。
-- **画像は D1 に保存**（R2 はカード登録が必要なため）。共有カード画像は容量節約のため JPEG。`wrangler.jsonc` で R2 を有効にすると自動で R2 保存に切り替わります。
+- **画像は D1 に保存**（R2 はカード登録が必要なため）。共有カード画像は容量節約のため JPEG。`wrangler.jsonc` で R2 を有効にすると、新しい画像は R2 に保存し、D1 の古い画像も読む移行モード（`MigratingStorage`）になる。古い画像は管理画面の「R2 へ移す」で少しずつ移す。
 - **管理画面はパスワード（`ADMIN_PASSWORD`）でも入れる**（Cloudflare Access はカード登録が必要なことがあるため）。
 - **バックアップは D1 の Time Travel（7日間）**。
 - 非表示にした画像は公開の配信から外す（D1 では `is_private`、R2 使用時は非公開バケットへ退避）。

@@ -1,6 +1,6 @@
 import { createApp } from "./app";
 import { D1Db } from "./adapters/db";
-import { DbStorage, R2Storage } from "./adapters/storage";
+import { DbStorage, MigratingStorage, R2Storage } from "./adapters/storage";
 import { parseConfig, type Deps, type Env } from "./env";
 import { verifyTurnstileToken } from "./lib/turnstile";
 import { pruneRateLimits } from "./services/relay";
@@ -10,7 +10,9 @@ function makeDeps(env: Env): Deps {
   const db = new D1Db(env.DB);
   return {
     db,
-    storage: env.BUCKET && env.PRIVATE_BUCKET ? new R2Storage(env.BUCKET, env.PRIVATE_BUCKET) : new DbStorage(db),
+    // R2 があれば R2 に保存する。D1 に残っている古い画像も読めるよう、移行用のストレージを使う
+    storage:
+      env.BUCKET && env.PRIVATE_BUCKET ? new MigratingStorage(new R2Storage(env.BUCKET, env.PRIVATE_BUCKET), new DbStorage(db), db) : new DbStorage(db),
     config,
     now: () => new Date(),
     verifyTurnstile: async (token, ip) => {

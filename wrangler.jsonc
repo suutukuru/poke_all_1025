@@ -33,7 +33,8 @@
       "migrations_dir": "migrations"
     }
   ],
-  // 画像は D1 に保存する（カード登録不要）。R2 を使いたくなったら下を有効にすると自動で R2 保存に切り替わる
+  // 画像は D1 に保存する（カード登録不要）。下を有効にすると新しい画像は R2 に保存され、D1 の古い画像も読める。
+  // 古い画像は管理画面の「R2 へ移す」で移す（手順は docs/DEPLOY.md「容量・アクセス数が足りなくなったら」）
   // "r2_buckets": [
   //   { "binding": "BUCKET", "bucket_name": "uroboe-relay-images" },
   //   { "binding": "PRIVATE_BUCKET", "bucket_name": "uroboe-relay-private" }

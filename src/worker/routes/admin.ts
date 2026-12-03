@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { HttpError, getSubmissionById, ogpKey, reportRate, setStatus, type SubmissionRow } from "../services/relay";
 import { verifyAccessJwt } from "../lib/access";
+import { MigratingStorage } from "../adapters/storage";
 import { ULID_RE } from "../lib/ids";
 import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
 import { buildSeedStatements, parsePokemonCsv } from "../../shared/pokemonCsv";
@@ -139,12 +140,21 @@ admin.get("/storage", async (c) => {
   const usage = await storage.usage();
   const subs = await db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM submissions`);
   return c.json({
-    backend: usage ? "d1" : "r2",
+    // r2+d1：R2 に保存中で、D1 にまだ移していない画像が残っている（imageCount / imageBytes はその残り）
+    backend: storage.kind,
     imageCount: usage?.count ?? null,
     imageBytes: usage?.bytes ?? null,
     limitBytes: usage ? config.dbLimitMb * 1024 * 1024 : null,
     submissions: subs?.n ?? 0,
   });
+});
+
+/** D1 に残っている画像を R2 に少しずつ移す（R2 を有効にしたあと、管理画面のボタンから繰り返し呼ぶ） */
+admin.post("/storage/migrate", async (c) => {
+  const storage = c.var.deps.storage;
+  if (!(storage instanceof MigratingStorage)) throw new HttpError(409, "R2 が有効になっていません（wrangler.jsonc の r2_buckets）", "no_r2");
+  const limit = Math.min(Math.max(Number(c.req.query("limit")) || 30, 1), 100);
+  return c.json(await storage.migrateBatch(limit));
 });
 
 /** お題データの件数（オールスターズ）と、CSVで順番を入れるモードの状況 */
