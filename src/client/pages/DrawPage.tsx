@@ -238,7 +238,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
         上の広告は小さな固定サイズ（320×50）にして、下の「できた！」ボタン・ツールと間をあける。
         パレットやキャンバスのすぐ近くは誤タップが起きやすいので置かない
       */}
-      {topAd && <AdSlot name="お絵描き：画面の一番上（320×50）" size={{ width: 320, height: 50 }} />}
+      {topAd && <AdSlot placement="draw_top" name="お絵描き：画面の一番上（320×50）" size={{ width: 320, height: 50 }} />}
       <div className="topic-bar">
         <div className="topic-text">
           <span className="eyebrow">
@@ -314,7 +314,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
       */}
       {(phase === "confirm" || phase === "posting") && (
         <div className="draw-ad">
-          <AdSlot name="お絵描き：投稿の確認画面の下" />
+          <AdSlot placement="draw_confirm" name="お絵描き：投稿の確認画面の下" />
         </div>
       )}
     </div>

@@ -98,7 +98,7 @@ export function DonePage() {
         </p>
       </div>
       {/* 広告を出してよいかはサーバーが判定（通報がついた絵は止める） */}
-      <AdSlot show={data?.adsAllowed ?? false} name="投稿完了：画面の一番下" />
+      <AdSlot placement="done" show={data?.adsAllowed ?? false} name="投稿完了：画面の一番下" />
     </div>
   );
 }

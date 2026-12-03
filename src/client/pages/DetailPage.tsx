@@ -125,7 +125,7 @@ export function DetailPage() {
         )}
       </section>
 
-      <AdSlot show={data.adsAllowed} name="絵の詳細：伸びた枝とシェアの間" />
+      <AdSlot placement="detail" show={data.adsAllowed} name="絵の詳細：伸びた枝とシェアの間" />
 
       <section className="detail-section">
         <h2 className="section-title">シェアする</h2>

@@ -36,7 +36,7 @@ export function PokemonPage() {
       </div>
       <SubmissionGrid items={paged.items} showName={false} empty="まだ誰も描いていません" />
       <LoadMore onClick={paged.loadMore} loading={paged.loading} done={paged.done} />
-      <AdSlot name="ポケモン別：一覧の下" />
+      <AdSlot placement="pokemon" name="ポケモン別：一覧の下" />
     </div>
   );
 }

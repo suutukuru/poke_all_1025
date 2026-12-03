@@ -24,11 +24,13 @@ import {
   listNgWords,
   listRecent,
   recordView,
+  reportRate,
   reportSubmission,
   setLike,
   toSummary,
 } from "../services/relay";
 import { edgeCached } from "../lib/http";
+import { notifyLater } from "../lib/notify";
 import { ANON_TOKEN_RE, SHARE_TOKEN_RE, ULID_RE, hashWithPepper } from "../lib/ids";
 import { CONTENT_TYPES, validateImage } from "../lib/image";
 import { containsNgWord, sanitizeNickname } from "../lib/ngword";
@@ -285,6 +287,18 @@ api.post("/submissions/:id/report", async (c) => {
   const reason = body.reason && body.reason in REPORT_REASONS ? body.reason : null;
   if (!reason) throw new HttpError(400, "通報の理由を選んでください", "bad_request");
   const result = await reportSubmission(deps, id, reason, reporter);
+  if (!result.duplicate) {
+    const origin = deps.config.siteOrigin || new URL(c.req.url).origin;
+    const r = result.row;
+    const rate = (reportRate(deps.config, result.reportCount, r.view_count ?? 0) * 100).toFixed(1);
+    notifyLater(
+      c,
+      deps.config.notifyWebhookUrl,
+      `${result.hidden ? "🚫 自動で非表示にしました" : "🚩 通報がありました"}：「${r.pokemon_name}」（#${r.depth}）\n` +
+        `理由：${REPORT_REASONS[reason as keyof typeof REPORT_REASONS]} ／ 通報 ${result.reportCount}件・閲覧 ${r.view_count ?? 0}回（${rate}%）\n` +
+        `${origin}/s/${r.id}\n管理画面：${origin}/admin`,
+    );
+  }
   return c.json({ ok: true, duplicate: result.duplicate });
 });
 

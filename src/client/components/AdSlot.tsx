@@ -22,18 +22,24 @@ function loadAdScript() {
  * 広告枠。ADS_ENABLED=true かつ ADSENSE_CLIENT が設定されているときだけ表示する。
  * 1ページ最大2枠まで。お絵描き中の画面（キャンバスの近く）・通報がついた投稿のページには置かない（呼び出し側で制御）。お絵描きは投稿前の確認画面にだけ置く。
  */
+/** 広告枠のキー（ADSENSE_SLOTS で枠ごとに広告ユニットIDを分けられる。どの位置が稼いでいるか見るため） */
+export type AdPlacement = "home" | "detail" | "chain" | "done" | "pokemon" | "list" | "draw_top" | "draw_confirm";
+
 export function AdSlot({
   show = true,
   name,
+  placement,
   size,
 }: {
   show?: boolean;
   name: string;
+  placement: AdPlacement;
   /** 固定サイズの広告（例：お絵描き画面の上の 320×50）。省略時はレスポンシブ */
   size?: { width: number; height: number };
 }) {
   const ref = useRef<HTMLModElement>(null);
   const enabled = show && config.adsEnabled && !!config.adsenseClient && !config.adsPreview;
+  const slot = config.adsenseSlots?.[placement] || config.adsenseSlot || undefined;
   useEffect(() => {
     if (!enabled || !ref.current || ref.current.dataset.adStatus) return;
     loadAdScript();
@@ -50,6 +56,7 @@ export function AdSlot({
         <span className="ad-label">広告枠</span>
         <div className="ad-preview-box" style={size ? { width: size.width, height: size.height, minHeight: 0 } : undefined}>
           {name}
+          <small>キー：{placement}</small>
           {!show && <small>（このページでは出しません：通報がついている絵）</small>}
         </div>
       </div>
@@ -65,7 +72,7 @@ export function AdSlot({
           className="adsbygoogle"
           style={{ display: "inline-block", width: size.width, height: size.height }}
           data-ad-client={config.adsenseClient}
-          data-ad-slot={config.adsenseSlot || undefined}
+          data-ad-slot={slot}
         />
       ) : (
         <ins
@@ -73,7 +80,7 @@ export function AdSlot({
           className="adsbygoogle"
           style={{ display: "block" }}
           data-ad-client={config.adsenseClient}
-          data-ad-slot={config.adsenseSlot || undefined}
+          data-ad-slot={slot}
           data-ad-format="auto"
           data-full-width-responsive="true"
         />

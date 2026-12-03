@@ -32,6 +32,9 @@ pages.get("/img/*", (c) =>
   ),
 );
 
+/** 既定の共有カード画像（scripts/gen-brand-images.cjs で作る。公式素材は不使用） */
+const DEFAULT_OGP = "/og-default.jpg";
+
 interface Meta {
   title: string;
   description: string;
@@ -122,9 +125,11 @@ export function publicConfig(config: AppConfig): PublicConfig {
     adsPreview: config.adsPreview,
     adsenseClient: config.adsenseClient,
     adsenseSlot: config.adsenseSlot,
+    adsenseSlots: config.adsenseSlots,
     contactEmail: config.contactEmail,
     maintenance: config.maintenance,
     allowEmptyStart: config.allowEmptyStart,
+    siteOrigin: config.siteOrigin,
   };
 }
 
@@ -139,12 +144,14 @@ function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) 
     `<meta property="og:title" content="${t}">`,
     `<meta property="og:description" content="${d}">`,
     `<meta property="og:url" content="${escapeHtml(meta.canonical ? origin + meta.canonical : url)}">`,
-    `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${t}">`,
     `<meta name="twitter:description" content="${d}">`,
   ];
-  if (meta.image) {
-    const img = escapeHtml(absolute(origin, meta.image));
+  // 絵のないページ（ポケモン別・遊び方など）も、既定の共有カードを出す
+  const image = meta.image ?? DEFAULT_OGP;
+  {
+    const img = escapeHtml(absolute(origin, image));
     tags.push(
       `<meta property="og:image" content="${img}">`,
       `<meta property="og:image:width" content="1200">`,
@@ -155,6 +162,12 @@ function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) 
   if (meta.noindex) tags.push(`<meta name="robots" content="noindex">`);
   else if (meta.canonical) tags.push(`<link rel="canonical" href="${escapeHtml(origin + meta.canonical)}">`);
   tags.push(`<script>window.__APP_CONFIG__=${scriptJson(publicConfig(config))}</script>`);
+  if (config.webAnalyticsToken) {
+    // Cloudflare Web Analytics（Cookie を使わないアクセス解析。画面の切り替えも数える）
+    tags.push(
+      `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="${escapeHtml(JSON.stringify({ token: config.webAnalyticsToken, spa: true }))}"></script>`,
+    );
+  }
   return tags.join("\n    ");
 }
 

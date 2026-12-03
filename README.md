@@ -40,7 +40,7 @@ npm run preview                 # フロントをビルドして wrangler dev（
 
 - フロントを HMR で触るときは `npx wrangler dev` を立てたまま別ターミナルで `npm run dev`（/api と /img は :8787 にプロキシ）。
 - 管理画面 `/admin` は `ENVIRONMENT=development` のときだけログインなしで入れます。
-- テスト：`npm test`（108件）、型チェック：`npm run typecheck`
+- テスト：`npm test`（111件）、型チェック：`npm run typecheck`
 
 ## 本番の準備
 
@@ -86,6 +86,8 @@ npm run preview                 # フロントをビルドして wrangler dev（
 
 - **穴埋め**：非表示・削除になった絵のうち後ろに続きがあるもの（穴）は、迷子のリレーとホームの「穴があいたリレー」に出て、誰でも同じポケモンを描いて埋められる（`/s/{id}/fill`）。埋めた絵は同じ位置に入り、後ろの続きを引き継ぐ（`replaced_by` / `fills_id`、「代打」タグ）。早い者勝ちで、あとの人の絵はふつうの枝になる。その絵を通報した人は埋められない。埋まったあとに元の絵を戻すと、続きのない枝として戻る。古い共有リンク・詳細ページは代わりの絵を開く。
 - **一本道はつねに最後まで表示**：途中に非表示の絵があっても越えてたどる。
+
+- **公開準備**：共有リンクは `SITE_ORIGIN` を使う。広告枠ごとの広告ユニット（`ADSENSE_SLOTS`）、Cloudflare Web Analytics（`WEB_ANALYTICS_TOKEN`）、通報・自動非表示の Webhook 通知（`NOTIFY_WEBHOOK_URL`）。既定の共有カード画像とホーム画面用アイコン・manifest は `scripts/gen-brand-images.cjs` で作る（公式素材は不使用）。
 
 ## まだやっていないこと（公開後のフェーズ）
 

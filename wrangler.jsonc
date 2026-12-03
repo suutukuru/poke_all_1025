@@ -14,7 +14,16 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // ハッシュ付きの JS/CSS などは Worker を通さず無料で配信。HTML（OGP差し込み）・API・画像・メンテナンス判定・robots.txt / sitemap.xml / ads.txt は Worker を通す
-    "run_worker_first": ["/*", "!/assets/*", "!/favicon.svg"]
+    "run_worker_first": [
+      "/*",
+      "!/assets/*",
+      "!/favicon.svg",
+      "!/apple-touch-icon.png",
+      "!/icon-192.png",
+      "!/icon-512.png",
+      "!/manifest.webmanifest",
+      "!/og-default.jpg"
+    ]
   },
   "d1_databases": [
     {

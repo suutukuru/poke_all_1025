@@ -1,0 +1,14 @@
+{
+  "name": "POKE RELAY",
+  "short_name": "POKE RELAY",
+  "description": "みんなで1025匹つなぐお絵描きリレー（ファンが運営する非公式サイト）",
+  "lang": "ja",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff8e1",
+  "theme_color": "#ffcf3f",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

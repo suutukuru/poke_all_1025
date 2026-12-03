@@ -133,6 +133,9 @@ export function PrivacyPage() {
         <li>
           <strong>アクセスに関する情報</strong>：本サイトは Cloudflare, Inc. のサービス上で運営しており、通信の処理に伴い、IPアドレス、ブラウザの種類、アクセス日時等が同社のシステムで処理及び記録される場合があります。
         </li>
+        <li>
+          <strong>アクセス解析</strong>：本サイトは、利用状況を把握してサイトを改善するため、Cloudflare Web Analytics を利用する場合があります。このサービスは Cookie を使用せず、個人を特定する情報を収集しません。
+        </li>
       </ol>
 
       <h2>2. 利用者のブラウザに保存する情報</h2>

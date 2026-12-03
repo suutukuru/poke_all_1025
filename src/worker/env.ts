@@ -15,6 +15,12 @@ export interface Env {
   ADS_PREVIEW?: string;
   ADSENSE_CLIENT?: string;
   ADSENSE_SLOT?: string;
+  /** 広告枠ごとの広告ユニットID。「home=123,detail=456」の形（枠のキーは docs/DEPLOY.md） */
+  ADSENSE_SLOTS?: string;
+  /** Cloudflare Web Analytics のトークン（アクセス解析。Cookie を使わない） */
+  WEB_ANALYTICS_TOKEN?: string;
+  /** 通報・自動非表示を知らせる Webhook（Discord / Slack の Incoming Webhook のURL） */
+  NOTIFY_WEBHOOK_URL?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   TOKEN_PEPPER?: string;
@@ -53,6 +59,9 @@ export interface AppConfig {
   adsPreview: boolean;
   adsenseClient: string;
   adsenseSlot: string;
+  adsenseSlots: Record<string, string>;
+  webAnalyticsToken: string;
+  notifyWebhookUrl: string;
   turnstileSiteKey: string;
   turnstileSecret: string;
   tokenPepper: string;
@@ -87,6 +96,16 @@ function int(v: string | undefined, fallback: number, min = 1) {
   return Number.isFinite(n) && n >= min ? Math.floor(n) : fallback;
 }
 
+/** "home=123, detail=456" → { home: "123", detail: "456" }（IDは数字だけ受け付ける） */
+function parseSlots(v: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of (v ?? "").split(/[,\n]/)) {
+    const m = part.trim().match(/^([a-z_]+)\s*[=:]\s*(\d+)$/);
+    if (m) out[m[1]] = m[2];
+  }
+  return out;
+}
+
 /** 0〜1 の割合 */
 function rate(v: string | undefined, fallback: number) {
   const n = Number(v);
@@ -114,6 +133,9 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     adsPreview: env.ADS_PREVIEW === "true",
     adsenseClient: env.ADSENSE_CLIENT ?? "",
     adsenseSlot: env.ADSENSE_SLOT ?? "",
+    adsenseSlots: parseSlots(env.ADSENSE_SLOTS),
+    webAnalyticsToken: (env.WEB_ANALYTICS_TOKEN ?? "").trim(),
+    notifyWebhookUrl: parseOrigin(env.NOTIFY_WEBHOOK_URL) ? (env.NOTIFY_WEBHOOK_URL ?? "").trim() : "",
     turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? "",
     turnstileSecret: env.TURNSTILE_SECRET_KEY ?? "",
     tokenPepper: env.TOKEN_PEPPER ?? "", // 未設定なら初回にDBで自動生成

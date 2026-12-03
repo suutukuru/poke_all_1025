@@ -754,16 +754,17 @@ export async function reportSubmission(deps: Deps, id: string, reason: string, r
     `INSERT OR IGNORE INTO reports (submission_id, reason, reporter_token_hash, created_at) VALUES (?, ?, ?, ?)`,
     [id, reason, reporterHash, deps.now().toISOString()],
   );
-  if (inserted.changes === 0) return { hidden: false, duplicate: true };
+  if (inserted.changes === 0) return { hidden: false, duplicate: true, row, reportCount: row.report_count };
   const updated = await deps.db.first<{ report_count: number; view_count: number }>(
     `UPDATE submissions SET report_count = report_count + 1 WHERE id = ? RETURNING report_count, view_count`,
     [id],
   );
+  const reportCount = updated?.report_count ?? row.report_count + 1;
   if (updated && shouldAutoHide(deps.config, updated.report_count, updated.view_count)) {
     await setStatus(deps, id, "hidden");
-    return { hidden: true, duplicate: false };
+    return { hidden: true, duplicate: false, row, reportCount };
   }
-  return { hidden: false, duplicate: false };
+  return { hidden: false, duplicate: false, row, reportCount };
 }
 
 /** 投稿者本人による削除。投稿したブラウザの匿名トークンと一致するときだけ。管理画面からは復元できる（ソフト削除） */

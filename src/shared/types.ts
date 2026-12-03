@@ -154,9 +154,13 @@ export interface PublicConfig {
   adsPreview: boolean;
   adsenseClient: string;
   adsenseSlot: string;
+  /** 広告枠ごとの広告ユニットID（枠のキー → ID）。ないものは adsenseSlot を使う */
+  adsenseSlots: Record<string, string>;
   contactEmail: string;
   maintenance: boolean;
   allowEmptyStart: boolean;
+  /** 正規のURL（SITE_ORIGIN）。共有リンクに使う。空ならいま開いているURL */
+  siteOrigin: string;
 }
 
 /** リレーのつながり上の1枚。非表示の絵は画像を出さない */

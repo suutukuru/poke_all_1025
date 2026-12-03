@@ -92,7 +92,7 @@ export function ChainPage() {
           <Link to={`/s/${id}`}>見ていた絵のページへ戻る</Link>
         </p>
       </div>
-      <AdSlot show={data.adsAllowed} name="一本道（大きく見る）：一番下" />
+      <AdSlot placement="chain" show={data.adsAllowed} name="一本道（大きく見る）：一番下" />
     </div>
   );
 }

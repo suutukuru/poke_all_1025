@@ -13,6 +13,8 @@ export const config: PublicConfig = {
   adsPreview: false,
   adsenseClient: "",
   adsenseSlot: "",
+  adsenseSlots: {},
+  siteOrigin: "",
   contactEmail: "",
   maintenance: false,
   allowEmptyStart: false,

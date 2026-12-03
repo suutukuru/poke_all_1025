@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { HASHTAG } from "../../shared/constants";
 import { isFreeTheme } from "../../shared/themes";
+import { config } from "../config";
 
 export function shareUrlForSubmission(id: string) {
-  return `${location.origin}/s/${id}`;
+  // 独自ドメイン（SITE_ORIGIN）があれば、workers.dev などで開いていてもそちらのURLを共有する
+  return `${config.siteOrigin || location.origin}/s/${id}`;
 }
 
 export function shareTextFor(pokemonName: string, nextName: string | null, themeSlug?: string) {

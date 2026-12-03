@@ -41,7 +41,7 @@ export function ListPage({ kind }: { kind: keyof typeof PAGES }) {
       {paged.items.length === 0 && paged.loading ? <Loading /> : <SubmissionGrid items={paged.items} empty={p.empty} />}
       {paged.error && <p className="error">{paged.error}</p>}
       {paged.items.length > 0 && <LoadMore onClick={paged.loadMore} loading={paged.loading} done={paged.done} />}
-      <AdSlot name="最近の投稿・迷子のリレー一覧：一番下" />
+      <AdSlot placement="list" name="最近の投稿・迷子のリレー一覧：一番下" />
     </div>
   );
 }

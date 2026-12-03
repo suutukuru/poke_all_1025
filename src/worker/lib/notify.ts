@@ -1,0 +1,27 @@
+// 運営者への通知（Discord / Slack の Incoming Webhook）。失敗してもサイトの動作には影響させない
+import type { Context } from "hono";
+
+export async function sendWebhook(url: string, message: string) {
+  if (!url) return;
+  try {
+    // Discord は content、Slack は text を読む（どちらも知らない項目は無視する）
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: message, text: message }),
+    });
+  } catch (e) {
+    console.error("通知の送信に失敗しました", e);
+  }
+}
+
+/** レスポンスを返したあとに通知を送る */
+export function notifyLater(c: Context, url: string, message: string) {
+  if (!url) return;
+  const p = sendWebhook(url, message);
+  try {
+    c.executionCtx.waitUntil(p);
+  } catch {
+    /* テストなど executionCtx がない環境 */
+  }
+}
