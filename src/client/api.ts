@@ -20,8 +20,35 @@ async function handle<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+/**
+ * 一覧などはエッジに30秒キャッシュされるので、自分で投稿・削除・通報した直後は古い表示が出てしまう。
+ * 変更してから少しのあいだは URL に目印を付けてキャッシュを通らずに読む（ほかの人の表示は30秒以内に追いつく）
+ */
+const FRESH_KEY = "uroboe.fresh";
+const FRESH_MS = 60_000;
+
+export function markChanged() {
+  try {
+    sessionStorage.setItem(FRESH_KEY, String(Date.now()));
+  } catch {
+    /* noop */
+  }
+}
+
+/** 変更から1分以内なら、変更した時刻をキャッシュよけの目印として返す */
+export function freshMark(now = Date.now()) {
+  try {
+    const t = Number(sessionStorage.getItem(FRESH_KEY));
+    return t && now - t < FRESH_MS ? String(t) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
-  return handle<T>(await fetch(`/api${path}`, { headers: { Accept: "application/json" } }));
+  const mark = freshMark();
+  const url = mark ? `/api${path}${path.includes("?") ? "&" : "?"}_v=${mark}` : `/api${path}`;
+  return handle<T>(await fetch(url, { headers: { Accept: "application/json" } }));
 }
 
 export async function apiPost<T>(path: string, body: FormData | object, extraHeaders: Record<string, string> = {}): Promise<T> {
@@ -35,6 +62,8 @@ export async function apiPost<T>(path: string, body: FormData | object, extraHea
       ...extraHeaders,
     },
   });
+  // 閲覧数・いいね以外の変更（投稿・削除・通報）は、直後の表示をキャッシュから読まない
+  if (res.ok && !/\/(view|like)$/.test(path)) markChanged();
   return handle<T>(res);
 }
 
@@ -80,5 +109,6 @@ export async function adminFetch<T>(path: string, init: { method?: string; body?
     },
     credentials: "same-origin",
   });
+  if (res.ok && init.method && init.method !== "GET") markChanged();
   return handle<T>(res);
 }

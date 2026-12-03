@@ -50,6 +50,8 @@ export interface SubmissionRow {
   replaced_by: string | null;
   /** この絵が埋めた穴のID（「代打」） */
   fills_id: string | null;
+  /** 自分と子孫のうち一番深い絵の深さ（一本道をたどるのに使う） */
+  subtree_depth?: number;
   theme: string;
   pokemon_name: string;
   pokemon_order: number;
@@ -248,6 +250,7 @@ async function pageQuery(
   return {
     items: items.map((r) => toSummary(deps.config, r)),
     nextCursor: rows.length > limit ? encodeCursor(items[items.length - 1]) : null,
+    adsAllowed: items.every((r) => adsAllowedFor(deps, r)),
   };
 }
 
@@ -273,19 +276,22 @@ export function listBatons(deps: Deps, cursor?: string | null, limit = 24) {
 }
 
 /** 系譜の長さランキング：木ごとに一番深い投稿 */
-export async function listLongest(deps: Deps, limit = 5): Promise<SubmissionSummary[]> {
+export async function listLongest(deps: Deps, limit = 5): Promise<SubmissionSummary[] & { adsAllowed?: boolean }> {
   const rows = await deps.db.all<SubmissionRow>(
     `${SUB_SELECT} WHERE s.status = 'visible' ORDER BY s.depth DESC, s.created_at ASC LIMIT ?`,
     [limit * 10],
   );
   const seen = new Set<string>();
-  const out: SubmissionSummary[] = [];
+  const out: SubmissionSummary[] & { adsAllowed?: boolean } = [];
+  let ads = true;
   for (const r of rows) {
     if (seen.has(r.root_id)) continue;
     seen.add(r.root_id);
     out.push(toSummary(deps.config, r));
+    ads &&= adsAllowedFor(deps, r);
     if (out.length >= limit) break;
   }
+  out.adsAllowed = ads;
   return out;
 }
 
@@ -313,6 +319,8 @@ export async function getHome(deps: Deps): Promise<HomeData> {
     recent: recent.items,
     batons: batons.items,
     holes,
+    // 通報がついたばかりの絵などが並んでいるあいだは、ホームの広告も止める
+    adsAllowed: recent.adsAllowed !== false && batons.adsAllowed !== false && longest.adsAllowed !== false,
     empty,
     longest,
     firstPokemon: first ? { id: first.id, name: first.name } : null,
@@ -398,14 +406,19 @@ function ancestors(db: Db, id: string) {
  * 指定した絵の子孫のうち、いちばん先まで続いている visible な絵（同じ深さなら古いもの）。
  * 一本道はつねに最後まで見せるため、途中の非表示の絵（穴）も越えてたどる
  */
-async function deepestDescendant(db: Db, id: string) {
+/**
+ * 一本道の先端：子のうち subtree_depth（その先の一番深い絵の深さ）が大きいほうを上からたどり、
+ * たどった道のうち一番深い公開中の絵を返す。読む行数は「深さ × 枝の数」程度で、枝全体の大きさによらない
+ */
+export async function deepestDescendant(db: Db, id: string) {
   const row = await db.first<{ id: string }>(
-    `WITH RECURSIVE down(id, depth, status) AS (
-       SELECT id, depth, status FROM submissions WHERE id = ?
+    `WITH RECURSIVE path(id) AS (
+       SELECT ?
        UNION ALL
-       SELECT s.id, s.depth, s.status FROM submissions s JOIN down ON s.parent_id = down.id
+       SELECT (SELECT c.id FROM submissions c WHERE c.parent_id = path.id ORDER BY c.subtree_depth DESC, c.id ASC LIMIT 1)
+       FROM path WHERE path.id IS NOT NULL
      )
-     SELECT id FROM down WHERE status = 'visible' ORDER BY depth DESC, id ASC LIMIT 1`,
+     SELECT s.id FROM path JOIN submissions s ON s.id = path.id WHERE s.status = 'visible' ORDER BY s.depth DESC LIMIT 1`,
     [id],
   );
   return row?.id ?? id;
@@ -634,8 +647,8 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
 
   const statements: Statement[] = [
     {
-      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at, theme, from_memory, fills_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?, ?, ?, ?)`,
+      sql: `INSERT INTO submissions (id, pokemon_id, parent_id, root_id, depth, share_token, image_key, author_token_hash, nickname, status, report_count, child_count, created_at, theme, from_memory, fills_id, subtree_depth)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'visible', 0, 0, ?, ?, ?, ?, ?5)`,
       params: [
         id,
         placement.pokemon.id,
@@ -664,6 +677,17 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
   ];
   if (placement.parent) {
     statements.push({ sql: `UPDATE submissions SET child_count = child_count + 1 WHERE id = ?`, params: [placement.parent.id] });
+    // 先祖の subtree_depth を伸ばす（すでに同じか深い先祖で止まるので、たいていは数行だけ）
+    statements.push({
+      sql: `UPDATE submissions SET subtree_depth = ?1 WHERE id IN (
+              WITH RECURSIVE up(id) AS (
+                SELECT id FROM submissions WHERE id = ?2 AND subtree_depth < ?1
+                UNION ALL
+                SELECT p.id FROM up JOIN submissions c ON c.id = up.id JOIN submissions p ON p.id = c.parent_id WHERE p.subtree_depth < ?1
+              )
+              SELECT id FROM up)`,
+      params: [placement.depth, placement.parent.id],
+    });
   }
   if (fill) {
     // 穴の後ろの続きを、埋めた絵の後ろにつなぎ直す
@@ -674,6 +698,9 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
         params: [id],
       },
       { sql: `UPDATE submissions SET child_count = 0 WHERE id = ?`, params: [fill.id] },
+      // 穴の先の深さは埋めた絵が引き継ぎ、穴は行き止まりにする（一本道が穴の側へ迷い込まないように）
+      { sql: `UPDATE submissions SET subtree_depth = MAX(depth, ?2) WHERE id = ?1`, params: [id, fill.subtree_depth ?? 0] },
+      { sql: `UPDATE submissions SET subtree_depth = depth WHERE id = ?`, params: [fill.id] },
     );
   }
   try {

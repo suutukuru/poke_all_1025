@@ -29,12 +29,15 @@ export function usePaged<T>(basePath: string, initial?: Page<T> | null) {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(initial ? !initial.nextCursor : false);
   const [error, setError] = useState<string | null>(null);
+  /** 読み込んだページがすべて広告の条件を満たすか（読み込むまでは出さない） */
+  const [adsAllowed, setAdsAllowed] = useState(initial ? initial.adsAllowed !== false : false);
 
   useEffect(() => {
     if (initial) {
       setItems(initial.items);
       setCursor(initial.nextCursor);
       setDone(!initial.nextCursor);
+      setAdsAllowed(initial.adsAllowed !== false);
     }
   }, [initial]);
 
@@ -44,6 +47,7 @@ export function usePaged<T>(basePath: string, initial?: Page<T> | null) {
       const sep = basePath.includes("?") ? "&" : "?";
       const page = await apiGet<Page<T>>(cursor ? `${basePath}${sep}cursor=${encodeURIComponent(cursor)}` : basePath);
       setItems((prev) => (cursor ? [...prev, ...page.items] : page.items));
+      setAdsAllowed((prev) => (cursor ? prev : true) && page.adsAllowed !== false);
       setCursor(page.nextCursor);
       setDone(!page.nextCursor);
     } catch (e) {
@@ -53,7 +57,7 @@ export function usePaged<T>(basePath: string, initial?: Page<T> | null) {
     }
   }, [basePath, cursor]);
 
-  return { items, loadMore, loading, done, error };
+  return { items, loadMore, loading, done, error, adsAllowed };
 }
 
 export function useTitle(title: string | null | undefined) {

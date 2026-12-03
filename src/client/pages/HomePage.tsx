@@ -109,7 +109,7 @@ export function HomePage() {
         />
       )}
 
-      <AdSlot placement="home" name="ホーム：さいしょからはじめると長く続いているリレーの間" />
+      <AdSlot placement="home" show={data.adsAllowed} name="ホーム：さいしょからはじめると長く続いているリレーの間" />
 
       {data.longest.length > 0 && (
         <section>

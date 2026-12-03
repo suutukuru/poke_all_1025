@@ -48,6 +48,8 @@ export interface SubmissionDetail extends SubmissionSummary {
 export interface Page<T> {
   items: T[];
   nextCursor: string | null;
+  /** このページに並ぶ絵がすべて広告の条件を満たすか（一覧の広告に使う） */
+  adsAllowed?: boolean;
 }
 
 export interface HomeData {
@@ -56,6 +58,8 @@ export interface HomeData {
   batons: SubmissionSummary[];
   /** 穴があいたリレー */
   holes: HoleSummary[];
+  /** ホームに並ぶ絵がすべて広告の条件を満たすか */
+  adsAllowed: boolean;
   empty: PokemonRef[];
   longest: SubmissionSummary[];
   firstPokemon: PokemonRef | null;

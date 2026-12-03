@@ -55,5 +55,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0014_holes.sql",
     "sql": "-- 穴埋め：非表示・削除になった絵（穴）を別の人が描き直して埋める\n-- replaced_by：穴を埋めた絵のID（穴の側）。fills_id：埋めた穴のID（埋めた絵の側。「代打」の印）\nALTER TABLE submissions ADD COLUMN replaced_by TEXT;\nALTER TABLE submissions ADD COLUMN fills_id TEXT;\n"
+  },
+  {
+    "name": "0015_subtree_depth.sql",
+    "sql": "-- 一本道を速く出すため、各投稿の「後ろに続く絵のうち一番深いもの」の深さを覚えておく\n-- （一本道は、この値が大きい枝を上からたどるだけで見つかる。これまでは枝全体を毎回たどっていた）\nALTER TABLE submissions ADD COLUMN subtree_depth INTEGER NOT NULL DEFAULT 0;\n\n-- 既存の投稿：自分と子孫の深さの最大値を入れる\nCREATE TABLE IF NOT EXISTS _subtree_depth AS\n  WITH RECURSIVE anc(d, a) AS (\n    SELECT depth, id FROM submissions\n    UNION ALL\n    SELECT anc.d, s.parent_id FROM anc JOIN submissions s ON s.id = anc.a WHERE s.parent_id IS NOT NULL\n  )\n  SELECT a AS id, MAX(d) AS d FROM anc GROUP BY a;\nUPDATE submissions SET subtree_depth = COALESCE((SELECT d FROM _subtree_depth t WHERE t.id = submissions.id), depth);\nDROP TABLE _subtree_depth;\n"
   }
 ];

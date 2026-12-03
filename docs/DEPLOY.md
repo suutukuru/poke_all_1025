@@ -56,7 +56,7 @@ https://dash.cloudflare.com/sign-up でメールアドレスとパスワード�
 | やりたいこと | やり方（3と同じ画面で追加） |
 | --- | --- |
 | サイトを緊急停止 | テキスト `MAINTENANCE_MODE` = `true`（戻すときは `false`） |
-| ボット対策（Turnstile） | ダッシュボード → Turnstile → ウィジェット追加（ホスト名はサイトのURL）→ テキスト `TURNSTILE_SITE_KEY`、シークレット `TURNSTILE_SECRET_KEY` |
+| ボット対策（Turnstile・**強く推奨**） | 下の「ボット対策（Turnstile）」 |
 | 通報で自動非表示にする条件 | 通報が `REPORT_HIDE_THRESHOLD` 件以上（既定3）**かつ** 通報の割合（通報数 ÷ 閲覧数）が `REPORT_HIDE_RATE` 以上（既定0.05＝5%）。閲覧が `REPORT_MIN_VIEWS` 回（既定20）未満のうちは20回として計算 |
 | 広告を出す絵のページの条件 | 通報がなければ出す。通報がついたら一旦止め、投稿から `ADS_MIN_AGE_HOURS` 時間（既定24）たち、かつ通報の割合が `ADS_REPORT_RATE` 未満（既定0.01＝1%）になったら再び出す |
 | 迷子のバトンになるまでの時間 | テキスト `BATON_HOURS`（既定48） |
@@ -136,6 +136,25 @@ AdSense で「ディスプレイ広告」の広告ユニットを枠の数だけ
 
 Cookie を使わない解析なので、同意画面は不要です。
 
+## ボット対策（Turnstile）
+
+無料です。投稿ボタンを押したときに、人間かどうかを裏で確かめます（ふつうはクリックも不要）。
+
+1. ダッシュボードの左メニュー → **Turnstile** → **ウィジェットを追加（Add widget）**
+2. 入力
+   - ウィジェット名：`POKE RELAY`（なんでもよい）
+   - ホスト名：サイトのドメイン（例 `uroboe-relay.xxxx.workers.dev`。`https://` は付けない）。独自ドメインを取ったら、あとでそれも追加
+   - ウィジェットモード：**マネージド（Managed）**
+   - 事前クリアランス：**いいえ**
+3. **作成** → **サイトキー** と **シークレットキー** が表示される
+4. Workers & Pages → **uroboe-relay** → 設定 → 変数とシークレット → **追加**
+   - 種類 **テキスト**、変数名 `TURNSTILE_SITE_KEY`、値にサイトキー
+   - 種類 **シークレット**、変数名 `TURNSTILE_SECRET_KEY`、値にシークレットキー
+5. **デプロイ**
+6. 確認：サイトで1枚描いて投稿できればOK。「ボット判定に失敗しました」と出るときは、ホスト名と2つのキーを見直す
+
+サイトキーだけ入れてシークレットキーを入れ忘れると、安全のため投稿がすべて失敗します。必ず2つセットで入れてください。
+
 ## 運営者への通知
 
 次のときに、Discord か Slack にメッセージが届きます。
@@ -148,7 +167,45 @@ Cookie を使わない解析なので、同意画面は不要です。
 - Discord：通知したいチャンネルの **設定** → **連携サービス** → **ウェブフック** → **新しいウェブフック** → **URLをコピー**
 - Slack：Incoming Webhooks アプリを追加して Webhook URL をコピー
 
-シークレット `NOTIFY_WEBHOOK_URL` に貼り付けて **デプロイ**。
+Workers & Pages → **uroboe-relay** → 設定 → 変数とシークレット → **追加** → 種類 **シークレット**、変数名 `NOTIFY_WEBHOOK_URL`、値にコピーしたURL → **デプロイ**。
+
+確認：自分の絵を1枚「通報」して、チャンネルにメッセージが届けばOK（通報1件では非表示にならない。気になるなら管理画面で通報を消す）。
+Webhook のURLは、知っている人なら誰でもそのチャンネルに書き込めるので、人に見せないでください。
+
+## バックアップ
+
+**① D1 の Time Travel（設定不要）**：データベースを過去の時点に戻せます（無料プランは7日前まで、Workers Paid は30日前まで）。
+消してしまった・壊してしまったときは、まずこれ。
+
+```
+npx wrangler d1 time-travel restore uroboe-relay --timestamp=2026-12-01T12:00:00+09:00
+```
+
+**② 毎週の書き出し（GitHub Actions）**：7日より前の状態にも戻せるよう、毎週月曜の朝4時ごろにデータベースを書き出して、GitHub に90日分保存します。
+リポジトリは公開なので、ファイルはパスワード付きの 7z で暗号化します。画像は大きいので既定では含めません（R2 に移したあとは、画像は R2 にあります）。
+
+設定（1回だけ）：
+
+1. Cloudflare の右上のアイコン → **プロフィール** → **API トークン** → **トークンを作成** → **カスタムトークン**
+   - 権限：**アカウント** ・ **D1** ・ **編集**
+   - アカウントリソース：自分のアカウント
+   - 作成したトークンをコピー
+2. Cloudflare のダッシュボードの Workers & Pages の画面右側にある **アカウント ID** をコピー
+3. 暗号化のパスワードを決める（**16文字以上**。なくすと復元できないので、パスワード管理アプリなどに控える）
+4. GitHub のリポジトリ → **Settings** → **Secrets and variables** → **Actions** → **New repository secret** で3つ登録
+   - `CLOUDFLARE_API_TOKEN`：1のトークン
+   - `CLOUDFLARE_ACCOUNT_ID`：2のID
+   - `BACKUP_PASSWORD`：3のパスワード
+5. **Actions** タブ → **Backup** → **Run workflow** で一度手動で動かし、緑になればOK（画像も含めたいときは「画像も含める」にチェック）
+
+取り出し方：Actions → Backup → 実行結果のページ下の **Artifacts** からダウンロード → zip を開くと `.7z` があるので、7-Zip（Windows）や Keka（Mac）でパスワードを入れて開く → `.sql` が出てくる。
+
+復元（新しいデータベースに入れて確かめるのがおすすめ）：
+
+```
+npx wrangler d1 create uroboe-relay-restore
+npx wrangler d1 execute uroboe-relay-restore --remote --file=poke-relay-20261207-0423.sql
+```
 
 ## 費用の上限と安全装置
 
