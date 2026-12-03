@@ -20,7 +20,7 @@ function loadAdScript() {
 
 /**
  * 広告枠。ADS_ENABLED=true かつ ADSENSE_CLIENT が設定されているときだけ表示する。
- * 1ページ最大2枠まで。お絵描き画面・通報中/非表示の投稿ページには置かない（呼び出し側で制御）。
+ * 1ページ最大2枠まで。お絵描き中の画面（キャンバスの近く）・通報がついた投稿のページには置かない（呼び出し側で制御）。お絵描きは投稿前の確認画面にだけ置く。
  */
 export function AdSlot({ show = true, name }: { show?: boolean; name: string }) {
   const ref = useRef<HTMLModElement>(null);

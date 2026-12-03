@@ -12,6 +12,7 @@ import { load, loadFromMemory, rememberMySubmission, save } from "../storage";
 import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
 import type { CreateSubmissionResult, HoleInfo, NextData, PokemonRef, StartData, ThemeRef } from "../../shared/types";
 import { useTitle } from "../hooks";
+import { AdSlot } from "../components/AdSlot";
 
 type Phase = "ready" | "loading" | "drawing" | "confirm" | "posting";
 interface Topic {
@@ -292,6 +293,16 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
               </button>
             </>
           )}
+        </div>
+      )}
+
+      {/*
+        広告は「できた！」のあとの確認画面だけ。描いている最中はキャンバスやパレットのすぐ近くになり、
+        指やペンが当たって誤クリックになりやすい（AdSense の規約違反になりうる）ので出さない
+      */}
+      {(phase === "confirm" || phase === "posting") && (
+        <div className="draw-ad">
+          <AdSlot name="お絵描き：投稿の確認画面の下" />
         </div>
       )}
     </div>
