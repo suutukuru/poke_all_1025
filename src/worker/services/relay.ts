@@ -695,9 +695,13 @@ function statsDelta(pokemonId: number, delta: number): Statement {
 
 // ---------- レート制限 ----------
 
-/** 固定ウィンドウ方式。上限を超えたら false（いまは通報の連打対策にだけ使う。投稿には制限をかけない） */
-export async function hitRateLimit(deps: Deps, key: string, max: number, windowSec: number) {
-  const windowStart = Math.floor(deps.now().getTime() / 1000 / windowSec) * windowSec;
+/**
+ * 固定ウィンドウ方式で回数を数え、このウィンドウでの回数を返す。
+ * offsetSec でウィンドウの区切りをずらせる（1日の区切りを日本時間の0時にするなど）
+ */
+export async function countRateLimit(deps: Deps, key: string, windowSec: number, offsetSec = 0) {
+  const t = Math.floor(deps.now().getTime() / 1000);
+  const windowStart = Math.floor((t + offsetSec) / windowSec) * windowSec - offsetSec;
   const row = await deps.db.first<{ count: number }>(
     `INSERT INTO rate_limits (key, window_start, count) VALUES (?, ?, 1)
      ON CONFLICT(key) DO UPDATE SET
@@ -706,7 +710,43 @@ export async function hitRateLimit(deps: Deps, key: string, max: number, windowS
      RETURNING count`,
     [key, windowStart],
   );
-  return (row?.count ?? 1) <= max;
+  return row?.count ?? 1;
+}
+
+/** 上限を超えたら false */
+export async function hitRateLimit(deps: Deps, key: string, max: number, windowSec: number) {
+  return (await countRateLimit(deps, key, windowSec)) <= max;
+}
+
+/** 日本時間の0時で区切る */
+const JST_OFFSET_SEC = 9 * 3600;
+
+export type PostLimitHit = { kind: "browser" | "ip" | "daily"; limit: number; first: boolean };
+
+/**
+ * 投稿の安全装置（費用の暴走を防ぐ）。同じブラウザ・同じIP・サイト全体の1日の枚数に上限を設ける。
+ * 個人の上限に引っかかった投稿はサイト全体の枚数に数えない。上限に達したら HttpError(429) を投げる
+ */
+export async function checkPostLimits(
+  deps: Deps,
+  who: { authorHash: string; ipHash: string | null },
+  onHit?: (hit: PostLimitHit) => void,
+) {
+  const { postLimitPerBrowser, postLimitPerIp, postLimitDaily } = deps.config;
+  const over = (kind: PostLimitHit["kind"], count: number, limit: number) => {
+    if (count <= limit) return false;
+    onHit?.({ kind, limit, first: count === limit + 1 });
+    return true;
+  };
+  if (postLimitPerBrowser > 0 && over("browser", await countRateLimit(deps, `post:tok:${who.authorHash}`, 3600), postLimitPerBrowser)) {
+    throw new HttpError(429, "たくさん描いてくれてありがとう！ 少し休んで、1時間ほどしてからまた投稿してください", "post_limit");
+  }
+  if (postLimitPerIp > 0 && who.ipHash && over("ip", await countRateLimit(deps, `post:ip:${who.ipHash}`, 3600), postLimitPerIp)) {
+    throw new HttpError(429, "この回線からの投稿が多すぎます。1時間ほどしてからまた投稿してください", "post_limit");
+  }
+  if (postLimitDaily > 0 && over("daily", await countRateLimit(deps, "post:all", 86400, JST_OFFSET_SEC), postLimitDaily)) {
+    throw new HttpError(503, "今日の投稿の受付は終了しました。明日（0時以降）また投稿してください。絵は見られます", "daily_limit");
+  }
 }
 
 export function pruneRateLimits(deps: Deps) {

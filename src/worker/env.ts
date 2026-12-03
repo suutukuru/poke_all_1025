@@ -35,6 +35,12 @@ export interface Env {
   /** 通報の割合がこれ以上の絵のページには広告を出さない（既定0.01＝1%） */
   ADS_REPORT_RATE?: string;
   BATON_HOURS?: string;
+  /** 同じブラウザから1時間に投稿できる枚数（既定60。0で制限なし） */
+  POST_LIMIT_PER_BROWSER?: string;
+  /** 同じIPから1時間に投稿できる枚数（既定300。家や学校のWi-Fiは複数人で同じIPになるので多め。0で制限なし） */
+  POST_LIMIT_PER_IP?: string;
+  /** サイト全体で1日（日本時間）に受け付ける投稿の枚数（既定10000。0で制限なし） */
+  POST_LIMIT_DAILY?: string;
   /** "true" で「投稿0件のポケモンから好きに始める」機能を有効にする（既定はオフ：1匹目からのみ） */
   ALLOW_EMPTY_START?: string;
   ADMIN_EMAILS?: string;
@@ -71,6 +77,9 @@ export interface AppConfig {
   adsMinAgeHours: number;
   adsReportRate: number;
   batonHours: number;
+  postLimitPerBrowser: number;
+  postLimitPerIp: number;
+  postLimitDaily: number;
   allowEmptyStart: boolean;
   adminEmails: string[];
   accessTeamDomain: string;
@@ -145,6 +154,9 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     adsMinAgeHours: int(env.ADS_MIN_AGE_HOURS, 24, 0),
     adsReportRate: rate(env.ADS_REPORT_RATE, 0.01),
     batonHours: int(env.BATON_HOURS, 48),
+    postLimitPerBrowser: int(env.POST_LIMIT_PER_BROWSER, 60, 0),
+    postLimitPerIp: int(env.POST_LIMIT_PER_IP, 300, 0),
+    postLimitDaily: int(env.POST_LIMIT_DAILY, 10000, 0),
     allowEmptyStart: env.ALLOW_EMPTY_START === "true",
     adminEmails: (env.ADMIN_EMAILS ?? "")
       .split(",")

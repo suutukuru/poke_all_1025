@@ -5,6 +5,7 @@ import { admin } from "./routes/admin";
 import { maintenancePage, pages } from "./routes/pages";
 import { seo } from "./routes/seo";
 import { HttpError } from "./services/relay";
+import { notifyError } from "./lib/alerts";
 import { ensureSchema, loadOrCreatePepper } from "./lib/schema";
 
 export type AppEnv = { Bindings: Env; Variables: { deps: Deps; adminEmail: string } };
@@ -48,6 +49,15 @@ export function createApp(makeDeps: (env: Env) => Deps) {
   app.onError((err, c) => {
     if (err instanceof HttpError) return c.json({ ...err.extra, error: err.message, code: err.code }, err.status);
     console.error(err);
+    const deps = c.get("deps") as Deps | undefined;
+    if (deps) {
+      const p = notifyError(deps, `${c.req.method} ${new URL(c.req.url).pathname}`, err);
+      try {
+        c.executionCtx.waitUntil(p);
+      } catch {
+        /* テストなど executionCtx がない環境 */
+      }
+    }
     return c.json({ error: "サーバーでエラーが発生しました", code: "internal" }, 500);
   });
 

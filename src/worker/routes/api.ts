@@ -3,6 +3,7 @@ import type { AppEnv } from "../app";
 import {
   HttpError,
   adsAllowedFor,
+  checkPostLimits,
   checkStartable,
   createSubmission,
   deleteOwnSubmission,
@@ -209,7 +210,7 @@ api.get("/holes/:id", async (c) => {
   return c.json(await getHoleInfo(c.var.deps, id), 200, { "Cache-Control": "no-store" });
 });
 
-/** 投稿：Turnstile → 入力検証 → お題検証 → 保存（連続投稿は制限しない） */
+/** 投稿：Turnstile → 入力検証 → 投稿数の上限 → お題検証 → 保存 */
 api.post("/submissions", async (c) => {
   const { deps } = c.var;
   const len = Number(c.req.header("Content-Length") ?? 0);
@@ -258,6 +259,19 @@ api.post("/submissions", async (c) => {
   if (themeRaw && !THEMES[themeRaw]) throw new HttpError(400, "モードが不正です", "bad_request");
   const pokemonId = Number(str("pokemon_id"));
   if (!Number.isInteger(pokemonId)) throw new HttpError(400, "お題が指定されていません", "bad_request");
+
+  // 安全装置：ボットの連投で容量と費用が膨らむのを防ぐ（普通に描く人には届かない上限）
+  const ipHash = ip ? await hashWithPepper(requirePepper(deps.config.tokenPepper), "ip", ip) : null;
+  await checkPostLimits(deps, { authorHash, ipHash }, (hit) => {
+    if (!hit.first) return; // 通知は上限に達した最初の1回だけ
+    const what = { browser: "同じブラウザから1時間", ip: "同じIPから1時間", daily: "サイト全体で今日" }[hit.kind];
+    notifyLater(
+      c,
+      deps.config.notifyWebhookUrl,
+      `${hit.kind === "daily" ? "🛑" : "⚠️"} 投稿の上限に達しました：${what}に ${hit.limit}枚` +
+        (hit.kind === "daily" ? "\n今日はこれ以上の投稿を受け付けません（閲覧は続きます）。上限は POST_LIMIT_DAILY で変えられます" : ""),
+    );
+  });
 
   const created = await createSubmission(deps, {
     fillId: fillId || null,

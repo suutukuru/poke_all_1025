@@ -4,6 +4,7 @@ import { DbStorage, MigratingStorage, R2Storage } from "./adapters/storage";
 import { parseConfig, type Deps, type Env } from "./env";
 import { verifyTurnstileToken } from "./lib/turnstile";
 import { pruneRateLimits } from "./services/relay";
+import { checkStorage } from "./lib/alerts";
 
 function makeDeps(env: Env): Deps {
   const config = parseConfig(env);
@@ -33,6 +34,9 @@ const app = createApp(makeDeps);
 export default {
   fetch: app.fetch,
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(pruneRateLimits(makeDeps(env)).then(() => undefined));
+    const deps = makeDeps(env);
+    ctx.waitUntil(pruneRateLimits(deps).then(() => undefined));
+    // 画像の保存容量が上限の8割を超えたら通知する（毎日1回）
+    ctx.waitUntil(checkStorage(deps).then(() => undefined, (e) => console.error("容量の確認に失敗しました", e)));
   },
 } satisfies ExportedHandler<Env>;
