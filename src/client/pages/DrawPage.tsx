@@ -64,6 +64,15 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
   const canvasRef = useRef<DrawCanvasHandle>(null);
 
   useTitle(`お絵描き — ${config.siteName}`);
+  // 上の広告は、そのぶんキャンバスが小さくなる。小さくなるのが15%以内の画面（タブレット・PCなど）だけに出す。
+  // 開いたときに一度だけ決める（styles.css の .studio の --vp と同じ計算）
+  const [topAd] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const w = window.innerWidth >= 900 ? 640 : Math.min(window.innerWidth - 24, 640);
+    const without = Math.min(w, window.innerHeight - 330);
+    const withAd = Math.min(w, window.innerHeight - 410);
+    return withAd >= without * 0.85;
+  });
   useLockViewport(phase === "drawing");
 
   // 開始投稿：描き始めてよいポケモンか確認（名前は自分で選んだものなので先に出してよい）
@@ -226,7 +235,12 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
     mode === "relay" ? `r:${token}` : mode === "fill" ? `h:${holeId}` : mode === "free" ? "free:start" : `p:${themeParam}:${topic?.pokemon?.id ?? dex}`;
 
   return (
-    <div className={`draw-page${fromMemory ? " is-memory" : ""}`}>
+    <div className={`draw-page${fromMemory ? " is-memory" : ""}${topAd ? " has-top-ad" : ""}`}>
+      {/*
+        上の広告は小さな固定サイズ（320×50）にして、下の「できた！」ボタン・ツールと間をあける。
+        パレットやキャンバスのすぐ近くは誤タップが起きやすいので置かない
+      */}
+      {topAd && <AdSlot name="お絵描き：画面の一番上（320×50）" size={{ width: 320, height: 50 }} />}
       <div className="topic-bar">
         <div className="topic-text">
           <span className="eyebrow">

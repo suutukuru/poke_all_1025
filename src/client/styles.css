@@ -485,3 +485,7 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .pinch-tag { display: inline-block; white-space: nowrap; background: #fff1e0; color: #a14a00; border: 1.5px solid #a14a00; border-radius: 999px; padding: 0 8px; font-size: .66rem; font-weight: 800; line-height: 1.5; margin-left: 4px; }
 /* 投稿ボタンと離して置き、誤クリックを防ぐ */
 .draw-ad { margin-top: 48px; }
+/* お絵描き画面の上の広告：小さな固定サイズで、下のボタンと間をあける。そのぶんキャンバスを小さくする */
+.ad.ad-fixed { min-height: 0; margin: 0 0 18px; }
+.draw-page.has-top-ad .studio { --vp: min(calc(100vw - 24px), calc(100dvh - 410px), 640px); }
+@media (min-width: 900px) { .draw-page.has-top-ad .studio { --vp: min(calc(100dvh - 410px), 640px); } }
