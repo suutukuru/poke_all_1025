@@ -65,12 +65,12 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
   const canvasRef = useRef<DrawCanvasHandle>(null);
 
   useTitle(`お絵描き — ${config.siteName}`);
-  // 上の広告はスマホにも出す（そのぶんキャンバスが少し小さくなる）。ただしキャンバスが240pxを切るほど縦が短い画面には出さない。
+  // 上の広告はスマホにも出す（そのぶんキャンバスが少し小さくなる）。ただしキャンバスが280pxを切るほど縦が短い画面には出さない。
   // 開いたときに一度だけ決める（styles.css の .has-top-ad .studio の --vp と同じ計算）
   const [topAd] = useState(() => {
     if (typeof window === "undefined") return false;
     const w = window.innerWidth >= 900 ? 640 : Math.min(window.innerWidth - 24, 640);
-    return Math.min(w, window.innerHeight - 410) >= 240;
+    return Math.min(w, window.innerHeight - 310) >= 280;
   });
   useLockViewport(phase === "drawing");
 
@@ -254,14 +254,19 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
           <span className="eyebrow">
             {mode === "fill" && "穴埋め・"}#{topic.depth}（{topic.theme.name}）{streak > 1 && `・連続 ${streak}匹目`}
           </span>
-          {topic.free ? (
-            <PokemonPicker value={topic.pokemon} onChange={setChosen} />
-          ) : (
-            <strong className="topic-inline">{topic.pokemon?.name}</strong>
-          )}
-          <span className={`relay-kind${fromMemory ? " is-memory" : ""}`}>
-            {fromMemory ? "うろ覚えリレー：お手本を見ずに描こう" : "ふつうのリレー：資料を見て描いてもOK"}
-          </span>
+          <div className="topic-line">
+            {topic.free ? (
+              <PokemonPicker value={topic.pokemon} onChange={setChosen} />
+            ) : (
+              <strong className="topic-inline">{topic.pokemon?.name}</strong>
+            )}
+            <span
+              className={`relay-kind${fromMemory ? " is-memory" : ""}`}
+              title={fromMemory ? "うろ覚えリレー：お手本を見ずに描こう" : "ふつうのリレー：資料を見て描いてもOK"}
+            >
+              {fromMemory ? "うろ覚え：お手本を見ないで" : "ふつう：資料を見てもOK"}
+            </span>
+          </div>
         </div>
         {phase === "drawing" && (
           <button type="button" className="btn btn-small" onClick={finish}>

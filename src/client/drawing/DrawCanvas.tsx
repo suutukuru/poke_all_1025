@@ -94,6 +94,8 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const [used, setUsed] = useState<string[]>(() => loadSetting("used", []));
   const [view, setViewState] = useState<View>({ scale: 1, tx: 0, ty: 0 });
   const [showSettings, setShowSettings] = useState(false);
+  /** 色・太さのパネル（ふだんは閉じて、キャンバスを大きくする） */
+  const [showBrush, setShowBrush] = useState(false);
   const [, setTick] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const rerender = () => setTick((n) => n + 1);
@@ -746,6 +748,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
         </button>
       </div>
 
+      <div className="canvas-wrap">
       <div ref={viewportRef} className={`viewport tool-${xform ? "xform" : spaceRef.current ? "hand" : tool}`}>
         <div className="stage" style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}>
           <canvas ref={mainRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer" aria-label="お絵描きキャンバス" />
@@ -778,6 +781,67 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
             </div>
           </div>
         )}
+      </div>
+      {showBrush && !xform && (
+        <div className="brush-panel" role="dialog" aria-label="色と太さ">
+          <div className="studio-row">
+            <span className="size-preview" aria-hidden>
+              <span
+                style={{
+                  width: Math.max(2, Math.min(36, curSize / 2)),
+                  height: Math.max(2, Math.min(36, curSize / 2)),
+                  background: isEraser ? "#fff" : color,
+                  opacity: isEraser ? 1 : opacity / 100,
+                }}
+              />
+            </span>
+            <label className="slider">
+              <span>太さ {curSize}</span>
+              <input
+                type="range"
+                min={1}
+                max={isEraser ? 160 : 80}
+                value={curSize}
+                onChange={(e) => (isEraser ? setEraserSize : setSize)(Number(e.target.value))}
+              />
+            </label>
+            {!isEraser && (
+              <label className="slider">
+                <span>濃さ {opacity}%</span>
+                <input type="range" min={5} max={100} step={5} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
+              </label>
+            )}
+            <button type="button" className="icon-btn brush-close" onClick={() => setShowBrush(false)} aria-label="閉じる" title="閉じる">
+              ✕
+            </button>
+          </div>
+          <div className="palette-grid" role="radiogroup" aria-label="色">
+            {PALETTE.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={c === color}
+                className={`chip-color${c === color ? " is-on" : ""}`}
+                style={{ background: c }}
+                onClick={() => {
+                  pickColor(c);
+                  setShowBrush(false); // 色を選んだらすぐ描けるように閉じる
+                }}
+                aria-label={c}
+              />
+            ))}
+            <label
+              className={`chip-color custom-color${PALETTE.includes(color) ? "" : " is-on is-custom"}`}
+              style={PALETTE.includes(color) ? undefined : { background: color }}
+              title="自由に色を選ぶ"
+            >
+              <span aria-hidden>＋</span>
+              <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} aria-label="自由に色を選ぶ" />
+            </label>
+          </div>
+        </div>
+      )}
       </div>
 
       {showSettings && (
@@ -854,59 +918,26 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
               <span aria-hidden>⤡</span>
               <span className="tool-name">大きさ</span>
             </button>
-          </div>
-
-          <div className="studio-row">
-            <span className="size-preview" aria-hidden>
-              <span
-                style={{
-                  width: Math.max(2, Math.min(36, curSize / 2)),
-                  height: Math.max(2, Math.min(36, curSize / 2)),
-                  background: isEraser ? "#fff" : color,
-                  opacity: isEraser ? 1 : opacity / 100,
-                }}
-              />
-            </span>
-            <label className="slider">
-              <span>太さ {curSize}</span>
-              <input
-                type="range"
-                min={1}
-                max={isEraser ? 160 : 80}
-                value={curSize}
-                onChange={(e) => (isEraser ? setEraserSize : setSize)(Number(e.target.value))}
-              />
-            </label>
-            {!isEraser && (
-              <label className="slider">
-                <span>濃さ {opacity}%</span>
-                <input type="range" min={5} max={100} step={5} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
-              </label>
-            )}
-          </div>
-
-          <div className="palette-grid" role="radiogroup" aria-label="色">
-            {PALETTE.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={c === color}
-                className={`chip-color${c === color ? " is-on" : ""}`}
-                style={{ background: c }}
-                onClick={() => pickColor(c)}
-                aria-label={c}
-              />
-            ))}
-            <label
-              className={`chip-color custom-color${PALETTE.includes(color) ? "" : " is-on is-custom"}`}
-              style={PALETTE.includes(color) ? undefined : { background: color }}
-              title="自由に色を選ぶ"
+            <button
+              type="button"
+              className={`tool-btn brush-btn${showBrush ? " is-on" : ""}`}
+              onClick={() => setShowBrush((v) => !v)}
+              aria-expanded={showBrush}
+              title="色と太さ"
             >
-              <span aria-hidden>＋</span>
-              <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} aria-label="自由に色を選ぶ" />
-            </label>
+              <span className="brush-swatch" aria-hidden>
+                <span
+                  style={{
+                    width: Math.max(4, Math.min(20, curSize / 3)),
+                    height: Math.max(4, Math.min(20, curSize / 3)),
+                    background: isEraser ? "#fff" : color,
+                  }}
+                />
+              </span>
+              <span className="tool-name">色・太さ</span>
+            </button>
           </div>
+
           {used.length > 0 && (
             <div className="used-colors">
               <span className="used-label">使った色</span>
