@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi, useTitle } from "../hooks";
 import { ErrorView, Loading } from "../components/Status";
@@ -8,7 +8,7 @@ import { LikeButton } from "../components/LikeButton";
 import { MemoryTag } from "../components/MemoryTag";
 import { PinchTag } from "../components/HoleCard";
 import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
-import { ChainImageButton } from "../components/ChainImageButton";
+import { ChainImageModal } from "../components/ChainImageButton";
 import type { LineageData } from "../../shared/types";
 
 /** リレーのつながりを、最初の絵から順に縦に並べて見るページ */
@@ -16,6 +16,13 @@ export function ChainPage() {
   const { id = "" } = useParams();
   const { data, error } = useApi<LineageData>(`/s/${id}/lineage`);
   useTitle(data ? `リレーのつながり（${data.items.length}匹）— ${config.siteName}` : null);
+  const [showImage, setShowImage] = useState(false);
+
+  // 下に固定のボタン列があるぶん、フッターに余白をとる
+  useEffect(() => {
+    document.documentElement.classList.add("has-sticky-bar");
+    return () => document.documentElement.classList.remove("has-sticky-bar");
+  }, []);
 
   useEffect(() => {
     if (location.hash === "#current") document.getElementById("current")?.scrollIntoView({ block: "center" });
@@ -33,14 +40,11 @@ export function ChainPage() {
         <p className="muted">
           最初の絵から順に <strong>{data.items.length}匹</strong>。枝分かれしているところは、いちばん先まで続いている枝をたどっています。
         </p>
-        <div className="row chain-actions">
-          {data.items.length > 3 && (
-            <a className="btn btn-small btn-ghost" href="#current">
-              見ていた絵へ ↓
-            </a>
-          )}
-          <ChainImageButton data={data} chainUrl={`${config.siteOrigin || location.origin}/s/${id}/chain`} />
-        </div>
+        {data.items.length > 3 && (
+          <a className="btn btn-small btn-ghost" href="#current">
+            見ていた絵へ ↓
+          </a>
+        )}
       </div>
 
       <ol className="chain-list">
@@ -97,6 +101,22 @@ export function ChainPage() {
         </p>
       </div>
       <AdSlot placement="chain" show={data.adsAllowed} name="一本道（大きく見る）：一番下" />
+
+      <div className="sticky-bar chain-sticky">
+        <button type="button" className="btn btn-big sticky-btn" onClick={() => setShowImage(true)}>
+          📸 画像でシェア
+          <span className="sticky-sub">{data.items.length}匹を1枚に</span>
+        </button>
+        {data.lastHasNext && !last.hidden && (
+          <Link className="btn btn-big btn-ghost sticky-btn" to={`/s/${last.id}`}>
+            続きを描く
+            <span className="sticky-sub">#{data.items.length + 1}</span>
+          </Link>
+        )}
+      </div>
+      {showImage && (
+        <ChainImageModal data={data} chainUrl={`${config.siteOrigin || location.origin}/s/${id}/chain`} onClose={() => setShowImage(false)} />
+      )}
     </div>
   );
 }

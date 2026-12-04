@@ -14,14 +14,33 @@ const FOOTER = 120;
 const INK = "#3b2f2f";
 const BG = "#fff7e0";
 
-/** 長いリレーを CHAIN_IMAGE_MAX 枚ずつに分ける（最後が少なすぎるときは前と均等にならす） */
+/** 長いリレーを CHAIN_IMAGE_MAX 枚ずつに分ける（1〜36、37〜72、…） */
 export function chainChunks(total: number, max = CHAIN_IMAGE_MAX): { from: number; to: number }[] {
-  if (total <= 0) return [];
-  const n = Math.ceil(total / max);
-  const per = Math.ceil(total / n);
   const out: { from: number; to: number }[] = [];
-  for (let from = 0; from < total; from += per) out.push({ from, to: Math.min(total, from + per) });
+  for (let from = 0; from < total; from += max) out.push({ from, to: Math.min(total, from + max) });
   return out;
+}
+
+/** 1枚の画像の画素数の上限（iPhone の Safari は約1,670万画素を超えるキャンバスを作れない） */
+const MAX_PIXELS = 12_000_000;
+
+/**
+ * 並べ方。36匹までは横1080pxに収める。それより多い「全部まとめる」版は、ほぼ正方形になるよう列を増やし、
+ * 画素数の上限に収まるよう1枚の大きさを決める
+ */
+export function chainLayout(count: number) {
+  if (count <= CHAIN_IMAGE_MAX) {
+    const cols = columnsFor(count);
+    const tile = Math.floor((W - PAD * 2 - GAP * (cols - 1)) / cols);
+    return { cols, tile, gap: GAP, width: W };
+  }
+  const cols = Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / cols);
+  const gap = 6;
+  // 1枚の高さ ≒ 絵 × 1.2（名前の行のぶん）として、画素数の上限から逆算する
+  const tile = Math.max(48, Math.min(200, Math.floor(Math.sqrt(MAX_PIXELS / (cols * rows * 1.25))) - gap));
+  const width = Math.max(W, PAD * 2 + cols * tile + (cols - 1) * gap);
+  return { cols, tile, gap, width };
 }
 
 /** 並べる枚数に合う列の数 */
@@ -68,15 +87,21 @@ export interface ChainImageOptions {
   /** 並べる絵（items の一部）と、その先頭がリレーの何匹目か（0始まり） */
   items: LineageItem[];
   offset: number;
+  /** 画像の読み込みの進み具合 */
+  onProgress?: (done: number, total: number) => void;
 }
 
 export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
-  const cols = columnsFor(o.items.length);
+  const { cols, tile, gap, width: W } = chainLayout(o.items.length);
   const rows = Math.ceil(o.items.length / cols);
-  const tile = Math.floor((W - PAD * 2 - GAP * (cols - 1)) / cols);
-  const label = Math.max(22, Math.round(tile * 0.16));
+  const label = Math.max(o.items.length > CHAIN_IMAGE_MAX ? 12 : 22, Math.round(tile * 0.16));
   const cell = tile + label + 6;
-  const H = HEADER + rows * cell + (rows - 1) * GAP + FOOTER;
+  // 見出しと帯は、横1080pxのときのデザインを画像の幅に合わせて拡大する
+  const k = W / 1080;
+  const LW = 1080;
+  const top = Math.round(HEADER * k);
+  const bottom = Math.round(FOOTER * k);
+  const H = top + rows * cell + (rows - 1) * gap + bottom;
 
   const cv = document.createElement("canvas");
   cv.width = W;
@@ -86,6 +111,8 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   c.fillRect(0, 0, W, H);
 
   // 見出し
+  c.save();
+  c.scale(k, k);
   c.fillStyle = INK;
   c.textBaseline = "alphabetic";
   c.font = `800 30px ${FONT}`;
@@ -93,22 +120,28 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   const tag = `${o.themeName}${o.fromMemory ? "・うろ覚え" : ""}`;
   c.font = `700 24px ${FONT}`;
   const tw = c.measureText(tag).width + 28;
-  roundRect(c, W - PAD - tw, 34, tw, 38, 19);
+  roundRect(c, LW - PAD - tw, 34, tw, 38, 19);
   c.fill();
   c.fillStyle = "#ffd84d";
-  c.fillText(tag, W - PAD - tw + 14, 62);
+  c.fillText(tag, LW - PAD - tw + 14, 62);
 
   c.fillStyle = INK;
   const range = o.items.length < o.total ? `（${o.offset + 1}〜${o.offset + o.items.length}匹目）` : "";
   const headline = o.finished && !range ? `${o.total}匹つながってゴール！` : `${o.total}匹つながったリレー${range}`;
-  fit(c, headline, W - PAD * 2, 60, 30);
+  fit(c, headline, LW - PAD * 2, 60, 30);
   c.fillText(headline, PAD, 138);
+  c.restore();
 
-  // 絵を並べる（読み込みは並行して）
-  const imgs = await Promise.all(o.items.map((it) => (it.hidden ? Promise.resolve(null) : loadImage(it.imageUrl))));
+  // 絵を並べる（たくさんあるときに一度に読みすぎないよう、16枚ずつ読む）
+  const imgs: (HTMLImageElement | null)[] = [];
+  for (let i = 0; i < o.items.length; i += 16) {
+    const batch = o.items.slice(i, i + 16);
+    imgs.push(...(await Promise.all(batch.map((it) => (it.hidden ? Promise.resolve(null) : loadImage(it.imageUrl))))));
+    o.onProgress?.(Math.min(o.items.length, i + 16), o.items.length);
+  }
   o.items.forEach((it, i) => {
-    const x = PAD + (i % cols) * (tile + GAP);
-    const y = HEADER + Math.floor(i / cols) * (cell + GAP);
+    const x = PAD + (i % cols) * (tile + gap);
+    const y = top + Math.floor(i / cols) * (cell + gap);
     c.save();
     c.shadowColor = "rgba(0,0,0,0.12)";
     c.shadowBlur = 8;
@@ -139,9 +172,12 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   });
 
   // フッター
-  const fy = H - FOOTER;
   c.fillStyle = INK;
-  c.fillRect(0, fy, W, FOOTER);
+  c.fillRect(0, H - bottom, W, bottom);
+  c.save();
+  c.translate(0, H - bottom);
+  c.scale(k, k);
+  const fy = 0;
   c.fillStyle = "#fff";
   c.font = `800 34px ${FONT}`;
   c.fillText(`#${HASHTAG}`, PAD, fy + 52);
@@ -149,15 +185,19 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   c.fillText(o.finished ? "みんなで1025匹つなごう" : "続きを描いてつなごう！", PAD, fy + 92);
   c.textAlign = "right";
   c.font = `800 30px ${FONT}`;
-  c.fillText(o.host, W - PAD, fy + 52);
+  c.fillText(o.host, LW - PAD, fy + 52);
   c.font = `500 18px ${FONT}`;
   c.fillStyle = "#e6dcc8";
-  c.fillText(DISCLAIMER_SHORT, W - PAD, fy + 90);
+  c.fillText(DISCLAIMER_SHORT, LW - PAD, fy + 90);
   c.textAlign = "left";
+  c.restore();
 
-  for (const q of [0.88, 0.8, 0.7]) {
-    const blob = await toBlob(cv, "image/jpeg", q);
-    if (blob && blob.size <= 4 * 1024 * 1024) return blob; // X の画像は5MBまで
+  let last: Blob | null = null;
+  for (const q of [0.88, 0.8, 0.7, 0.6, 0.5]) {
+    last = await toBlob(cv, "image/jpeg", q);
+    if (last && last.size <= 4.5 * 1024 * 1024) return last; // X の画像は5MBまで
   }
-  throw new Error("画像を作れませんでした");
+  // とても長いリレーは X に載らない大きさになることがあるが、保存はできるのでそのまま返す
+  if (last) return last;
+  throw new Error("画像を作れませんでした（端末のメモリが足りない可能性があります）");
 }

@@ -500,7 +500,8 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 @media (min-width: 900px) { .draw-page.has-top-ad .studio { --vp: min(calc(100dvh - 310px), 640px); } }
 
 /* 一本道を画像にしてシェア */
-.chain-actions { justify-content: center; flex-wrap: wrap; }
+.chain-sticky { gap: 8px; }
+.chain-sticky .sticky-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: 1rem; padding-left: 8px; padding-right: 8px; }
 .chain-image-box { width: 100%; display: grid; gap: 8px; justify-items: center; }
 .chain-image-box .row { justify-content: center; flex-wrap: wrap; }
 .chain-image-result { display: grid; gap: 8px; justify-items: center; width: 100%; }
