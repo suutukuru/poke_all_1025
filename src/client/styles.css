@@ -498,3 +498,10 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .ad.ad-fixed { min-height: 0; margin: 0 0 18px; }
 .draw-page.has-top-ad .studio { --vp: min(calc(100vw - 24px), calc(100dvh - 310px), 640px); }
 @media (min-width: 900px) { .draw-page.has-top-ad .studio { --vp: min(calc(100dvh - 310px), 640px); } }
+
+/* 一本道を画像にしてシェア */
+.chain-actions { justify-content: center; flex-wrap: wrap; }
+.chain-image-box { width: 100%; display: grid; gap: 8px; justify-items: center; }
+.chain-image-box .row { justify-content: center; flex-wrap: wrap; }
+.chain-image-result { display: grid; gap: 8px; justify-items: center; width: 100%; }
+.chain-image-result img { width: 100%; max-width: 480px; height: auto; border: 2px solid var(--ink); border-radius: 12px; }

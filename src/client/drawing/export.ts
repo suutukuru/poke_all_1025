@@ -1,6 +1,6 @@
 import { HASHTAG, IMAGE_MAX_BYTES, OGP_HEIGHT, OGP_MAX_BYTES, OGP_WIDTH } from "../../shared/constants";
 
-function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
+export function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
@@ -20,9 +20,9 @@ export async function exportDrawing(canvas: HTMLCanvasElement): Promise<Blob> {
   throw new Error("絵のデータが大きすぎて保存できませんでした");
 }
 
-const FONT = `"Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif`;
+export const FONT = `"Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif`;
 
-function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath();
   c.moveTo(x + r, y);
   c.arcTo(x + w, y, x + w, y + h, r);
@@ -32,7 +32,7 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
   c.closePath();
 }
 
-function fitText(c: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, weight = 800) {
+export function fitText(c: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, weight = 800) {
   let size = maxSize;
   do {
     c.font = `${weight} ${size}px ${FONT}`;

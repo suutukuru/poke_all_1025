@@ -9,6 +9,9 @@ export const HASHTAG = "POKERELAY";
 export const DISCLAIMER =
   "本サイトはファンが運営する非公式サイトであり、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません。";
 
+/** 画像の中など、短く入れるとき用 */
+export const DISCLAIMER_SHORT = "ファンによる非公式サイトです（公式とは関係ありません）";
+
 export const REPORT_REASONS = {
   sexual: "性的な表現",
   violent: "暴力的・グロテスクな表現",

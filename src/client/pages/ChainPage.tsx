@@ -8,6 +8,7 @@ import { LikeButton } from "../components/LikeButton";
 import { MemoryTag } from "../components/MemoryTag";
 import { PinchTag } from "../components/HoleCard";
 import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
+import { ChainImageButton } from "../components/ChainImageButton";
 import type { LineageData } from "../../shared/types";
 
 /** リレーのつながりを、最初の絵から順に縦に並べて見るページ */
@@ -32,11 +33,14 @@ export function ChainPage() {
         <p className="muted">
           最初の絵から順に <strong>{data.items.length}匹</strong>。枝分かれしているところは、いちばん先まで続いている枝をたどっています。
         </p>
-        {data.items.length > 3 && (
-          <a className="btn btn-small btn-ghost" href="#current">
-            見ていた絵へ ↓
-          </a>
-        )}
+        <div className="row chain-actions">
+          {data.items.length > 3 && (
+            <a className="btn btn-small btn-ghost" href="#current">
+              見ていた絵へ ↓
+            </a>
+          )}
+          <ChainImageButton data={data} chainUrl={`${config.siteOrigin || location.origin}/s/${id}/chain`} />
+        </div>
       </div>
 
       <ol className="chain-list">
