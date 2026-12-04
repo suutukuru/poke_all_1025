@@ -311,7 +311,11 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
                 onClick={submit}
                 disabled={phase === "posting" || !topic.pokemon || (!!config.turnstileSiteKey && !turnstileToken)}
               >
-                {phase === "posting" ? "投稿中…" : "投稿してバトンを渡す"}
+                {phase === "posting"
+                  ? "投稿中…"
+                  : config.turnstileSiteKey && !turnstileToken
+                    ? "確認中…"
+                    : "投稿してバトンを渡す"}
               </button>
             </>
           )}

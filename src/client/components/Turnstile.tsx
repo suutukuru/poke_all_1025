@@ -43,6 +43,8 @@ export function Turnstile({ onToken, resetKey }: { onToken: (token: string) => v
         widgetId.current = window.turnstile.render(ref.current, {
           sitekey: config.turnstileSiteKey,
           language: "ja",
+          // ふだんは裏で確かめるだけで何も表示しない。怪しいときだけチェック欄を出す
+          appearance: "interaction-only",
           callback: (t: string) => onToken(t),
           "expired-callback": () => onToken(""),
           "error-callback": () => onToken(""),
