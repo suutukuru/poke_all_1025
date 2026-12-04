@@ -36,7 +36,7 @@
 - [絵の詳細](#絵の詳細)（12）
 - [ポケモン別](#ポケモン別)（7）
 - [ずかん](#ずかん)（9）
-- [一覧（迷子のリレー・最近の投稿）](#一覧迷子のリレー最近の投稿)（3）
+- [一覧（迷子のバトン・最近の投稿）](#一覧迷子のバトン最近の投稿)（3）
 - [遊び方](#遊び方)（29）
 - [よくある質問](#よくある質問)（28）
 - [配信者・動画投稿者の方へ](#配信者動画投稿者の方へ)（22）
@@ -51,10 +51,10 @@
 | `common.home` | ホームへ | Status, DonePage |
 | `common.loadMore` | もっと見る | SubmissionGrid, HomePage |
 | `common.empty` | まだありません | SubmissionGrid |
-| `common.anonymous` | 名無しのトレーナー | ChainPage, DetailPage, DrawPage |
+| `common.anonymous` | 名無し | ChainPage, DetailPage, DrawPage |
 | `common.close` | 閉じる | ChainImageButton, ModeModal, DrawCanvas |
 | `common.fromMemory` | うろ覚え | MemoryTag |
-| `common.fromMemoryTitle` | お手本を見ずに、うろ覚えで描いた絵 | MemoryTag |
+| `common.fromMemoryTitle` | うろ覚えで描いた絵 | MemoryTag |
 | `common.drawingAlt` | {name}の絵 | FeaturedRelays, HoleCard, Strip, SubmissionGrid, ChainPage, DetailPage |
 | `common.themeTitle` | テーマ：{name} | SubmissionGrid |
 | `common.network` | 通信に失敗しました | hooks |
@@ -73,14 +73,14 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `links.zukan` | 公式ポケモンずかんで「{name}」を見る ↗ | PokemonLinks |
-| `links.song` | ♪ YouTubeで聴く（「{name}」のところから）↗ | PokemonLinks |
+| `links.zukan` | 公式ポケモンずかんで見る ↗ | PokemonLinks |
+| `links.song` | ♪ YouTubeで聴く↗ | PokemonLinks |
 
 ## 自分の絵の削除
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `deleteOwn.confirm` | この絵を削除しますか？<br>削除すると、この絵は誰からも見えなくなります（リレーのつながりでは「非表示」と表示されます）。 | DeleteOwnButton |
+| `deleteOwn.confirm` | この絵を削除しますか？<br>削除すると、この絵は表示されなくなり、「非表示」と表示されます。<br>ほかの人がこのポケモンの絵を追加した場合、元の位置に戻すことはできなくなります。 | DeleteOwnButton |
 | `deleteOwn.done` | 削除しました | DeleteOwnButton |
 | `deleteOwn.failed` | 削除できませんでした | DeleteOwnButton |
 | `deleteOwn.button` | 🗑 自分の絵を削除する | DeleteOwnButton |
@@ -100,13 +100,13 @@
 | --- | --- | --- |
 | `nav.home` | ホーム | Layout |
 | `nav.dex` | ずかん | Layout, DexPage |
-| `nav.batons` | 迷子のリレー | Layout, ListPage |
-| `footer.about` | 遊び方・運営者 | Layout |
+| `nav.batons` | 迷子のバトン | Layout, ListPage |
+| `footer.about` | 遊び方 | Layout |
 | `footer.faq` | よくある質問 | Layout |
 | `footer.terms` | 利用規約 | Layout, GuidePages |
 | `footer.privacy` | プライバシーポリシー | Layout, GuidePages |
 | `footer.contact` | お問い合わせ・削除依頼 | Layout |
-| `footer.note` | サイト上の絵はすべて参加者の手描きです。公式の画像・ロゴは使用していません。 | Layout |
+| `footer.note` | 公式の画像・ロゴは使用していません。 | Layout |
 | `footer.streamers` | 配信者の方へ | Layout |
 
 ## 共有
@@ -114,7 +114,7 @@
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
 | `share.textNext` | 「{name}」の絵！次は「{next}」を描いてつなごう👇 | ShareMenu |
-| `share.textFree` | 「{name}」の絵！次は何でもOK、好きなポケモンを描いてつなごう👇 | ShareMenu |
+| `share.textFree` | 「{name}」の絵！次はなんでもOK、好きなポケモンを描いてつなごう👇 | ShareMenu |
 | `share.textGoal` | 「{name}」の絵！このリレーはゴールまでつながりました | ShareMenu |
 | `share.button` | 共有 | ShareMenu |
 | `share.x` | 𝕏 でシェア | ShareMenu |
@@ -185,7 +185,7 @@
 | `featured.stats` | <b>{length}匹</b>つながっている・<b>{people}人</b>が参加 | FeaturedRelays |
 | `featured.tip` | いまの先頭：#{depth} {name} | FeaturedRelays |
 | `featured.next` | 次は「{name}」を描いてつなぐ → | FeaturedRelays |
-| `featured.nextFree` | 次は何でもOK、描いてつなぐ → | FeaturedRelays |
+| `featured.nextFree` | 次はなんでもOK、描いてつなぐ → | FeaturedRelays |
 | `featured.goal` | 🏁 ゴールまでつながりました | FeaturedRelays |
 | `featured.longest` | いちばん伸びている | FeaturedRelays |
 | `featured.mostPeople` | いちばん多くの人が参加 | FeaturedRelays |
@@ -241,7 +241,7 @@
 | `export.tooLarge` | 絵のデータが大きすぎて保存できませんでした | export |
 | `export.theme` | お題（{theme}）{memory} | export |
 | `export.next` | 次は「{name}」！ | export |
-| `export.nextFree` | 次は何でもOK！ | export |
+| `export.nextFree` | 次はなんでもOK！ | export |
 | `export.goal` | ゴール！ | export |
 | `export.footer` | みんなで1025匹つなごう | export |
 | `export.failed` | 共有用画像を作れませんでした | export |
@@ -263,7 +263,7 @@
 | `draw.fit` | 全体を表示 | DrawCanvas |
 | `draw.clear` | 全消去 | DrawCanvas |
 | `draw.settings` | 設定 | DrawCanvas |
-| `draw.canvas` | お絵描きキャンバス | DrawCanvas |
+| `draw.canvas` | キャンバス | DrawCanvas |
 | `draw.xformBanner` | 絵の大きさを調整中 | DrawCanvas |
 | `draw.clearConfirm` | 全消去の確認 | DrawCanvas |
 | `draw.clearQ` | 全部消しますか？ | DrawCanvas |
@@ -300,8 +300,8 @@
 | --- | --- | --- |
 | `site.tagline` | みんなで1025匹つなぐお絵描きリレー | HomePage, pages |
 | `site.description` | 「ポケモンオールスターズ1025」の順番で、1匹ずつ絵を描いて次の人にバトンをつなぐ、非公式ファンサイトのお絵描きリレー。目標は1025匹！ | pages |
-| `site.disclaimer` | 本サイトはファンが運営する非公式サイトであり、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません。 | constants |
-| `site.disclaimerShort` | ファンによる非公式サイトです（公式とは関係ありません） | constants |
+| `site.disclaimer` | 本サイトはファンサイトであり、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません。 | constants |
+| `site.disclaimerShort` | ファンサイトです（公式とは関係ありません） | constants |
 
 ## お絵描き画面
 
@@ -309,7 +309,7 @@
 | --- | --- | --- |
 | `drawPage.title` | お絵描き | DrawPage |
 | `drawPage.choosePokemon` | 描いたポケモンを選んでください | DrawPage |
-| `drawPage.turnstileShown` | ボット対策の確認を表示しました。確認が終わったら、もう一度「投稿する」を押してください | DrawPage |
+| `drawPage.turnstileShown` | ボット対策の確認を表示しました。確認が終わったら、もう一度「投稿してバトンを渡す」を押してください | DrawPage |
 | `drawPage.postFailed` | 投稿に失敗しました | DrawPage |
 | `drawPage.seeAll` | みんなの{name}を見る | DrawPage |
 | `drawPage.fillPrefix` | 穴埋め・ | DrawPage |
@@ -343,9 +343,9 @@
 | `homePage.recentEmpty` | まだ投稿がありません。最初の1枚を描こう！ | HomePage |
 | `homePage.holes` | 穴があいたリレー | HomePage, ListPage |
 | `homePage.holesNote` | 途中の絵が見られなくなったリレーです。抜けたポケモンを描いて、つなぎ直そう。 | HomePage |
-| `homePage.batons` | 迷子のリレー | HomePage |
+| `homePage.batons` | 迷子のバトン | HomePage |
 | `homePage.batonsNote` | しばらく続きが描かれていないリレーです。誰でも続きを描けます。 | HomePage |
-| `homePage.batonsEmpty` | 迷子のリレーはありません | HomePage, ListPage |
+| `homePage.batonsEmpty` | 迷子のバトンはありません | HomePage, ListPage |
 | `homePage.start` | さいしょからはじめる | HomePage |
 | `homePage.mode` | モード：<b>{name}</b> | HomePage |
 | `homePage.drawFirst` | 「{name}」を描く | HomePage |
@@ -361,7 +361,7 @@
 | `donePage.title` | 投稿できました | DonePage |
 | `donePage.textFilled` | 見られなくなっていた「{name}」を代わりに描いたよ！リレーがまたつながった👇 | DonePage |
 | `donePage.textNext` | 「{name}」を描いたよ！次は「{next}」！続きを描いてつなごう👇 | DonePage |
-| `donePage.textFree` | 「{name}」を描いたよ！次は何でもOK、好きなポケモンを描いてつなごう👇 | DonePage |
+| `donePage.textFree` | 「{name}」を描いたよ！次はなんでもOK、好きなポケモンを描いてつなごう👇 | DonePage |
 | `donePage.textGoal` | 「{name}」を描いたよ！ | DonePage |
 | `donePage.heading` | 🎉 投稿できました！ | DonePage |
 | `donePage.filled` | 抜けていたところに入って、リレーがまたつながりました！ | DonePage |
@@ -444,7 +444,7 @@
 | `dexPage.count` | {n}枚 | DexPage |
 | `dexPage.unposted` | 未 | DexPage |
 
-## 一覧（迷子のリレー・最近の投稿）
+## 一覧（迷子のバトン・最近の投稿）
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
@@ -460,7 +460,7 @@
 | `about.heading` | {site} の遊び方 | GuidePages |
 | `about.intro` | {site}は、ポケモンを1匹ずつ手描きして、次の人にバトンをわたしていく「お絵描きリレー」です。前の人が描いた絵の続きとして、決められた順番の次のポケモンを描き、みんなで全1025匹のリレーをつなぐことを目指しています。会員登録は必要ありません。スマホでもパソコンでも、ブラウザだけで遊べます。 | GuidePages |
 | `about.step1` | 1. リレーを選ぶ | GuidePages |
-| `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないリレーや、途中の絵が見られなくなって穴があいたリレーは「<batons>迷子のリレー</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages |
+| `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないリレーや、途中の絵が見られなくなって穴があいたリレーは「<batons>迷子のバトン</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages |
 | `about.step1New` | 新しくリレーを始めるときは、ホームの「さいしょからはじめる」から1匹目を描きます。 | GuidePages |
 | `about.step2` | 2. 絵を描く | GuidePages |
 | `about.step2Body` | お題のポケモンを、思い出しながら描いてみましょう。時間制限はありません。描きかけの絵は自動で保存されるので、ページを閉じても続きから描けます。 | GuidePages |
@@ -509,9 +509,9 @@
 | `faq.hidden.q` | 絵が見られなくなりました（「非表示」になっています） | GuidePages |
 | `faq.hidden.a` | その絵を見た人の数に対して通報が一定の割合をこえると、自動で非表示になります。運営者が確認して、問題がなければもとに戻します。 | GuidePages |
 | `faq.hole.q` | リレーの途中に「？」の穴があいています | GuidePages |
-| `faq.hole.a` | 途中の絵が見られなくなったところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。穴があいたリレーは<batons>迷子のリレー</batons>のページにまとまっています。 | GuidePages |
+| `faq.hole.a` | 途中の絵が見られなくなったところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。穴があいたリレーは<batons>迷子のバトン</batons>のページにまとまっています。 | GuidePages |
 | `faq.nickname.q` | ニックネームは必要ですか？ | GuidePages |
-| `faq.nickname.a` | なくても投稿できます。ニックネームを入れない場合は「名無しのトレーナー」と表示されます。本名は入れないでください。 | GuidePages |
+| `faq.nickname.a` | なくても投稿できます。ニックネームを入れない場合は「名無し」と表示されます。本名は入れないでください。 | GuidePages |
 | `faq.stream.q` | 配信や動画で使ってもいいですか？ | GuidePages |
 | `faq.stream.a` | どうぞ使ってください。申請はいりません。くわしくは<streamers>配信者・動画投稿者の方へ</streamers>をご覧ください。 | GuidePages |
 | `faq.official.q` | 公式のサイトですか？ | GuidePages |
@@ -537,7 +537,7 @@
 | `streamers.ideas` | 遊び方のアイデア | GuidePages |
 | `streamers.idea1` | <b>視聴者リレー</b>：配信者が1匹目を描いて、共有リンクをチャット欄に貼る。視聴者が続きを描いて、配信の最後に「画像でシェア」でつながりを見る | GuidePages |
 | `streamers.idea2` | <b>うろ覚えチャレンジ</b>：うろ覚えモードで、お手本を見ずに何匹描けるか挑戦する | GuidePages |
-| `streamers.idea3` | <b>迷子のリレー救出</b>：しばらく止まっている<batons>迷子のリレー</batons>や、穴があいたリレーを助けに行く | GuidePages |
+| `streamers.idea3` | <b>迷子のバトン救出</b>：しばらく止まっている<batons>迷子のバトン</batons>や、穴があいたリレーを助けに行く | GuidePages |
 | `streamers.idea4` | <b>耐久配信</b>：1025匹のゴールを目指して、何匹つなげるか挑戦する | GuidePages |
 | `streamers.tips` | 配信のコツ | GuidePages |
 | `streamers.tip1` | 投稿したあとに出る共有リンクをチャット欄に貼ると、視聴者がすぐ続きを描けます。 | GuidePages |
@@ -589,7 +589,7 @@
 | `start.noTheme` | このモードはありません | relay |
 | `start.inactive` | このポケモンは現在お題に含まれていません | relay |
 | `start.preparing` | このモードは準備中です | relay |
-| `start.fromFirst` | リレーは1匹目の「{name}」から始まります。共有リンクから参加するか、迷子のリレーの続きを描いてください | relay |
+| `start.fromFirst` | リレーは1匹目の「{name}」から始まります。共有リンクから参加するか、迷子のバトンの続きを描いてください | relay |
 | `start.taken` | このポケモンにはもう投稿があります。共有リンクからリレーに参加してください | relay |
 | `image.empty` | 画像が空です | image |
 | `image.tooLarge` | 画像サイズが大きすぎます | image |

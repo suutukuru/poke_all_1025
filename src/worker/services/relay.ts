@@ -264,7 +264,7 @@ export function listByPokemon(deps: Deps, pokemonId: number, cursor?: string | n
   return pageQuery(deps, `s.pokemon_id = ? AND s.status = 'visible'`, [pokemonId], cursor, limit);
 }
 
-/** 迷子のリレー：一定時間子がついていない visible 投稿（最後のポケモンは除く） */
+/** 迷子のバトン：一定時間子がついていない visible 投稿（最後のポケモンは除く） */
 export function listBatons(deps: Deps, cursor?: string | null, limit = 24) {
   const threshold = new Date(deps.now().getTime() - deps.config.batonHours * 3600_000).toISOString();
   return pageQuery(
