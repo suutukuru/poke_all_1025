@@ -6,6 +6,7 @@ import type {
   HoleInfo,
   HoleSummary,
   HomeData,
+  ContinuationNotice,
   LikeResult,
   LineageData,
   LineageItem,
@@ -450,6 +451,52 @@ export async function getLineage(deps: Deps, id: string): Promise<LineageData | 
     lastHasNext: last.next_id !== null || isFreeTheme(last.theme),
     adsAllowed: rows.every((r) => r.status !== "visible" || adsAllowedFor(deps, r)),
   };
+}
+
+// ---------- 続きが描かれたお知らせ ----------
+
+/** お知らせを確かめる自分の絵の数の上限（新しいものから） */
+export const MY_UPDATES_MAX_IDS = 100;
+
+/**
+ * 自分の絵（ids）に、since より後に「ほかの人」が描いた公開中の続き。
+ * 自分で続けて描いた分（連続チャレンジ）は知らせない
+ */
+export async function listContinuations(deps: Deps, ids: string[], since: string, authorTokenHash: string): Promise<ContinuationNotice[]> {
+  if (ids.length === 0) return [];
+  const marks = ids.map(() => "?").join(", ");
+  const rows = await deps.db.all<SubmissionRow & { new_count: number }>(
+    `SELECT ${SUB_COLS}, n.new_count FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id
+     JOIN (
+       SELECT parent_id AS pid, COUNT(*) AS new_count, MAX(created_at) AS latest_at
+       FROM submissions
+       WHERE parent_id IN (${marks}) AND status = 'visible' AND created_at > ? AND author_token_hash != ?
+       GROUP BY parent_id
+     ) n ON n.pid = s.parent_id AND n.latest_at = s.created_at
+     WHERE s.status = 'visible' AND s.author_token_hash != ?
+     ORDER BY s.created_at DESC`,
+    [...ids, since, authorTokenHash, authorTokenHash],
+  );
+  if (rows.length === 0) return [];
+  const parents = await deps.db.all<{ id: string; depth: number; pokemon_id: number; name: string }>(
+    `SELECT s.id, s.depth, s.pokemon_id, p.name FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id
+     WHERE s.id IN (${rows.map(() => "?").join(", ")}) AND s.status = 'visible'`,
+    rows.map((r) => r.parent_id!),
+  );
+  const byId = new Map(parents.map((p) => [p.id, p]));
+  const seen = new Set<string>();
+  const out: ContinuationNotice[] = [];
+  for (const r of rows) {
+    const p = byId.get(r.parent_id!);
+    if (!p || seen.has(p.id)) continue; // 同じ時刻の続きが2つあっても1件にまとめる
+    seen.add(p.id);
+    out.push({
+      parent: { id: p.id, pokemon: { id: p.pokemon_id, name: p.name }, depth: p.depth },
+      count: Number(r.new_count),
+      latest: toSummary(deps.config, r),
+    });
+  }
+  return out;
 }
 
 // ---------- 穴埋め ----------

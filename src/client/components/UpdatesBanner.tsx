@@ -1,0 +1,76 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { apiPost } from "../api";
+import { loadUpdatesSince, myIds, saveUpdatesSince } from "../storage";
+import type { ContinuationNotice, MyUpdates } from "../../shared/types";
+
+/** 同じ画面を行き来するたびに問い合わせないよう、1分は前の結果を使う */
+const INTERVAL_MS = 60_000;
+let lastFetch = 0;
+let cached: ContinuationNotice[] = [];
+const SHOW = 3;
+
+/** 自分の絵に続きが描かれたら、ページの上に知らせる（投稿したブラウザでだけ） */
+export function UpdatesBanner() {
+  const { pathname } = useLocation();
+  const [items, setItems] = useState<ContinuationNotice[]>(cached);
+  const hidden = /\/(draw|fill)$/.test(pathname) || pathname.startsWith("/admin");
+
+  useEffect(() => {
+    if (hidden) return;
+    const ids = myIds();
+    if (ids.length === 0) return;
+    if (Date.now() - lastFetch < INTERVAL_MS) {
+      setItems(cached);
+      return;
+    }
+    lastFetch = Date.now();
+    let alive = true;
+    apiPost<MyUpdates>("/my/updates", { ids, since: loadUpdatesSince() })
+      .then((r) => {
+        cached = r.items;
+        if (alive) setItems(r.items);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [pathname, hidden]);
+
+  if (hidden || items.length === 0) return null;
+
+  /** 見たことにする：一番新しい続きの時刻まで進める */
+  const markSeen = () => {
+    const latest = items.reduce((m, it) => (it.latest.createdAt > m ? it.latest.createdAt : m), loadUpdatesSince());
+    saveUpdatesSince(latest);
+    cached = [];
+    setItems([]);
+  };
+  const total = items.reduce((n, it) => n + it.count, 0);
+
+  return (
+    <aside className="updates-banner" aria-live="polite">
+      <div className="updates-head">
+        <strong>🎉 あなたの絵に続きが描かれました（{total}件）</strong>
+        <button type="button" className="updates-close" onClick={markSeen} aria-label="お知らせを閉じる">
+          ✕
+        </button>
+      </div>
+      <ul className="updates-list">
+        {items.slice(0, SHOW).map((it) => (
+          <li key={it.parent.id}>
+            <Link to={`/s/${it.latest.id}`} onClick={markSeen}>
+              <img src={it.latest.imageUrl} alt="" width={44} height={44} loading="lazy" />
+              <span>
+                「{it.parent.pokemon.name}」の続きに「{it.latest.pokemon.name}」
+                {it.count > 1 && <small>（ほか{it.count - 1}件）</small>}
+                {it.latest.nickname && <small> by {it.latest.nickname}</small>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {items.length > SHOW && <p className="small muted">ほかにも {items.length - SHOW}枚の絵に続きがあります</p>}
+    </aside>
+  );
+}

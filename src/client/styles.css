@@ -506,3 +506,12 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .chain-image-box .row { justify-content: center; flex-wrap: wrap; }
 .chain-image-result { display: grid; gap: 8px; justify-items: center; width: 100%; }
 .chain-image-result img { width: 100%; max-width: 480px; height: auto; border: 2px solid var(--ink); border-radius: 12px; }
+
+/* 続きが描かれたお知らせ */
+.updates-banner { background: var(--surface); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); padding: 10px 12px; margin-bottom: 14px; }
+.updates-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.updates-close { border: none; background: none; font-size: 1.1rem; font-weight: 800; cursor: pointer; color: var(--ink); padding: 4px 6px; }
+.updates-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.updates-list a { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: .9rem; }
+.updates-list img { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: #fff; flex: 0 0 auto; }
+.updates-list small { font-weight: 500; color: var(--muted); }

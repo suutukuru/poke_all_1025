@@ -202,6 +202,20 @@ export interface LineageData {
   adsAllowed: boolean;
 }
 
+/** 自分の絵に続きが描かれたお知らせ */
+export interface ContinuationNotice {
+  /** 自分の絵 */
+  parent: { id: string; pokemon: PokemonRef; depth: number };
+  /** 新しく描かれた続きの数（ほかの人が描いたものだけ） */
+  count: number;
+  /** そのうち一番新しい続き */
+  latest: SubmissionSummary;
+}
+
+export interface MyUpdates {
+  items: ContinuationNotice[];
+}
+
 export interface LikeResult {
   liked: boolean;
   likeCount: number;

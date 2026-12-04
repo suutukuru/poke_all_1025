@@ -52,6 +52,22 @@ export function rememberMySubmission(s: MySubmission) {
   save("uroboe.mine", JSON.stringify(list.slice(0, 200)));
 }
 
+/** 自分の投稿のID（新しい順） */
+export function myIds(limit = 100) {
+  return loadMine()
+    .slice(0, limit)
+    .map((s) => s.id);
+}
+
+/** 「続きが描かれたお知らせ」をどこまで見たか（ISO 時刻）。未設定なら最初から */
+export function loadUpdatesSince() {
+  const v = load("uroboe.updatesSince");
+  return v && /^\d{4}-\d{2}-\d{2}T/.test(v) ? v : new Date(0).toISOString();
+}
+export function saveUpdatesSince(iso: string) {
+  save("uroboe.updatesSince", iso);
+}
+
 export function isMySubmission(id: string) {
   return loadMine().some((s) => s.id === id);
 }

@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { config } from "../config";
 import { DISCLAIMER } from "../../shared/constants";
+import { UpdatesBanner } from "./UpdatesBanner";
 
 export function Layout() {
   return (
@@ -21,6 +22,7 @@ export function Layout() {
         </nav>
       </header>
       <main className="main">
+        <UpdatesBanner />
         <Outlet />
       </main>
       <Footer />

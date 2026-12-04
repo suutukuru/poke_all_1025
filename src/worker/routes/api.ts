@@ -17,6 +17,8 @@ import {
   hitRateLimit,
   listBatons,
   listByPokemon,
+  listContinuations,
+  MY_UPDATES_MAX_IDS,
   listDex,
   listHoles,
   resolveReplacement,
@@ -45,7 +47,7 @@ import {
   REPORT_REASONS,
 } from "../../shared/constants";
 import { THEMES, isFreeTheme, themeOf } from "../../shared/themes";
-import type { CreateSubmissionResult, LandingData, NextData, PokemonPageData, StartData } from "../../shared/types";
+import type { CreateSubmissionResult, LandingData, MyUpdates, NextData, PokemonPageData, StartData } from "../../shared/types";
 
 export const api = new Hono<AppEnv>();
 
@@ -331,6 +333,22 @@ api.post("/submissions/:id/view", async (c) => {
   const who = ip ? await hashWithPepper(requirePepper(deps.config.tokenPepper), "ip", ip) : await anonHash(c, deps.config.tokenPepper);
   if (!(await hitRateLimit(deps, `view:${who}`, 300, 600))) return c.json({ ok: true, counted: false });
   return c.json({ ok: true, counted: await recordView(deps, id) });
+});
+
+/**
+ * 自分の絵に続きが描かれたかどうか。自分の絵のIDはブラウザに控えてあるので、それを送ってもらう
+ * （IDは公開されている情報。ほかの人が描いた続きだけを返す）
+ */
+api.post("/my/updates", async (c) => {
+  const { deps } = c.var;
+  const author = await anonHash(c, deps.config.tokenPepper);
+  if (!(await hitRateLimit(deps, `updates:${author}`, 120, 600))) return c.json({ items: [] } satisfies MyUpdates);
+  const body = (await c.req.json().catch(() => null)) as { ids?: unknown; since?: unknown } | null;
+  const ids = Array.isArray(body?.ids) ? body.ids.filter((x): x is string => typeof x === "string" && ULID_RE.test(x)).slice(0, MY_UPDATES_MAX_IDS) : [];
+  const sinceRaw = typeof body?.since === "string" ? body.since : "";
+  const since = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(sinceRaw) ? sinceRaw : new Date(0).toISOString();
+  const items = await listContinuations(deps, ids, since, author);
+  return c.json({ items } satisfies MyUpdates, 200, { "Cache-Control": "no-store" });
 });
 
 /** 投稿者本人による削除（投稿したブラウザからだけ） */
