@@ -8,6 +8,7 @@
     "build": "tsc -p . && vite build",
     "build:client": "node scripts/gen-schema.mjs && vite build",
     "gen:schema": "node scripts/gen-schema.mjs",
+    "gen:texts": "node scripts/gen-texts.mjs",
     "preview": "npm run build:client && wrangler dev",
     "deploy": "npm run build:client && wrangler deploy",
     "typecheck": "tsc -p .",

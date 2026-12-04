@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { MemoryTag } from "./MemoryTag";
 import { isFreeTheme } from "../../shared/themes";
 import type { FeaturedRelay, HomeData } from "../../shared/types";
+import { Rich, t } from "../i18n";
 
 function Card({ f, badges }: { f: FeaturedRelay; badges: string[] }) {
   return (
@@ -13,20 +14,20 @@ function Card({ f, badges }: { f: FeaturedRelay; badges: string[] }) {
           </span>
         ))}
       </span>
-      <img src={f.tip.imageUrl} alt={`${f.tip.pokemon.name}の絵`} width={512} height={512} loading="eager" />
+      <img src={f.tip.imageUrl} alt={t("common.drawingAlt", { name: f.tip.pokemon.name })} width={512} height={512} loading="eager" />
       <span className="featured-stats">
-        <strong>{f.length}匹</strong>つながっている・<strong>{f.people}人</strong>が参加
+        <Rich k="featured.stats" vars={{ length: f.length, people: f.people }} tags={{ b: (s) => <strong>{s}</strong> }} />
       </span>
       <span className="featured-tip">
-        いまの先頭：#{f.tip.depth} {f.tip.pokemon.name}
+        {t("featured.tip", { depth: f.tip.depth, name: f.tip.pokemon.name })}
         <span className="theme-tag">{f.tip.theme.name}</span>
         {f.tip.fromMemory && <MemoryTag />}
       </span>
       <span className="featured-next">{f.tip.nextName
-          ? `次は「${f.tip.nextName}」を描いてつなぐ →`
+          ? t("featured.next", { name: f.tip.nextName })
           : isFreeTheme(f.tip.theme.slug)
-            ? "次は何でもOK、描いてつなぐ →"
-            : "🏁 ゴールまでつながりました"}</span>
+            ? t("featured.nextFree")
+            : t("featured.goal")}</span>
     </Link>
   );
 }
@@ -39,14 +40,14 @@ export function FeaturedRelays({ featured }: { featured: HomeData["featured"] })
   if (longest && mostPeople && longest.rootId === mostPeople.rootId) {
     return (
       <div className="featured one">
-        <Card f={longest} badges={["いちばん伸びている", "いちばん多くの人が参加"]} />
+        <Card f={longest} badges={[t("featured.longest"), t("featured.mostPeople")]} />
       </div>
     );
   }
   return (
     <div className="featured">
-      {longest && <Card f={longest} badges={["いちばん伸びている"]} />}
-      {mostPeople && <Card f={mostPeople} badges={["いちばん多くの人が参加"]} />}
+      {longest && <Card f={longest} badges={[t("featured.longest")]} />}
+      {mostPeople && <Card f={mostPeople} badges={[t("featured.mostPeople")]} />}
     </div>
   );
 }

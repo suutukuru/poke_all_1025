@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { ThemeInfo } from "../../shared/types";
 import { isFreeTheme } from "../../shared/themes";
+import { t } from "../i18n";
 
 /** モード選択のモーダル */
 export function ModeModal({
@@ -30,54 +31,54 @@ export function ModeModal({
 
   const main = themes.filter((t) => t.group === "main");
   const regions = themes.filter((t) => t.group === "region");
-  const ready = (t: ThemeInfo) => t.total > 0 && (t.first !== null || isFreeTheme(t.slug));
+  const ready = (th: ThemeInfo) => th.total > 0 && (th.first !== null || isFreeTheme(th.slug));
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="モードを選ぶ" onClick={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={t("mode.title")} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <strong>モードを選ぶ</strong>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="閉じる">
+          <strong>{t("mode.title")}</strong>
+          <button type="button" className="modal-close" onClick={onClose} aria-label={t("common.close")}>
             ×
           </button>
         </div>
         <label className={`memory-toggle${fromMemory ? " is-on" : ""}`}>
           <input type="checkbox" checked={fromMemory} onChange={(e) => onFromMemory(e.target.checked)} />
           <span className="mode-text">
-            <strong>うろ覚えモード</strong>
-            <span className="muted small">新しく始めるリレーを「お手本を見ずに描く」リレーにします。続きを描く人もうろ覚えで描きます</span>
+            <strong>{t("mode.memory")}</strong>
+            <span className="muted small">{t("mode.memoryDesc")}</span>
           </span>
         </label>
         <ul className="mode-list">
-          {main.map((t) => (
-            <li key={t.slug}>
+          {main.map((th) => (
+            <li key={th.slug}>
               <button
                 type="button"
-                className={`mode-item${t.slug === current ? " is-on" : ""}`}
-                disabled={!ready(t)}
-                onClick={() => onSelect(t.slug)}
+                className={`mode-item${th.slug === current ? " is-on" : ""}`}
+                disabled={!ready(th)}
+                onClick={() => onSelect(th.slug)}
               >
                 <span className="mode-text">
-                  <strong>{t.name}</strong>
-                  <span className="muted small">{t.description}</span>
+                  <strong>{th.name}</strong>
+                  <span className="muted small">{th.description}</span>
                 </span>
-                <span className="mode-side">{!ready(t) ? "準備中" : isFreeTheme(t.slug) ? "自由" : `${t.total}匹`}</span>
+                <span className="mode-side">{!ready(th) ? t("mode.preparing") : isFreeTheme(th.slug) ? t("mode.free") : t("mode.count", { n: th.total })}</span>
               </button>
             </li>
           ))}
         </ul>
-        <p className="modes-sub">地方図鑑（その地方で初登場したポケモンを図鑑番号順に）</p>
+        <p className="modes-sub">{t("mode.regions")}</p>
         <div className="region-grid">
-          {regions.map((t) => (
+          {regions.map((th) => (
             <button
-              key={t.slug}
+              key={th.slug}
               type="button"
-              className={`region-chip${t.slug === current ? " is-on" : ""}${ready(t) ? "" : " is-disabled"}`}
-              disabled={!ready(t)}
-              onClick={() => onSelect(t.slug)}
+              className={`region-chip${th.slug === current ? " is-on" : ""}${ready(th) ? "" : " is-disabled"}`}
+              disabled={!ready(th)}
+              onClick={() => onSelect(th.slug)}
             >
-              {t.name.replace("図鑑", "")}
-              <span className="region-count">{ready(t) ? `${t.total}匹` : "準備中"}</span>
+              {th.name.replace("図鑑", "")}
+              <span className="region-count">{ready(th) ? t("mode.count", { n: th.total }) : t("mode.preparing")}</span>
             </button>
           ))}
         </div>

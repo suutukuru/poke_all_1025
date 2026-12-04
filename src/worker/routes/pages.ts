@@ -10,6 +10,7 @@ import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
 import { STATIC_PATHS, siteOrigin } from "./seo";
 import { DISCLAIMER } from "../../shared/constants";
 import type { PublicConfig } from "../../shared/types";
+import { t } from "../../shared/i18n";
 
 export const pages = new Hono<AppEnv>();
 
@@ -52,8 +53,8 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   const { config, db } = c.var.deps;
   const site = config.siteName;
   const base: Meta = {
-    title: `${site} — みんなで1025匹つなぐお絵描きリレー`,
-    description: "「ポケモンオールスターズ1025」の順番で、1匹ずつ絵を描いて次の人にバトンをつなぐ、非公式ファンサイトのお絵描きリレー。目標は1025匹！",
+    title: `${site} — ${t("site.tagline")}`,
+    description: t("site.description"),
   };
   let m: RegExpMatchArray | null;
   if ((m = path.match(/^\/r\/([^/]+)\/?$/)) && SHARE_TOKEN_RE.test(m[1])) {
@@ -61,12 +62,10 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     const row = await getSubmissionByToken(db, m[1]);
     const s = row ? await resolveReplacement(db, row) : null;
     if (!s) return { ...base, noindex: true };
-    const next = s.next_id !== null ? { name: s.next_name! } : isFreeTheme(s.theme) ? { name: "なんでもOK" } : null;
+    const next = s.next_id !== null ? { name: s.next_name! } : isFreeTheme(s.theme) ? { name: t("meta.free") } : null;
     return {
-      title: next ? `「${s.pokemon_name}」の次は「${next.name}」！ — ${site}` : `「${s.pokemon_name}」でゴール！ — ${site}`,
-      description: next
-        ? `「${s.pokemon_name}」からバトンが届きました。次は「${next.name}」を描いてつなごう！目標は1025匹。`
-        : `「${s.pokemon_name}」まで、1025匹つながりました！`,
+      title: `${next ? t("meta.nextTitle", { name: s.pokemon_name, next: next.name }) : t("meta.goalTitle", { name: s.pokemon_name })} — ${site}`,
+      description: next ? t("meta.shareDescNext", { name: s.pokemon_name, next: next.name }) : t("meta.shareDescGoal", { name: s.pokemon_name }),
       image: imageUrl(config, ogpKey(s.id)),
       noindex: true,
     };
@@ -74,10 +73,14 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   if ((m = path.match(/^\/s\/([^/]+)\/?$/)) && ULID_RE.test(m[1])) {
     const s = await getSubmissionById(db, m[1]);
     if (!s || s.status !== "visible") return { ...base, noindex: true };
-    const next = s.next_id !== null ? { name: s.next_name! } : isFreeTheme(s.theme) ? { name: "なんでもOK" } : null;
+    const next = s.next_id !== null ? { name: s.next_name! } : isFreeTheme(s.theme) ? { name: t("meta.free") } : null;
     return {
-      title: next ? `「${s.pokemon_name}」の次は「${next.name}」！ — ${site}` : `「${s.pokemon_name}」でゴール！ — ${site}`,
-      description: `${s.nickname ? `${s.nickname}さんが` : ""}描いた「${s.pokemon_name}」。${next ? `次は「${next.name}」！` : "ゴール！"}`,
+      title: `${next ? t("meta.nextTitle", { name: s.pokemon_name, next: next.name }) : t("meta.goalTitle", { name: s.pokemon_name })} — ${site}`,
+      description: t("meta.detailDesc", {
+        by: s.nickname ? t("meta.byNickname", { nickname: s.nickname }) : "",
+        name: s.pokemon_name,
+        after: next ? t("meta.detailNext", { next: next.name }) : t("meta.detailGoal"),
+      }),
       image: imageUrl(config, ogpKey(s.id)),
       canonical: `/s/${s.id}`,
     };
@@ -89,8 +92,13 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       const n = st?.visible_count ?? 0;
       const region = regionOf(p.id);
       return {
-        title: `みんなの「${p.name}」の絵${n > 0 ? `（${n}枚）` : ""} — ${site}`,
-        description: `No.${String(p.id).padStart(4, "0")} ${p.name}${region ? `（${region.name}地方）` : ""}をみんなが手描きしたイラスト${n > 0 ? `が${n}枚` : ""}。お絵描きリレーで描かれた${p.name}を並べて見比べよう。`,
+        title: `${t("meta.pokemonTitle", { name: p.name, count: n > 0 ? t("meta.pokemonCount", { n }) : "" })} — ${site}`,
+        description: t("meta.pokemonDesc", {
+          no: String(p.id).padStart(4, "0"),
+          name: p.name,
+          region: region ? t("meta.pokemonRegion", { region: region.name }) : "",
+          count: n > 0 ? t("meta.pokemonCountDesc", { n }) : "",
+        }),
         // 絵のないページは中身が薄いので検索に出さない
         noindex: n === 0,
         canonical: `/p/${p.id}`,
@@ -101,15 +109,22 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
   if (normalized === "/about") {
     return {
-      title: `遊び方・運営者について — ${site}`,
-      description: `${site}の遊び方。前の人の絵の続きとして次のポケモンを描き、みんなで1025匹のリレーをつなぐお絵描きリレーです。モードの説明や運営者情報も。`,
+      title: `${t("meta.aboutTitle")} — ${site}`,
+      description: t("meta.aboutDesc", { site }),
       canonical: normalized,
     };
   }
   if (normalized === "/faq") {
     return {
-      title: `よくある質問 — ${site}`,
-      description: `${site}についてのよくある質問。参加方法、描きかけの絵、投稿の削除、通報と非表示、広告などについて。`,
+      title: `${t("faq.title")} — ${site}`,
+      description: t("meta.faqDesc", { site }),
+      canonical: normalized,
+    };
+  }
+  if (normalized === "/streamers") {
+    return {
+      title: `${t("streamers.title")} — ${site}`,
+      description: t("meta.streamersDesc", { site }),
       canonical: normalized,
     };
   }
@@ -190,7 +205,7 @@ pages.get("*", async (c) => {
 });
 
 export function maintenancePage(siteName: string, contactEmail: string) {
-  return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>メンテナンス中 — ${escapeHtml(siteName)}</title>
+  return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(t("maintenance.title"))} — ${escapeHtml(siteName)}</title>
 <style>body{font-family:system-ui,sans-serif;background:#fffbea;color:#333;margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}h1{font-size:1.4rem}footer{margin-top:48px;font-size:.75rem;color:#777;max-width:560px}</style></head>
-<body><h1>ただいまメンテナンス中です</h1><p>しばらくしてからもう一度アクセスしてください。</p>${contactEmail ? `<p>お問い合わせ：${escapeHtml(contactEmail)}</p>` : ""}<footer>${escapeHtml(DISCLAIMER)}</footer></body></html>`;
+<body><h1>${escapeHtml(t("maintenance.heading"))}</h1><p>${escapeHtml(t("maintenance.body"))}</p>${contactEmail ? `<p>${escapeHtml(t("maintenance.contact", { email: contactEmail }))}</p>` : ""}<footer>${escapeHtml(DISCLAIMER)}</footer></body></html>`;
 }

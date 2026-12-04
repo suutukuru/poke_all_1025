@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { REPORT_REASONS, type ReportReason } from "../../shared/constants";
+import { REPORT_REASONS, reportReasonLabel, type ReportReason } from "../../shared/constants";
 import { apiPost } from "../api";
+import { t } from "../i18n";
 
 export function ReportButton({ submissionId }: { submissionId: string }) {
   const [open, setOpen] = useState(false);
@@ -16,37 +17,37 @@ export function ReportButton({ submissionId }: { submissionId: string }) {
       setState("done");
     } catch (e) {
       setState("error");
-      setMessage(e instanceof Error ? e.message : "送信に失敗しました");
+      setMessage(e instanceof Error ? e.message : t("report.failed"));
     }
   };
 
   if (!open) {
     return (
       <button type="button" className="link-button report-link" onClick={() => setOpen(true)}>
-        🚩 この投稿を通報する
+        {t("report.open")}
       </button>
     );
   }
   return (
-    <div className="report-box" role="dialog" aria-label="通報">
+    <div className="report-box" role="dialog" aria-label={t("report.dialog")}>
       {state === "done" ? (
-        <p>通報を受け付けました。ご協力ありがとうございます。</p>
+        <p>{t("report.done")}</p>
       ) : (
         <>
-          <p className="report-title">通報の理由を選んでください</p>
+          <p className="report-title">{t("report.title")}</p>
           {(Object.keys(REPORT_REASONS) as ReportReason[]).map((k) => (
             <label key={k} className="radio">
               <input type="radio" name="reason" value={k} checked={reason === k} onChange={() => setReason(k)} />
-              {REPORT_REASONS[k]}
+              {reportReasonLabel(k)}
             </label>
           ))}
           {state === "error" && <p className="error">{message}</p>}
           <div className="row">
             <button type="button" className="btn btn-small btn-danger" disabled={!reason || state === "sending"} onClick={send}>
-              通報する
+              {t("report.send")}
             </button>
             <button type="button" className="btn btn-small btn-ghost" onClick={() => setOpen(false)}>
-              やめる
+              {t("report.cancel")}
             </button>
           </div>
         </>

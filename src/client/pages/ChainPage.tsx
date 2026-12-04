@@ -10,12 +10,13 @@ import { PinchTag } from "../components/HoleCard";
 import { ShareMenu, shareTextFor, shareUrlForSubmission } from "../components/ShareMenu";
 import { ChainImageModal } from "../components/ChainImageButton";
 import type { LineageData } from "../../shared/types";
+import { Rich, t } from "../i18n";
 
 /** リレーのつながりを、最初の絵から順に縦に並べて見るページ */
 export function ChainPage() {
   const { id = "" } = useParams();
   const { data, error } = useApi<LineageData>(`/s/${id}/lineage`);
-  useTitle(data ? `リレーのつながり（${data.items.length}匹）— ${config.siteName}` : null);
+  useTitle(data ? `${t("chainPage.titleCount", { n: data.items.length })} — ${config.siteName}` : null);
   const [showImage, setShowImage] = useState(false);
 
   // 下に固定のボタン列があるぶん、フッターに余白をとる
@@ -36,13 +37,13 @@ export function ChainPage() {
     <div className="chain">
       <div className="panel center">
         <span className="theme-tag big">{data.theme.name}</span>
-        <h1 className="title">リレーのつながり</h1>
+        <h1 className="title">{t("chainPage.title")}</h1>
         <p className="muted">
-          最初の絵から順に <strong>{data.items.length}匹</strong>。枝分かれしているところは、いちばん先まで続いている枝をたどっています。
+          <Rich k="chainPage.lead" vars={{ n: data.items.length }} tags={{ b: (s) => <strong>{s}</strong> }} />
         </p>
         {data.items.length > 3 && (
           <a className="btn btn-small btn-ghost" href="#current">
-            見ていた絵へ ↓
+            {t("chainPage.jump")}
           </a>
         )}
       </div>
@@ -57,27 +58,27 @@ export function ChainPage() {
                 <strong className="chain-name">{it.pokemon.name}</strong>
                 {!it.hidden && it.fromMemory && <MemoryTag />}
                 {!it.hidden && it.pinchHitter && <PinchTag />}
-                {isCurrent && <span className="chain-here">見ていた絵</span>}
+                {isCurrent && <span className="chain-here">{t("chainPage.here")}</span>}
               </div>
               {it.hidden && it.fillable ? (
                 <div className="chain-img is-hidden chain-fill">
-                  <span>この絵は見られなくなりました</span>
+                  <span>{t("chainPage.lost")}</span>
                   <Link className="btn btn-small" to={`/s/${it.id}/fill`}>
-                    「{it.pokemon.name}」を描いて穴を埋める
+                    {t("chainPage.fill", { name: it.pokemon.name })}
                   </Link>
                 </div>
               ) : it.hidden ? (
-                <div className="chain-img is-hidden">この絵は非表示になっています</div>
+                <div className="chain-img is-hidden">{t("chainPage.hidden")}</div>
               ) : (
                 <Link to={`/s/${it.id}`}>
-                  <img className="chain-img" src={it.imageUrl} alt={`${it.pokemon.name}の絵`} loading="lazy" width={512} height={512} />
+                  <img className="chain-img" src={it.imageUrl} alt={t("common.drawingAlt", { name: it.pokemon.name })} loading="lazy" width={512} height={512} />
                 </Link>
               )}
               {!it.hidden && (
                 <div className="chain-foot">
                   <LikeButton id={it.id} count={it.likeCount} />
                   <ShareMenu url={shareUrlForSubmission(it.id)} text={shareTextFor(it.pokemon.name, it.nextName, it.theme.slug)} />
-                  <span className="chain-by">{it.nickname ?? "名無しのトレーナー"}</span>
+                  <span className="chain-by">{it.nickname ?? t("common.anonymous")}</span>
                 </div>
               )}
             </li>
@@ -88,28 +89,28 @@ export function ChainPage() {
       <div className="panel center">
         {data.lastHasNext && !last.hidden ? (
           <>
-            <p>このリレーはまだ続いています。</p>
+            <p>{t("chainPage.ongoing")}</p>
             <Link className="btn btn-big" to={`/s/${last.id}`}>
-              「{last.pokemon.name}」の続きを描く
+              {t("chainPage.drawNext", { name: last.pokemon.name })}
             </Link>
           </>
         ) : data.lastHasNext ? null : (
-          <p>🏁 最後のポケモンまでたどり着いたリレーです！</p>
+          <p>{t("chainPage.goal")}</p>
         )}
         <p>
-          <Link to={`/s/${id}`}>見ていた絵のページへ戻る</Link>
+          <Link to={`/s/${id}`}>{t("chainPage.back")}</Link>
         </p>
       </div>
       <AdSlot placement="chain" show={data.adsAllowed} name="一本道（大きく見る）：一番下" />
 
       <div className="sticky-bar chain-sticky">
         <button type="button" className="btn btn-big sticky-btn" onClick={() => setShowImage(true)}>
-          📸 画像でシェア
-          <span className="sticky-sub">{data.items.length}匹を1枚に</span>
+          {t("chainPage.imageShare")}
+          <span className="sticky-sub">{t("chainPage.imageSub", { n: data.items.length })}</span>
         </button>
         {data.lastHasNext && !last.hidden && (
           <Link className="btn btn-big btn-ghost sticky-btn" to={`/s/${last.id}`}>
-            続きを描く
+            {t("chainPage.continue")}
             <span className="sticky-sub">#{data.items.length + 1}</span>
           </Link>
         )}

@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { config } from "../config";
 import { DISCLAIMER } from "../../shared/constants";
 import { UpdatesBanner } from "./UpdatesBanner";
+import { t } from "../i18n";
 
 export function Layout() {
   return (
@@ -15,10 +16,10 @@ export function Layout() {
         </Link>
         <nav className="nav">
           <NavLink to="/" end>
-            ホーム
+            {t("nav.home")}
           </NavLink>
-          <NavLink to="/dex">ずかん</NavLink>
-          <NavLink to="/batons">迷子のリレー</NavLink>
+          <NavLink to="/dex">{t("nav.dex")}</NavLink>
+          <NavLink to="/batons">{t("nav.batons")}</NavLink>
         </nav>
       </header>
       <main className="main">
@@ -35,13 +36,14 @@ export function Footer() {
     <footer className="footer">
       <p className="disclaimer">{DISCLAIMER}</p>
       <p className="footer-links">
-        <Link to="/about">遊び方・運営者</Link>
-        <Link to="/faq">よくある質問</Link>
-        <Link to="/terms">利用規約</Link>
-        <Link to="/privacy">プライバシーポリシー</Link>
-        <Link to="/terms#contact">お問い合わせ・削除依頼</Link>
+        <Link to="/about">{t("footer.about")}</Link>
+        <Link to="/faq">{t("footer.faq")}</Link>
+        <Link to="/streamers">{t("footer.streamers")}</Link>
+        <Link to="/terms">{t("footer.terms")}</Link>
+        <Link to="/privacy">{t("footer.privacy")}</Link>
+        <Link to="/terms#contact">{t("footer.contact")}</Link>
       </p>
-      <p className="footer-note">サイト上の絵はすべて参加者の手描きです。公式の画像・ロゴは使用していません。</p>
+      <p className="footer-note">{t("footer.note")}</p>
     </footer>
   );
 }

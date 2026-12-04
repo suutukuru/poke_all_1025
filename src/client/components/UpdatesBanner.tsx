@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { apiPost } from "../api";
 import { loadUpdatesSince, myIds, saveUpdatesSince } from "../storage";
 import type { ContinuationNotice, MyUpdates } from "../../shared/types";
+import { t } from "../i18n";
 
 /** 同じ画面を行き来するたびに問い合わせないよう、1分は前の結果を使う */
 const INTERVAL_MS = 60_000;
@@ -51,8 +52,8 @@ export function UpdatesBanner() {
   return (
     <aside className="updates-banner" aria-live="polite">
       <div className="updates-head">
-        <strong>🎉 あなたの絵に続きが描かれました（{total}件）</strong>
-        <button type="button" className="updates-close" onClick={markSeen} aria-label="お知らせを閉じる">
+        <strong>{t("updates.title", { n: total })}</strong>
+        <button type="button" className="updates-close" onClick={markSeen} aria-label={t("updates.close")}>
           ✕
         </button>
       </div>
@@ -62,15 +63,15 @@ export function UpdatesBanner() {
             <Link to={`/s/${it.latest.id}`} onClick={markSeen}>
               <img src={it.latest.imageUrl} alt="" width={44} height={44} loading="lazy" />
               <span>
-                「{it.parent.pokemon.name}」の続きに「{it.latest.pokemon.name}」
-                {it.count > 1 && <small>（ほか{it.count - 1}件）</small>}
-                {it.latest.nickname && <small> by {it.latest.nickname}</small>}
+                {t("updates.item", { parent: it.parent.pokemon.name, latest: it.latest.pokemon.name })}
+                {it.count > 1 && <small>{t("updates.more", { n: it.count - 1 })}</small>}
+                {it.latest.nickname && <small>{t("updates.by", { name: it.latest.nickname })}</small>}
               </span>
             </Link>
           </li>
         ))}
       </ul>
-      {items.length > SHOW && <p className="small muted">ほかにも {items.length - SHOW}枚の絵に続きがあります</p>}
+      {items.length > SHOW && <p className="small muted">{t("updates.rest", { n: items.length - SHOW })}</p>}
     </aside>
   );
 }

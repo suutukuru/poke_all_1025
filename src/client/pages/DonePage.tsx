@@ -9,6 +9,7 @@ import type { SubmissionDetail } from "../../shared/types";
 import { PokemonLinks } from "../components/PokemonLinks";
 import { PinchTag } from "../components/HoleCard";
 import { isFreeTheme } from "../../shared/themes";
+import { Rich, t } from "../i18n";
 
 interface DoneState {
   shareToken: string;
@@ -24,7 +25,7 @@ export function DonePage() {
   const state = useLocation().state as DoneState | null;
   const streak = Math.max(Math.floor(Number(search.get("streak"))) || 1, 1);
   const { data, error } = useApi<SubmissionDetail>(`/s/${id}`);
-  useTitle(`投稿できました — ${config.siteName}`);
+  useTitle(`${t("donePage.title")} — ${config.siteName}`);
 
   const token = data?.shareToken ?? state?.shareToken;
   const name = data?.pokemon.name ?? state?.pokemonName;
@@ -40,36 +41,36 @@ export function DonePage() {
   // 穴埋めした絵は、後ろの続きをもう引き継いでいる
   const filled = search.get("filled") === "1";
   const text = filled
-    ? `見られなくなっていた「${name}」を代わりに描いたよ！リレーがまたつながった👇`
+    ? t("donePage.textFilled", { name })
     : nextName
-    ? `「${name}」を描いたよ！次は「${nextName}」！続きを描いてつなごう👇`
+    ? t("donePage.textNext", { name, next: nextName })
     : free
-      ? `「${name}」を描いたよ！次は何でもOK、好きなポケモンを描いてつなごう👇`
-      : `「${name}」を描いたよ！`;
+      ? t("donePage.textFree", { name })
+      : t("donePage.textGoal", { name });
   const canContinue = data?.hasNext === true && !filled;
 
   return (
     <div className="done">
       <div className="panel center">
-        <p className="done-title">🎉 投稿できました！</p>
+        <p className="done-title">{t("donePage.heading")}</p>
         {filled && (
           <p className="done-filled">
-            <PinchTag /> 抜けていたところに入って、リレーがまたつながりました！
+            <PinchTag /> {t("donePage.filled")}
           </p>
         )}
-        {image && <img className="hero-img small" src={image} alt={`描いた${name}`} width={512} height={512} />}
+        {image && <img className="hero-img small" src={image} alt={t("donePage.imgAlt", { name })} width={512} height={512} />}
         <p className="done-name">
           <strong>「{name}」</strong>
         </p>
         {dex && <PokemonLinks dex={dex} name={name} songUrl={data?.songMoment?.url} />}
-        <h2 className="section-title">{filled ? "つながったリレーをシェア" : "バトンを次の人へ"}</h2>
+        <h2 className="section-title">{filled ? t("donePage.shareFilled") : t("donePage.shareNext")}</h2>
         <p className="muted">{filled
-            ? "このリンクで、つながったリレーを見てもらえます。"
+            ? t("donePage.noteFilled")
             : nextName
-            ? `このリンクを開いた人が「${nextName}」を描いてつなぎます。`
+            ? t("donePage.noteNext", { name: nextName })
             : free
-              ? "このリンクを開いた人が、好きなポケモンを描いてつなぎます。"
-              : "このリンクで描いた絵を見てもらえます。"}</p>
+              ? t("donePage.noteFree")
+              : t("donePage.noteGoal")}</p>
         <ShareButtons url={url} text={text} />
       </div>
 
@@ -77,24 +78,25 @@ export function DonePage() {
         {canContinue ? (
           <>
             <p>
-              まだ描ける？ <strong>連続チャレンジ</strong>{streak > 1 && `（いま${streak}匹連続）`}
+              <Rich k="donePage.more" tags={{ b: (s) => <strong>{s}</strong> }} />
+              {streak > 1 && t("donePage.streak", { n: streak })}
             </p>
             <Link className="btn" to={`/r/${token}/draw?streak=${streak + 1}`}>
-              {nextName ? `続けて「${nextName}」を描く` : "続けて描く（ポケモンは自由）"}
+              {nextName ? t("donePage.continueNext", { name: nextName }) : t("donePage.continueFree")}
             </Link>
-            <p className="fine">続けて描いた場合は、最後に描いた絵のリンクを共有してね。</p>
+            <p className="fine">{t("donePage.continueNote")}</p>
           </>
         ) : filled ? (
           <p>
             <Link className="btn" to={`/s/${id}/chain#current`}>
-              つながったリレーを見る
+              {t("donePage.seeChain")}
             </Link>
           </p>
         ) : data ? (
-          <p>🏁 このリレーはゴールに到達しました！</p>
+          <p>{t("donePage.goal")}</p>
         ) : null}
         <p>
-          <Link to={`/s/${id}`}>投稿の詳細を見る</Link> ・ <Link to="/">ホームへ</Link>
+          <Link to={`/s/${id}`}>{t("donePage.detail")}</Link> ・ <Link to="/">{t("common.home")}</Link>
         </p>
       </div>
       {/* 広告を出してよいかはサーバーが判定（通報がついた絵は止める） */}

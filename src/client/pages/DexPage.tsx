@@ -6,6 +6,7 @@ import { normalizeQuery } from "../kana";
 import { config } from "../config";
 import type { DexEntry } from "../../shared/types";
 import { REGIONS, regionOf } from "../../shared/themes";
+import { Rich, t } from "../i18n";
 
 /** 全ポケモン一覧。図鑑番号順で表示する（お題順の全リストは出さない） */
 export function DexPage() {
@@ -14,7 +15,7 @@ export function DexPage() {
   const q = params.get("q") ?? "";
   const region = params.get("region") ?? "";
   const onlyEmpty = params.get("empty") === "1";
-  useTitle(`ずかん — ${config.siteName}`);
+  useTitle(`${t("nav.dex")} — ${config.siteName}`);
 
   const update = (k: string, v: string) => {
     const next = new URLSearchParams(params);
@@ -36,14 +37,14 @@ export function DexPage() {
 
   return (
     <div>
-      <h1 className="title">ずかん</h1>
+      <h1 className="title">{t("nav.dex")}</h1>
       <p className="muted">
-        {data.length}匹中 <strong>{posted}</strong>匹に投稿があります。色のついたポケモンはみんなの絵が見られます。
+        <Rich k="dexPage.posted" vars={{ total: data.length, n: posted }} tags={{ b: (s) => <strong>{s}</strong> }} />
       </p>
       <div className="filters">
-        <input value={q} onChange={(e) => update("q", e.target.value)} placeholder="名前・図鑑番号で探す" aria-label="名前で検索" />
-        <select value={region} onChange={(e) => update("region", e.target.value)} aria-label="地方">
-          <option value="">すべての地方</option>
+        <input value={q} onChange={(e) => update("q", e.target.value)} placeholder={t("dexPage.search")} aria-label={t("dexPage.searchLabel")} />
+        <select value={region} onChange={(e) => update("region", e.target.value)} aria-label={t("dexPage.region")}>
+          <option value="">{t("dexPage.allRegions")}</option>
           {REGIONS.map((r) => (
             <option key={r.slug} value={r.slug}>
               {r.name}
@@ -52,11 +53,11 @@ export function DexPage() {
         </select>
         <label className="checkbox">
           <input type="checkbox" checked={onlyEmpty} onChange={(e) => update("empty", e.target.checked ? "1" : "")} />
-          まだ投稿がないものだけ
+          {t("dexPage.onlyEmpty")}
         </label>
       </div>
       {filtered.length === 0 ? (
-        <p className="muted">見つかりませんでした</p>
+        <p className="muted">{t("dexPage.none")}</p>
       ) : (
         <ul className="dex">
           {filtered.map((p) => (
@@ -64,7 +65,7 @@ export function DexPage() {
               <Link to={`/p/${p.id}`} className={`dex-item${p.count > 0 ? " is-posted" : ""}`}>
                 <span className="dex-no">{String(p.id).padStart(4, "0")}</span>
                 <span className="dex-name">{p.name}</span>
-                <span className="dex-count">{p.count > 0 ? `${p.count}枚` : "未"}</span>
+                <span className="dex-count">{p.count > 0 ? t("dexPage.count", { n: p.count }) : t("dexPage.unposted")}</span>
               </Link>
             </li>
           ))}

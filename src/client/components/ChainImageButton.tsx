@@ -3,6 +3,7 @@ import { config } from "../config";
 import { HASHTAG } from "../../shared/constants";
 import type { LineageData } from "../../shared/types";
 import { CHAIN_IMAGE_MAX, chainChunks, composeChainImage } from "../drawing/chainImage";
+import { t } from "../i18n";
 
 type Made = { url: string; file: File; label: string };
 type Choice = { key: string; label: string; from: number; to: number };
@@ -16,12 +17,12 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
   const total = data.items.length;
   const finished = !data.lastHasNext;
   const host = new URL(config.siteOrigin || location.origin).host;
-  const shareText = `${finished ? `${total}匹つながってゴール！` : `${total}匹つながったリレー！ 続きを描いてつなごう`} #${HASHTAG}`;
+  const shareText = `${finished ? t("chainImg.shareGoal", { n: total }) : t("chainImg.shareOngoing", { n: total })} #${HASHTAG}`;
 
   // 全部まとめた1枚と、36匹ずつに分けた画像
-  const choices: Choice[] = [{ key: "all", label: total > CHAIN_IMAGE_MAX ? `全部まとめて1枚（${total}匹）` : `画像を作る（${total}匹）`, from: 0, to: total }];
+  const choices: Choice[] = [{ key: "all", label: total > CHAIN_IMAGE_MAX ? t("chainImg.all", { n: total }) : t("chainImg.make", { n: total }), from: 0, to: total }];
   if (total > CHAIN_IMAGE_MAX) {
-    for (const ch of chainChunks(total)) choices.push({ key: `${ch.from}`, label: `${ch.from + 1}〜${ch.to}匹目`, from: ch.from, to: ch.to });
+    for (const ch of chainChunks(total)) choices.push({ key: `${ch.from}`, label: t("chainImg.range", { from: ch.from + 1, to: ch.to }), from: ch.from, to: ch.to });
   }
 
   useEffect(() => {
@@ -52,13 +53,13 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
         finished,
         items: data.items.slice(ch.from, ch.to),
         offset: ch.from,
-        onProgress: (d, t) => t > 36 && setProgress(`絵を読み込み中… ${d} / ${t}`),
+        onProgress: (d, n) => n > 36 && setProgress(t("chainImg.loading", { done: d, total: n })),
       });
       const part = ch.key === "all" ? "" : `-${ch.from + 1}-${ch.to}`;
       const file = new File([blob], `poke-relay-${total}${part}.jpg`, { type: "image/jpeg" });
       setMade({ url: URL.createObjectURL(blob), file, label: ch.label });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "画像を作れませんでした");
+      setError(e instanceof Error ? e.message : t("chainImg.failed"));
     } finally {
       setBusy(null);
       setProgress("");
@@ -84,17 +85,17 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="画像にしてシェア" onClick={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={t("chainImg.title")} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <strong>📸 画像にしてシェア</strong>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="閉じる">
+          <strong>📸 {t("chainImg.title")}</strong>
+          <button type="button" className="modal-close" onClick={onClose} aria-label={t("common.close")}>
             ✕
           </button>
         </div>
         <div className="chain-image-box">
           {total > CHAIN_IMAGE_MAX && (
             <p className="small muted">
-              全部まとめた1枚は、絵が小さくなります。X には {CHAIN_IMAGE_MAX}匹ずつの画像が見やすいです（1回に4枚まで貼れます）。
+              {t("chainImg.allNote", { n: CHAIN_IMAGE_MAX })}
             </p>
           )}
           <div className="row">
@@ -106,7 +107,7 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
                 disabled={busy !== null}
                 onClick={() => make(ch)}
               >
-                {busy === ch.key ? "作成中…" : ch.label}
+                {busy === ch.key ? t("chainImg.busy") : ch.label}
               </button>
             ))}
           </div>
@@ -114,16 +115,16 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
           {error && <p className="error">{error}</p>}
           {made && (
             <div className="chain-image-result">
-              <img src={made.url} alt={`リレーのつながり（${made.label}）の画像`} />
-              {made.file.size > 5 * 1024 * 1024 && <p className="small muted">大きな画像なので、X には載らないことがあります（保存はできます）。</p>}
+              <img src={made.url} alt={t("chainImg.alt", { label: made.label })} />
+              {made.file.size > 5 * 1024 * 1024 && <p className="small muted">{t("chainImg.tooBig")}</p>}
               <div className="row">
                 {canShareFile(made.file) && (
                   <button type="button" className="btn" onClick={share}>
-                    シェアする
+                    {t("chainImg.share")}
                   </button>
                 )}
                 <a className="btn btn-ghost" href={made.url} download={made.file.name}>
-                  保存する
+                  {t("chainImg.save")}
                 </a>
                 <a
                   className="btn btn-ghost"
@@ -131,7 +132,7 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  X に投稿（画像は保存してから添付）
+                  {t("chainImg.postX")}
                 </a>
               </div>
             </div>

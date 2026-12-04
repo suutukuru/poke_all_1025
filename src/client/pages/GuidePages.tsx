@@ -1,155 +1,148 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { config } from "../config";
 import { useTitle } from "../hooks";
-import { DISCLAIMER } from "../../shared/constants";
+import { Rich, t, type MessageKey } from "../i18n";
+import { DISCLAIMER, HASHTAG } from "../../shared/constants";
 import { THEME_LIST } from "../../shared/themes";
+
+/** 文中のリンクやタグ（<batons>…</batons> など）を、実際のリンクにする */
+export const LINK_TAGS: Record<string, (s: string) => ReactNode> = {
+  b: (s) => <strong>{s}</strong>,
+  batons: (s) => <Link to="/batons">{s}</Link>,
+  terms: (s) => <Link to="/terms">{s}</Link>,
+  privacy: (s) => <Link to="/privacy">{s}</Link>,
+  faq: (s) => <Link to="/faq">{s}</Link>,
+  about: (s) => <Link to="/about">{s}</Link>,
+  contact: (s) => <Link to="/terms#contact">{s}</Link>,
+  streamers: (s) => <Link to="/streamers">{s}</Link>,
+};
 
 /** 遊び方と運営者情報 */
 export function AboutPage() {
-  useTitle(`遊び方 — ${config.siteName}`);
-  const mainThemes = THEME_LIST.filter((t) => t.group === "main");
+  useTitle(`${t("about.title")} — ${config.siteName}`);
+  const mainThemes = THEME_LIST.filter((th) => th.group === "main");
+  const site = config.siteName;
   return (
     <article className="panel prose">
-      <h1>{config.siteName} の遊び方</h1>
-      <p>
-        {config.siteName}は、ポケモンを1匹ずつ手描きして、次の人にバトンをわたしていく「お絵描きリレー」です。
-        前の人が描いた絵の続きとして、決められた順番の次のポケモンを描き、みんなで全1025匹のリレーをつなぐことを目指しています。
-        会員登録は必要ありません。スマホでもパソコンでも、ブラウザだけで遊べます。
-      </p>
+      <h1>{t("about.heading", { site })}</h1>
+      <p>{t("about.intro", { site })}</p>
 
-      <h2>1. リレーを選ぶ</h2>
+      <h2>{t("about.step1")}</h2>
       <p>
-        ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。
-        しばらく続きが描かれていないリレーや、途中の絵が見られなくなって穴があいたリレーは「<Link to="/batons">迷子のリレー</Link>」に集まっているので、ここから助けに行くのもおすすめです。
+        <Rich k="about.step1Body" tags={LINK_TAGS} />
       </p>
-      <p>新しくリレーを始めるときは、ホームの「さいしょからはじめる」から1匹目を描きます。</p>
+      <p>{t("about.step1New")}</p>
 
-      <h2>2. 絵を描く</h2>
-      <p>お題のポケモンを、思い出しながら描いてみましょう。時間制限はありません。描きかけの絵は自動で保存されるので、ページを閉じても続きから描けます。</p>
+      <h2>{t("about.step2")}</h2>
+      <p>{t("about.step2Body")}</p>
       <ul>
-        <li>ペンの太さ・濃さ・色、塗りつぶし、スポイト、やり直しが使えます。</li>
-        <li>2本指（パソコンではホイール）で拡大・縮小・移動ができます。</li>
-        <li>Apple Pencil などのペンだけで描く「ペン専用モード」もあります。</li>
-        <li>「大きさ」ボタンで、描いたもの全体を縮小・移動してスペースを作れます。</li>
+        <li>{t("about.tip1")}</li>
+        <li>{t("about.tip2")}</li>
+        <li>{t("about.tip3")}</li>
+        <li>{t("about.tip4")}</li>
       </ul>
 
-      <h2>3. 投稿して、バトンをわたす</h2>
-      <p>
-        投稿すると、次のポケモンの名前が入った共有リンクができます。X（旧Twitter）や LINE で友だちに送って、続きを描いてもらいましょう。
-        同じ絵から何人も続きを描いた場合は、リレーが枝分かれします。いちばん長くつながったリレーはホームに表示されます。
-      </p>
+      <h2>{t("about.step3")}</h2>
+      <p>{t("about.step3Body")}</p>
 
-      <h2>モード（順番の決め方）</h2>
+      <h2>{t("about.modes")}</h2>
       <ul>
-        {mainThemes.map((t) => (
-          <li key={t.slug}>
-            <strong>{t.name}</strong>：{t.description}
+        {mainThemes.map((th) => (
+          <li key={th.slug}>
+            <strong>{th.name}</strong>：{th.description}
           </li>
         ))}
         <li>
-          <strong>地方図鑑</strong>：カントーからパルデアまで、その地方で初登場したポケモンを図鑑番号順に
+          <Rich k="about.regionMode" tags={LINK_TAGS} />
         </li>
       </ul>
-      <p>リレーの途中でモードは変わりません。始めた人が選んだモードが最後まで引き継がれます。</p>
+      <p>{t("about.modesNote")}</p>
 
-      <h2>うろ覚えモード</h2>
-      <p>お手本を見ずに、記憶だけで描くモードです。うろ覚えで描いた絵には「うろ覚え」のタグが付きます。思い出せない部分をどう描くかも楽しみのひとつです。</p>
+      <h2>{t("about.memory")}</h2>
+      <p>{t("about.memoryBody")}</p>
 
-      <h2>みんなで気持ちよく遊ぶために</h2>
+      <h2>{t("about.manners")}</h2>
       <ul>
-        <li>公式の画像をなぞったり写したりした絵は投稿しないでください。</li>
-        <li>名前・住所・学校名などの個人情報は書かないでください。</li>
-        <li>いやな気持ちになる絵を見つけたら、絵のページの「この投稿を通報する」から知らせてください。</li>
-        <li>自分が投稿した絵は、投稿したブラウザから絵のページを開くと「自分の絵を削除する」で消せます。</li>
+        <li>{t("about.manner1")}</li>
+        <li>{t("about.manner2")}</li>
+        <li>{t("about.manner3")}</li>
+        <li>{t("about.manner4")}</li>
       </ul>
       <p>
-        くわしくは<Link to="/terms">利用規約</Link>と<Link to="/faq">よくある質問</Link>をご覧ください。
+        <Rich k="about.more" tags={LINK_TAGS} />
+      </p>
+      <p>
+        <Rich k="about.streamers" tags={LINK_TAGS} />
       </p>
 
-      <h2 id="operator">運営者について</h2>
-      <p>
-        {config.siteName}は、ポケモンが好きな個人が趣味で運営している非公式のファンサイトです。サイト上の絵はすべて参加者による手描きで、公式の画像やロゴは使用していません。
-        運営費をまかなうため、ページの一部に広告を表示しています。
-      </p>
+      <h2 id="operator">{t("about.operator")}</h2>
+      <p>{t("about.operatorBody", { site })}</p>
       <p>{DISCLAIMER}</p>
       <p>
-        お問い合わせ・削除のご依頼・権利者の方からのご連絡は、<Link to="/terms#contact">お問い合わせ窓口</Link>からお願いします。
+        <Rich k="about.contact" tags={LINK_TAGS} />
       </p>
     </article>
   );
 }
 
-const FAQ: { q: string; a: React.ReactNode }[] = [
-  { q: "お金はかかりますか？", a: "かかりません。会員登録もいりません。" },
-  {
-    q: "絵が下手でも参加していいですか？",
-    a: "もちろんです。うろ覚えの絵や、ちょっとふしぎな絵もリレーの楽しさのひとつです。思い出しながら、気軽に描いてみてください。",
-  },
-  {
-    q: "どのポケモンを描けばいいかわかりません",
-    a: "絵のページの下にあるボタンに、次に描くポケモンの名前が出ています。姿を確かめたいときは、絵のページにある公式「ポケモンずかん」へのリンクを開いてください。",
-  },
-  {
-    q: "同じ絵の続きを、ほかの人も描いていました",
-    a: "問題ありません。同じ絵から何人も続きを描くと、リレーが枝分かれします。それぞれの枝がゴールを目指します。",
-  },
-  {
-    q: "描いている途中でページを閉じてしまいました",
-    a: "描きかけの絵はブラウザに自動で保存されています。同じお題の「描く」ボタンを押すと、続きから描けます。",
-  },
-  {
-    q: "投稿した絵を消したい",
-    a: (
-      <>
-        投稿したときと同じブラウザで絵のページを開き、「自分の絵を削除する」を押してください。ブラウザのデータを消した場合などでボタンが出ないときは、絵のURLを添えて
-        <Link to="/terms#contact">お問い合わせ窓口</Link>にご連絡ください。
-      </>
-    ),
-  },
-  {
-    q: "自分の絵に続きが描かれたか知りたい",
-    a: "投稿したときと同じブラウザでサイトを開くと、ページの上に「あなたの絵に続きが描かれました」と表示されます。会員登録がないので、別のスマホやブラウザでは表示されません。",
-  },
-  {
-    q: "絵が見られなくなりました（「非表示」になっています）",
-    a: "その絵を見た人の数に対して通報が一定の割合をこえると、自動で非表示になります。運営者が確認して、問題がなければもとに戻します。",
-  },
-  {
-    q: "リレーの途中に「？」の穴があいています",
-    a: (
-      <>
-        途中の絵が見られなくなったところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。
-        穴があいたリレーは<Link to="/batons">迷子のリレー</Link>のページにまとまっています。
-      </>
-    ),
-  },
-  {
-    q: "ニックネームは必要ですか？",
-    a: "なくても投稿できます。ニックネームを入れない場合は「名無しのトレーナー」と表示されます。本名は入れないでください。",
-  },
-  {
-    q: "公式のサイトですか？",
-    a: "いいえ。ファンが運営する非公式サイトで、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは関係ありません。",
-  },
-  {
-    q: "広告が出るのはなぜですか？",
-    a: "サーバーなどの運営費をまかなうためです。絵を描いている最中の画面や、通報があった絵のページなどには広告を出していません。",
-  },
-];
+const FAQ_IDS = ["cost", "skill", "which", "branch", "draft", "delete", "updates", "hidden", "hole", "nickname", "stream", "official", "ads"] as const;
 
 export function FaqPage() {
-  useTitle(`よくある質問 — ${config.siteName}`);
+  useTitle(`${t("faq.title")} — ${config.siteName}`);
   return (
     <article className="panel prose">
-      <h1>よくある質問</h1>
-      {FAQ.map((f) => (
-        <section key={f.q}>
-          <h2>Q. {f.q}</h2>
-          <p>{f.a}</p>
+      <h1>{t("faq.title")}</h1>
+      {FAQ_IDS.map((id) => (
+        <section key={id}>
+          <h2>{t("faq.q", { q: t(`faq.${id}.q` as MessageKey) })}</h2>
+          <p>
+            <Rich k={`faq.${id}.a` as MessageKey} tags={LINK_TAGS} />
+          </p>
         </section>
       ))}
       <p className="muted small">
-        <Link to="/about">遊び方</Link> ・ <Link to="/terms">利用規約</Link> ・ <Link to="/privacy">プライバシーポリシー</Link>
+        <Link to="/about">{t("about.title")}</Link> ・ <Link to="/terms">{t("footer.terms")}</Link> ・{" "}
+        <Link to="/privacy">{t("footer.privacy")}</Link>
+      </p>
+    </article>
+  );
+}
+
+/** 配信者・動画投稿者の方へ */
+export function StreamersPage() {
+  useTitle(`${t("streamers.title")} — ${config.siteName}`);
+  const site = config.siteName;
+  const list = (keys: MessageKey[]) => (
+    <ul>
+      {keys.map((k) => (
+        <li key={k}>
+          <Rich k={k} tags={LINK_TAGS} vars={{ site, tag: HASHTAG }} />
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <article className="panel prose">
+      <h1>{t("streamers.title")}</h1>
+      <p>
+        <Rich k="streamers.lead" tags={LINK_TAGS} vars={{ site }} />
+      </p>
+
+      <h2>{t("streamers.ok")}</h2>
+      {list(["streamers.ok1", "streamers.ok2", "streamers.ok3"])}
+
+      <h2>{t("streamers.ask")}</h2>
+      {list(["streamers.ask1", "streamers.ask2", "streamers.ask3", "streamers.ask4"])}
+
+      <h2>{t("streamers.ideas")}</h2>
+      {list(["streamers.idea1", "streamers.idea2", "streamers.idea3", "streamers.idea4"])}
+
+      <h2>{t("streamers.tips")}</h2>
+      {list(["streamers.tip1", "streamers.tip2", "streamers.tip3", "streamers.tip4"])}
+
+      <p>
+        <Rich k="streamers.contact" tags={LINK_TAGS} />
       </p>
     </article>
   );

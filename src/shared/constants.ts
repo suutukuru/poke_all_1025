@@ -1,4 +1,5 @@
 // クライアントとサーバーで共有する定数
+import { t, type MessageKey } from "./i18n";
 export const IMAGE_SIZE = 512;
 export const IMAGE_MAX_BYTES = 300 * 1024;
 export const OGP_WIDTH = 1200;
@@ -6,21 +7,26 @@ export const OGP_HEIGHT = 630;
 export const OGP_MAX_BYTES = 400 * 1024;
 export const NICKNAME_MAX_LENGTH = 16;
 export const HASHTAG = "POKERELAY";
-export const DISCLAIMER =
-  "本サイトはファンが運営する非公式サイトであり、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません。";
+// 文言は辞書（src/shared/i18n/ja.ts）にある
+export const DISCLAIMER = t("site.disclaimer");
 
 /** 画像の中など、短く入れるとき用 */
-export const DISCLAIMER_SHORT = "ファンによる非公式サイトです（公式とは関係ありません）";
+export const DISCLAIMER_SHORT = t("site.disclaimerShort");
 
+/** 通報の理由（値は辞書のキー。表示は reportReasonLabel で） */
 export const REPORT_REASONS = {
-  sexual: "性的な表現",
-  violent: "暴力的・グロテスクな表現",
-  official: "公式画像の写し・トレース",
-  personal: "個人情報",
-  spam: "広告・スパム",
-  other: "その他",
-} as const;
+  sexual: "report.reason.sexual",
+  violent: "report.reason.violent",
+  official: "report.reason.official",
+  personal: "report.reason.personal",
+  spam: "report.reason.spam",
+  other: "report.reason.other",
+} as const satisfies Record<string, MessageKey>;
 export type ReportReason = keyof typeof REPORT_REASONS;
+
+export function reportReasonLabel(reason: string): string {
+  return reason in REPORT_REASONS ? t(REPORT_REASONS[reason as ReportReason]) : reason;
+}
 
 
 export { DEFAULT_THEME, THEMES } from "./themes";

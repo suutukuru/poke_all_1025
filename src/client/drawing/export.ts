@@ -1,4 +1,5 @@
 import { HASHTAG, IMAGE_MAX_BYTES, OGP_HEIGHT, OGP_MAX_BYTES, OGP_WIDTH } from "../../shared/constants";
+import { t } from "../i18n";
 
 export function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
@@ -17,7 +18,7 @@ export async function exportDrawing(canvas: HTMLCanvasElement): Promise<Blob> {
     const j = await toBlob(canvas, "image/jpeg", q);
     if (j && j.size <= IMAGE_MAX_BYTES) return j;
   }
-  throw new Error("絵のデータが大きすぎて保存できませんでした");
+  throw new Error(t("export.tooLarge"));
 }
 
 export const FONT = `"Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif`;
@@ -90,7 +91,7 @@ export async function composeOgp(
   c.fillText(opts.siteName, tx, 92);
 
   c.font = `700 34px ${FONT}`;
-  c.fillText(`お題（${opts.themeName}）${opts.fromMemory ? "・うろ覚え" : ""}`, tx, 176, tw);
+  c.fillText(t("export.theme", { theme: opts.themeName, memory: opts.fromMemory ? t("chainImg.memoryTag") : "" }), tx, 176, tw);
 
   const nameSize = fitText(c, opts.pokemonName, tw, 92);
   c.fillText(opts.pokemonName, tx, 176 + nameSize + 12);
@@ -101,17 +102,17 @@ export async function composeOgp(
   c.fillStyle = "#3b2f2f";
   c.fill();
   c.fillStyle = "#fff";
-  const q = opts.nextName ? `次は「${opts.nextName}」！` : opts.freeNext ? "次は何でもOK！" : "ゴール！";
+  const q = opts.nextName ? t("export.next", { name: opts.nextName }) : opts.freeNext ? t("export.nextFree") : t("export.goal");
   fitText(c, q, tw - 40, 52);
   c.fillText(q, tx + 18, by + 80);
 
   c.fillStyle = "#3b2f2f";
   c.font = `700 28px ${FONT}`;
-  c.fillText(`#${HASHTAG}  みんなで1025匹つなごう`, tx, 560, tw);
+  c.fillText(`#${HASHTAG}  ${t("export.footer")}`, tx, 560, tw);
 
   for (const q of [0.85, 0.7, 0.5]) {
     const blob = await toBlob(cv, "image/jpeg", q);
     if (blob && blob.size <= OGP_MAX_BYTES) return blob;
   }
-  throw new Error("共有用画像を作れませんでした");
+  throw new Error(t("export.failed"));
 }

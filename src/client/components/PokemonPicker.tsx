@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useApi } from "../hooks";
 import { normalizeQuery } from "../kana";
 import type { DexEntry, PokemonRef } from "../../shared/types";
+import { t } from "../i18n";
 
 /** ポケモン名を入力して候補から選ぶ（ひらがな・カタカナ・図鑑番号で検索できる） */
 export function PokemonPicker({ value, onChange, autoFocus }: { value: PokemonRef | null; onChange: (p: PokemonRef | null) => void; autoFocus?: boolean }) {
@@ -27,7 +28,7 @@ export function PokemonPicker({ value, onChange, autoFocus }: { value: PokemonRe
       <span className="picker-chosen">
         <strong className="topic-inline">{value.name}</strong>
         <button type="button" className="link-button" onClick={() => onChange(null)}>
-          変更
+          {t("picker.change")}
         </button>
       </span>
     );
@@ -54,8 +55,8 @@ export function PokemonPicker({ value, onChange, autoFocus }: { value: PokemonRe
             choose(matches[0]);
           }
         }}
-        placeholder="描くポケモンの名前を入力"
-        aria-label="描くポケモンの名前"
+        placeholder={t("picker.placeholder")}
+        aria-label={t("picker.label")}
         autoFocus={autoFocus}
         autoComplete="off"
       />
@@ -79,7 +80,7 @@ export function PokemonPicker({ value, onChange, autoFocus }: { value: PokemonRe
           ))}
         </ul>
       )}
-      {open && q && data && matches.length === 0 && <p className="picker-none">見つかりません</p>}
+      {open && q && data && matches.length === 0 && <p className="picker-none">{t("picker.none")}</p>}
     </div>
   );
 }

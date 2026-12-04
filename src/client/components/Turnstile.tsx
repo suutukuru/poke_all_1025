@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { config } from "../config";
+import { t } from "../i18n";
 
 declare global {
   interface Window {
@@ -19,7 +20,7 @@ function loadScript() {
       s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       s.async = true;
       s.onload = () => resolve();
-      s.onerror = () => reject(new Error("Turnstile の読み込みに失敗しました"));
+      s.onerror = () => reject(new Error(t("turnstile.loadFailed")));
       document.head.appendChild(s);
     });
   }

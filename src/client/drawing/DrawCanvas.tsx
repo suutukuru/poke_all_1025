@@ -3,6 +3,7 @@ import { IMAGE_SIZE } from "../../shared/constants";
 import { floodFill } from "./floodFill";
 import { History } from "./history";
 import { load, save } from "../storage";
+import { Rich, t } from "../i18n";
 
 /** 内部解像度。投稿時は IMAGE_SIZE（512）に縮小する（縮小で線がなめらかになる） */
 export const CANVAS_SIZE = 1024;
@@ -161,7 +162,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     const img = new Image();
     img.onload = () => {
       c.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-      setNotice("前回の続きから描けます");
+      setNotice(t("draw.resumed"));
       setTimeout(() => setNotice(null), 2500);
     };
     img.src = data;
@@ -713,37 +714,37 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const isEraser = tool === "eraser";
   const curSize = isEraser ? eraserSize : size;
   const TOOLS: { id: Tool; icon: string; label: string }[] = [
-    { id: "pen", icon: "✏️", label: "ペン" },
-    { id: "eraser", icon: "🧽", label: "消しゴム" },
-    { id: "fill", icon: "🪣", label: "塗る" },
-    { id: "picker", icon: "💧", label: "スポイト" },
-    { id: "hand", icon: "✋", label: "移動" },
+    { id: "pen", icon: "✏️", label: t("draw.tool.pen") },
+    { id: "eraser", icon: "🧽", label: t("draw.tool.eraser") },
+    { id: "fill", icon: "🪣", label: t("draw.tool.fill") },
+    { id: "picker", icon: "💧", label: t("draw.tool.picker") },
+    { id: "hand", icon: "✋", label: t("draw.tool.hand") },
   ];
 
   return (
     <div className="studio">
       <div className="studio-top">
-        <button type="button" className="icon-btn" onClick={undo} disabled={!!xform || !history.current.canUndo} aria-label="元に戻す" title="元に戻す (Ctrl+Z)">
+        <button type="button" className="icon-btn" onClick={undo} disabled={!!xform || !history.current.canUndo} aria-label={t("draw.undo")} title={`${t("draw.undo")} (Ctrl+Z)`}>
           ↶
         </button>
-        <button type="button" className="icon-btn" onClick={redo} disabled={!!xform || !history.current.canRedo} aria-label="やり直し" title="やり直し (Ctrl+Shift+Z)">
+        <button type="button" className="icon-btn" onClick={redo} disabled={!!xform || !history.current.canRedo} aria-label={t("draw.redo")} title={`${t("draw.redo")} (Ctrl+Shift+Z)`}>
           ↷
         </button>
         <span className="spacer" />
-        <button type="button" className="icon-btn" onClick={() => zoomAt(0.8)} aria-label="縮小" title="縮小 (-)">
+        <button type="button" className="icon-btn" onClick={() => zoomAt(0.8)} aria-label={t("draw.zoomOut")} title={`${t("draw.zoomOut")} (-)`}>
           −
         </button>
-        <button type="button" className="zoom-label" onClick={() => setView({ scale: 1, tx: 0, ty: 0 })} title="全体を表示 (0)">
+        <button type="button" className="zoom-label" onClick={() => setView({ scale: 1, tx: 0, ty: 0 })} title={`${t("draw.fit")} (0)`}>
           {Math.round(view.scale * 100)}%
         </button>
-        <button type="button" className="icon-btn" onClick={() => zoomAt(1.25)} aria-label="拡大" title="拡大 (+)">
+        <button type="button" className="icon-btn" onClick={() => zoomAt(1.25)} aria-label={t("draw.zoomIn")} title={`${t("draw.zoomIn")} (+)`}>
           ＋
         </button>
         <span className="spacer" />
-        <button type="button" className="icon-btn" onClick={() => setConfirmClear((v) => !v)} disabled={!!xform} aria-label="全消去" title="全消去">
+        <button type="button" className="icon-btn" onClick={() => setConfirmClear((v) => !v)} disabled={!!xform} aria-label={t("draw.clear")} title={t("draw.clear")}>
           🗑
         </button>
-        <button type="button" className={`icon-btn${showSettings ? " is-on" : ""}`} onClick={() => setShowSettings((v) => !v)} aria-label="設定" title="設定">
+        <button type="button" className={`icon-btn${showSettings ? " is-on" : ""}`} onClick={() => setShowSettings((v) => !v)} aria-label={t("draw.settings")} title={t("draw.settings")}>
           ⚙︎
         </button>
       </div>
@@ -751,7 +752,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       <div className="canvas-wrap">
       <div ref={viewportRef} className={`viewport tool-${xform ? "xform" : spaceRef.current ? "hand" : tool}`}>
         <div className="stage" style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}>
-          <canvas ref={mainRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer" aria-label="お絵描きキャンバス" />
+          <canvas ref={mainRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer" aria-label={t("draw.canvas")} />
           <canvas ref={strokeRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer stroke-layer" aria-hidden />
           {xform && (
             <div
@@ -765,25 +766,25 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
             />
           )}
         </div>
-        {xform && <div className="xform-banner">絵の大きさを調整中</div>}
+        {xform && <div className="xform-banner">{t("draw.xformBanner")}</div>}
         {notice && <div className="studio-notice">{notice}</div>}
         {confirmClear && (
-          <div className="clear-confirm" role="alertdialog" aria-label="全消去の確認">
-            <p>全部消しますか？</p>
-            <p className="fine">「戻す」で元に戻せます</p>
+          <div className="clear-confirm" role="alertdialog" aria-label={t("draw.clearConfirm")}>
+            <p>{t("draw.clearQ")}</p>
+            <p className="fine">{t("draw.clearHint")}</p>
             <div className="row">
               <button type="button" className="btn btn-small btn-ghost" onClick={() => setConfirmClear(false)}>
-                やめる
+                {t("draw.cancel")}
               </button>
               <button type="button" className="btn btn-small btn-danger" onClick={clearAll}>
-                全部消す
+                {t("draw.clearAll")}
               </button>
             </div>
           </div>
         )}
       </div>
       {showBrush && !xform && (
-        <div className="brush-panel" role="dialog" aria-label="色と太さ">
+        <div className="brush-panel" role="dialog" aria-label={t("draw.brushPanel")}>
           <div className="studio-row">
             <span className="size-preview" aria-hidden>
               <span
@@ -796,7 +797,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
               />
             </span>
             <label className="slider">
-              <span>太さ {curSize}</span>
+              <span>{t("draw.size", { n: curSize })}</span>
               <input
                 type="range"
                 min={1}
@@ -807,15 +808,15 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
             </label>
             {!isEraser && (
               <label className="slider">
-                <span>濃さ {opacity}%</span>
+                <span>{t("draw.opacity", { n: opacity })}</span>
                 <input type="range" min={5} max={100} step={5} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
               </label>
             )}
-            <button type="button" className="icon-btn brush-close" onClick={() => setShowBrush(false)} aria-label="閉じる" title="閉じる">
+            <button type="button" className="icon-btn brush-close" onClick={() => setShowBrush(false)} aria-label={t("common.close")} title={t("common.close")}>
               ✕
             </button>
           </div>
-          <div className="palette-grid" role="radiogroup" aria-label="色">
+          <div className="palette-grid" role="radiogroup" aria-label={t("draw.colors")}>
             {PALETTE.map((c) => (
               <button
                 key={c}
@@ -834,10 +835,10 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
             <label
               className={`chip-color custom-color${PALETTE.includes(color) ? "" : " is-on is-custom"}`}
               style={PALETTE.includes(color) ? undefined : { background: color }}
-              title="自由に色を選ぶ"
+              title={t("draw.customColor")}
             >
               <span aria-hidden>＋</span>
-              <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} aria-label="自由に色を選ぶ" />
+              <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} aria-label={t("draw.customColor")} />
             </label>
           </div>
         </div>
@@ -847,26 +848,26 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       {showSettings && (
         <div className="studio-settings">
           <label>
-            手ぶれ補正
+            {t("draw.stabilizer")}
             <select value={stabilizer} onChange={(e) => setStabilizer(Number(e.target.value))}>
-              <option value={0}>なし</option>
-              <option value={1}>弱</option>
-              <option value={2}>中</option>
-              <option value={3}>強</option>
+              <option value={0}>{t("draw.stab0")}</option>
+              <option value={1}>{t("draw.stab1")}</option>
+              <option value={2}>{t("draw.stab2")}</option>
+              <option value={3}>{t("draw.stab3")}</option>
             </select>
           </label>
           <label className="checkbox">
             <input type="checkbox" checked={pressure} onChange={(e) => setPressure(e.target.checked)} />
-            筆圧（ペンのとき）
+            {t("draw.pressure")}
           </label>
           {penSeen && (
             <label className="checkbox">
               <input type="checkbox" checked={penOnly} onChange={(e) => setPenOnly(e.target.checked)} />
-              ペンだけで描く（指は移動・拡大に使う）
+              {t("draw.penOnly")}
             </label>
           )}
           <p className="fine">
-            2本指で拡大・移動。PC：ホイールで拡大、スペース＋ドラッグで移動、Ctrl+Z で戻す、B/E/G/I/H で道具切り替え、[ ] で太さ
+            {t("draw.help")}
           </p>
         </div>
       )}
@@ -874,10 +875,10 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       {xform ? (
         <div className="xform-panel">
           <p className="xform-help">
-            絵をドラッグで<strong>移動</strong>、2本指（PCはホイール）かスライダーで<strong>大きさ</strong>を変えられます。小さくすると描くスペースが空きます。
+            <Rich k="draw.xformHelp" tags={{ b: (s) => <strong>{s}</strong> }} />
           </p>
           <label className="slider">
-            <span>絵の大きさ {Math.round(xform.s * 100)}%</span>
+            <span>{t("draw.xformScale", { n: Math.round(xform.s * 100) })}</span>
             <input
               type="range"
               min={XFORM_MIN * 100}
@@ -888,42 +889,42 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
           </label>
           <div className="xform-buttons">
             <button type="button" className="btn btn-small btn-ghost" onClick={() => setXform({ s: 1, dx: 0, dy: 0 })}>
-              元の大きさ
+              {t("draw.xformReset")}
             </button>
             <button type="button" className="btn btn-small btn-ghost" onClick={cancelXform}>
-              やめる
+              {t("draw.cancel")}
             </button>
             <button type="button" className="btn btn-small" onClick={commitXform}>
-              決定
+              {t("draw.xformOk")}
             </button>
           </div>
         </div>
       ) : (
         <>
-          <div className="studio-tools" role="toolbar" aria-label="道具">
-            {TOOLS.map((t) => (
+          <div className="studio-tools" role="toolbar" aria-label={t("draw.tools")}>
+            {TOOLS.map((tl) => (
               <button
-                key={t.id}
+                key={tl.id}
                 type="button"
-                className={`tool-btn${tool === t.id ? " is-on" : ""}`}
-                onClick={() => setTool(t.id)}
-                aria-pressed={tool === t.id}
-                title={t.label}
+                className={`tool-btn${tool === tl.id ? " is-on" : ""}`}
+                onClick={() => setTool(tl.id)}
+                aria-pressed={tool === tl.id}
+                title={tl.label}
               >
-                <span aria-hidden>{t.icon}</span>
-                <span className="tool-name">{t.label}</span>
+                <span aria-hidden>{tl.icon}</span>
+                <span className="tool-name">{tl.label}</span>
               </button>
             ))}
-            <button type="button" className="tool-btn" onClick={enterXform} title="描いた絵の大きさ・位置を変える">
+            <button type="button" className="tool-btn" onClick={enterXform} title={t("draw.xformTitle")}>
               <span aria-hidden>⤡</span>
-              <span className="tool-name">大きさ</span>
+              <span className="tool-name">{t("draw.xformTool")}</span>
             </button>
             <button
               type="button"
               className={`tool-btn brush-btn${showBrush ? " is-on" : ""}`}
               onClick={() => setShowBrush((v) => !v)}
               aria-expanded={showBrush}
-              title="色と太さ"
+              title={t("draw.brushPanel")}
             >
               <span className="brush-swatch" aria-hidden>
                 <span
@@ -934,13 +935,13 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
                   }}
                 />
               </span>
-              <span className="tool-name">色・太さ</span>
+              <span className="tool-name">{t("draw.brushTool")}</span>
             </button>
           </div>
 
           {used.length > 0 && (
             <div className="used-colors">
-              <span className="used-label">使った色</span>
+              <span className="used-label">{t("draw.used")}</span>
               {used.map((c) => (
                 <button
                   key={c}
@@ -948,7 +949,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
                   className={`chip-color small${c === color ? " is-on" : ""}`}
                   style={{ background: c }}
                   onClick={() => pickColor(c)}
-                  aria-label={`使った色 ${c}`}
+                  aria-label={t("draw.usedColor", { c })}
                 />
               ))}
             </div>

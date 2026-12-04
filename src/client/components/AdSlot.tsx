@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { config } from "../config";
+import { t } from "../i18n";
 
 declare global {
   interface Window {
@@ -53,11 +54,11 @@ export function AdSlot({
   if (config.adsPreview) {
     return (
       <div className={`ad ad-preview${size ? " ad-fixed" : ""}`} aria-hidden>
-        <span className="ad-label">広告枠</span>
+        <span className="ad-label">{t("ad.previewLabel")}</span>
         <div className="ad-preview-box" style={size ? { width: size.width, height: size.height, minHeight: 0 } : undefined}>
           {name}
-          <small>キー：{placement}</small>
-          {!show && <small>（このページでは出しません：通報がついている絵）</small>}
+          <small>{t("ad.previewKey", { key: placement })}</small>
+          {!show && <small>{t("ad.previewOff")}</small>}
         </div>
       </div>
     );
@@ -65,7 +66,7 @@ export function AdSlot({
   if (!enabled) return null;
   return (
     <div className={`ad${size ? " ad-fixed" : ""}`}>
-      <span className="ad-label">広告</span>
+      <span className="ad-label">{t("ad.label")}</span>
       {size ? (
         <ins
           ref={ref}

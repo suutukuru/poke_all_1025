@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { adminFetch, setAdminPassword } from "../api";
-import { REPORT_REASONS, type ReportReason } from "../../shared/constants";
+import { reportReasonLabel } from "../../shared/constants";
 import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
 import { useTitle } from "../hooks";
 
@@ -310,7 +310,7 @@ export function AdminPage() {
                   通報 {s.reportCount}件 ・ 閲覧 {s.viewCount}回 ・ 通報の割合 {(s.reportRate * 100).toFixed(1)}%
                   {Object.entries(s.reasons).map(([k, n]) => (
                     <span key={k} className="chip small">
-                      {REPORT_REASONS[k as ReportReason] ?? k} ×{n}
+                      {reportReasonLabel(k)} ×{n}
                     </span>
                   ))}
                 </p>

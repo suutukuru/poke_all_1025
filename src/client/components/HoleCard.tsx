@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { MemoryTag } from "./MemoryTag";
 import type { HoleSummary, SubmissionSummary } from "../../shared/types";
+import { Rich, t } from "../i18n";
 
 /** 非表示になった絵を、別の人が描き直して埋めるときの描画ページ */
 export const fillPath = (holeId: string) => `/s/${holeId}/fill`;
@@ -9,7 +10,7 @@ function Thumb({ s, label }: { s: SubmissionSummary | null; label: string }) {
   if (!s) return <span className="hole-thumb is-empty">{label}</span>;
   return (
     <Link to={`/s/${s.id}`} className="hole-thumb-link">
-      <img className="hole-thumb" src={s.imageUrl} alt={`${s.pokemon.name}の絵`} loading="lazy" width={96} height={96} />
+      <img className="hole-thumb" src={s.imageUrl} alt={t("common.drawingAlt", { name: s.pokemon.name })} loading="lazy" width={96} height={96} />
     </Link>
   );
 }
@@ -18,12 +19,12 @@ function Thumb({ s, label }: { s: SubmissionSummary | null; label: string }) {
 export function HoleCard({ h }: { h: HoleSummary }) {
   return (
     <div className="hole-card">
-      <div className="hole-row" aria-label={`${h.pokemon.name}が抜けているリレー`}>
-        <Thumb s={h.before} label="スタート" />
+      <div className="hole-row" aria-label={t("hole.rowLabel", { name: h.pokemon.name })}>
+        <Thumb s={h.before} label={t("hole.start")} />
         <span className="hole-arrow" aria-hidden>
           →
         </span>
-        <Link to={fillPath(h.id)} className="hole-gap" title={`${h.pokemon.name}を描いて埋める`}>
+        <Link to={fillPath(h.id)} className="hole-gap" title={t("hole.fillTitle", { name: h.pokemon.name })}>
           ？
         </Link>
         <span className="hole-arrow" aria-hidden>
@@ -32,12 +33,12 @@ export function HoleCard({ h }: { h: HoleSummary }) {
         <Thumb s={h.after} label="…" />
       </div>
       <p className="hole-text">
-        #{h.depth}「<strong>{h.pokemon.name}</strong>」が抜けています
+        <Rich k="hole.missing" vars={{ depth: h.depth, name: h.pokemon.name }} tags={{ b: (s) => <strong>{s}</strong> }} />
         <span className="theme-tag">{h.theme.name}</span>
         {h.fromMemory && <MemoryTag />}
       </p>
       <Link to={fillPath(h.id)} className="btn btn-small">
-        「{h.pokemon.name}」を描いて埋める
+        {t("hole.fillButton", { name: h.pokemon.name })}
       </Link>
     </div>
   );
@@ -57,8 +58,8 @@ export function HoleList({ items }: { items: HoleSummary[] }) {
 /** 代打：穴を埋めた絵に付けるタグ */
 export function PinchTag() {
   return (
-    <span className="pinch-tag" title="見られなくなった絵の代わりに描かれた絵">
-      代打
+    <span className="pinch-tag" title={t("hole.pinchTitle")}>
+      {t("hole.pinch")}
     </span>
   );
 }

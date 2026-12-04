@@ -21,6 +21,7 @@ import type {
 import { randomToken, ulid } from "../lib/ids";
 import { DEFAULT_THEME, FREE_THEME_SLUGS, SONG_VIDEOS, THEMES, THEME_LIST, isFreeTheme, songMomentUrl, themeOf } from "../../shared/themes";
 import { firstPokemon, nextExpr, nextPokemon, themeTotal } from "./themes";
+import { t } from "../../shared/i18n";
 
 export interface PokemonRow {
   id: number;
@@ -136,17 +137,17 @@ export async function checkStartable(
   allowEmptyStart = false,
   theme: string = DEFAULT_THEME,
 ): Promise<{ allowed: boolean; reason: string | null }> {
-  if (!THEMES[theme]) return { allowed: false, reason: "このモードはありません" };
-  if (!pokemon.is_active) return { allowed: false, reason: "このポケモンは現在お題に含まれていません" };
+  if (!THEMES[theme]) return { allowed: false, reason: t("start.noTheme") };
+  if (!pokemon.is_active) return { allowed: false, reason: t("start.inactive") };
   if (isFreeTheme(theme)) return { allowed: true, reason: null };
   const first = await getFirstPokemon(db, theme);
-  if (!first) return { allowed: false, reason: "このモードは準備中です" };
+  if (!first) return { allowed: false, reason: t("start.preparing") };
   if (first && first.id === pokemon.id) return { allowed: true, reason: null };
   if (!allowEmptyStart) {
-    return { allowed: false, reason: `リレーは1匹目の「${first?.name ?? ""}」から始まります。共有リンクから参加するか、迷子のリレーの続きを描いてください` };
+    return { allowed: false, reason: t("start.fromFirst", { name: first?.name ?? "" }) };
   }
   if ((await visibleCount(db, pokemon.id)) === 0) return { allowed: true, reason: null };
-  return { allowed: false, reason: "このポケモンにはもう投稿があります。共有リンクからリレーに参加してください" };
+  return { allowed: false, reason: t("start.taken") };
 }
 
 // ---------- 投稿の読み出し ----------
@@ -555,9 +556,9 @@ export async function getHoleInfo(deps: Deps, id: string): Promise<HoleInfo> {
     const row = await getSubmissionById(deps.db, id);
     if (row?.replaced_by) {
       const filled = await resolveReplacement(deps.db, row);
-      if (filled) throw new HttpError(409, "この穴はもう埋まっています", "hole_filled", { replacedBy: filled.id });
+      if (filled) throw new HttpError(409, t("err.holeFilled"), "hole_filled", { replacedBy: filled.id });
     }
-    throw new HttpError(404, "この穴は見つからないか、埋められなくなっています", "not_found");
+    throw new HttpError(404, t("err.notFound9"), "not_found");
   }
   const following = isFreeTheme(hole.theme) ? null : await getNextPokemon(deps.db, hole.theme, hole.pokemon_id);
   return {
@@ -616,14 +617,14 @@ export async function resolvePlacement(
   if (input.fillId) {
     // 穴埋め：抜けた絵と同じ位置（同じ前の絵・同じ番号）に、同じポケモンを描く
     const row = await getSubmissionById(db, input.fillId);
-    if (!row || row.status === "visible") throw new HttpError(404, "この穴は見つかりません", "not_found");
-    if (row.pokemon_id !== input.pokemonId) throw new HttpError(409, "お題が一致しません。ページを開き直してください", "wrong_pokemon");
+    if (!row || row.status === "visible") throw new HttpError(404, t("err.notFound7"), "not_found");
+    if (row.pokemon_id !== input.pokemonId) throw new HttpError(409, t("err.wrongPokemon"), "wrong_pokemon");
     const reported = await db.first(`SELECT 1 FROM reports WHERE submission_id = ? AND reporter_token_hash = ?`, [row.id, input.authorTokenHash]);
-    if (reported) throw new HttpError(403, "通報した絵の穴は、ほかの人に埋めてもらいましょう", "reporter_cannot_fill");
+    if (reported) throw new HttpError(403, t("err.reporterCannotFill"), "reporter_cannot_fill");
     const parent = row.parent_id ? await getSubmissionById(db, row.parent_id) : null;
-    if (row.parent_id && (!parent || parent.status !== "visible")) throw new HttpError(409, "前の絵が見られなくなっているため、この穴は埋められません", "parent_unavailable");
+    if (row.parent_id && (!parent || parent.status !== "visible")) throw new HttpError(409, t("err.parentUnavailable"), "parent_unavailable");
     const pokemon = await getPokemon(db, row.pokemon_id);
-    if (!pokemon) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
+    if (!pokemon) throw new HttpError(404, t("err.notFound"), "not_found");
     const open = !!(await getOpenHole(db, row.id));
     // ほかの人が先に埋めていたら、ふつうの枝（1匹目なら新しいリレー）として投稿する
     return {
@@ -638,27 +639,27 @@ export async function resolvePlacement(
   }
   if (input.parentToken) {
     const parent = await getSubmissionByToken(db, input.parentToken);
-    if (!parent || parent.status !== "visible") throw new HttpError(404, "このバトンは無効になっています", "parent_unavailable");
+    if (!parent || parent.status !== "visible") throw new HttpError(404, t("err.parentUnavailable2"), "parent_unavailable");
     if (isFreeTheme(parent.theme)) {
       // なんでもOKモード：描く人が選んだポケモン（有効なものならなんでも）
       const chosen = await getPokemon(db, input.pokemonId);
-      if (!chosen || !chosen.is_active) throw new HttpError(400, "ポケモンを選んでください", "bad_pokemon");
+      if (!chosen || !chosen.is_active) throw new HttpError(400, t("err.badPokemon"), "bad_pokemon");
       return { parent, pokemon: chosen, depth: parent.depth + 1, rootId: parent.root_id, theme: parent.theme };
     }
-    if (parent.next_id === null) throw new HttpError(409, "このリレーはゴールに到達しています", "chain_end");
-    if (parent.next_id !== input.pokemonId) throw new HttpError(409, "お題が一致しません。ページを開き直してください", "wrong_pokemon");
+    if (parent.next_id === null) throw new HttpError(409, t("err.chainEnd"), "chain_end");
+    if (parent.next_id !== input.pokemonId) throw new HttpError(409, t("err.wrongPokemon"), "wrong_pokemon");
     const next = await getPokemon(db, parent.next_id);
-    if (!next) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
+    if (!next) throw new HttpError(404, t("err.notFound"), "not_found");
     return { parent, pokemon: next, depth: parent.depth + 1, rootId: parent.root_id, theme: parent.theme };
   }
   if (input.startPokemonId == null || input.startPokemonId !== input.pokemonId) {
-    throw new HttpError(400, "お題が指定されていません", "bad_request");
+    throw new HttpError(400, t("err.badRequest4"), "bad_request");
   }
   const pokemon = await getPokemon(db, input.pokemonId);
-  if (!pokemon) throw new HttpError(404, "ポケモンが見つかりません", "not_found");
+  if (!pokemon) throw new HttpError(404, t("err.notFound"), "not_found");
   const theme = input.theme ?? DEFAULT_THEME;
   const check = await checkStartable(db, pokemon, allowEmptyStart, theme);
-  if (!check.allowed) throw new HttpError(409, check.reason ?? "ここからは描き始められません", "not_startable");
+  if (!check.allowed) throw new HttpError(409, check.reason ?? t("err.notStartable"), "not_startable");
   return { parent: null, pokemon, depth: 1, rootId: null, theme };
 }
 
@@ -813,13 +814,13 @@ export async function checkPostLimits(
     return true;
   };
   if (postLimitPerBrowser > 0 && over("browser", await countRateLimit(deps, `post:tok:${who.authorHash}`, 3600), postLimitPerBrowser)) {
-    throw new HttpError(429, "たくさん描いてくれてありがとう！ 少し休んで、1時間ほどしてからまた投稿してください", "post_limit");
+    throw new HttpError(429, t("err.postLimit"), "post_limit");
   }
   if (postLimitPerIp > 0 && who.ipHash && over("ip", await countRateLimit(deps, `post:ip:${who.ipHash}`, 3600), postLimitPerIp)) {
-    throw new HttpError(429, "この回線からの投稿が多すぎます。1時間ほどしてからまた投稿してください", "post_limit");
+    throw new HttpError(429, t("err.postLimit2"), "post_limit");
   }
   if (postLimitDaily > 0 && over("daily", await countRateLimit(deps, "post:all", 86400, JST_OFFSET_SEC), postLimitDaily)) {
-    throw new HttpError(503, "今日の投稿の受付は終了しました。明日（0時以降）また投稿してください。絵は見られます", "daily_limit");
+    throw new HttpError(503, t("err.dailyLimit"), "daily_limit");
   }
 }
 
@@ -833,7 +834,7 @@ export function pruneRateLimits(deps: Deps) {
 /** 投稿の公開状態を変える。visible ↔ 非公開の切り替えで画像の退避・集計の増減も行う */
 export async function setStatus(deps: Deps, id: string, status: SubmissionStatus) {
   const row = await getSubmissionById(deps.db, id);
-  if (!row) throw new HttpError(404, "投稿が見つかりません", "not_found");
+  if (!row) throw new HttpError(404, t("err.notFound5"), "not_found");
   if (row.status === status) return row;
   const wasVisible = row.status === "visible";
   const willBeVisible = status === "visible";
@@ -863,7 +864,7 @@ export async function setStatus(deps: Deps, id: string, status: SubmissionStatus
 
 export async function reportSubmission(deps: Deps, id: string, reason: string, reporterHash: string) {
   const row = await getSubmissionById(deps.db, id);
-  if (!row || row.status !== "visible") throw new HttpError(404, "投稿が見つかりません", "not_found");
+  if (!row || row.status !== "visible") throw new HttpError(404, t("err.notFound5"), "not_found");
   const inserted = await deps.db.run(
     `INSERT OR IGNORE INTO reports (submission_id, reason, reporter_token_hash, created_at) VALUES (?, ?, ?, ?)`,
     [id, reason, reporterHash, deps.now().toISOString()],
@@ -886,7 +887,7 @@ export async function deleteOwnSubmission(deps: Deps, id: string, authorHash: st
   const row = await getSubmissionById(deps.db, id);
   if (!row || row.status === "deleted" || row.author_token_hash !== authorHash) {
     // 他人の投稿かどうかを区別させない
-    throw new HttpError(404, "削除できる投稿が見つかりません", "not_found");
+    throw new HttpError(404, t("err.notFound8"), "not_found");
   }
   await setStatus(deps, id, "deleted");
 }
@@ -894,7 +895,7 @@ export async function deleteOwnSubmission(deps: Deps, id: string, authorHash: st
 /** いいね（1人1回）。like = true で付ける、false で外す。結果の状態と件数を返す */
 export async function setLike(deps: Deps, id: string, authorHash: string, like: boolean): Promise<LikeResult> {
   const row = await getSubmissionById(deps.db, id);
-  if (!row || row.status !== "visible") throw new HttpError(404, "投稿が見つかりません", "not_found");
+  if (!row || row.status !== "visible") throw new HttpError(404, t("err.notFound5"), "not_found");
   if (like) {
     const r = await deps.db.run(
       `INSERT OR IGNORE INTO reactions (submission_id, kind, author_token_hash, created_at) VALUES (?, 'like', ?, ?)`,

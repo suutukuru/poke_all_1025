@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import { t } from "../i18n";
 
 export interface StripItem {
   id: string;
@@ -27,20 +28,20 @@ export function Strip({ items, align = "start", ariaLabel }: { items: StripItem[
       {items.map((it) => (
         <li key={it.id} className={`strip-item${it.current ? " is-current" : ""}`}>
           {it.imageUrl === null && it.fillable ? (
-            <Link to={`/s/${it.id}/fill`} className="strip-card is-hidden is-hole" title={`${it.name}を描いて埋める`}>
-              <span className="strip-thumb">？ 埋める</span>
+            <Link to={`/s/${it.id}/fill`} className="strip-card is-hidden is-hole" title={t("hole.fillTitle", { name: it.name })}>
+              <span className="strip-thumb">{t("hole.stripFill")}</span>
               <span className="strip-label">{it.label}</span>
               <span className="strip-name">{it.name}</span>
             </Link>
           ) : it.imageUrl === null ? (
             <span className="strip-card is-hidden">
-              <span className="strip-thumb">非表示</span>
+              <span className="strip-thumb">{t("hole.stripHidden")}</span>
               <span className="strip-label">{it.label}</span>
               <span className="strip-name">{it.name}</span>
             </span>
           ) : (
             <Link to={`/s/${it.id}`} className="strip-card" aria-current={it.current ? "page" : undefined}>
-              <img className="strip-thumb" src={it.imageUrl} alt={`${it.name}の絵`} loading="lazy" width={120} height={120} />
+              <img className="strip-thumb" src={it.imageUrl} alt={t("common.drawingAlt", { name: it.name })} loading="lazy" width={120} height={120} />
               <span className="strip-label">{it.label}</span>
               <span className="strip-name">{it.name}</span>
             </Link>

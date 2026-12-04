@@ -1,3 +1,4 @@
+import { t } from "../../shared/i18n";
 // ニックネームの正規化とNGワード判定
 
 const KATAKANA_RE = /[ァ-ヶ]/g;
@@ -22,8 +23,8 @@ export function sanitizeNickname(raw: string | null | undefined, maxLength: numb
     .replace(/\s+/g, " ")
     .trim();
   if (!value) return { ok: true, value: null };
-  if ([...value].length > maxLength) return { ok: false, error: `ニックネームは${maxLength}文字以内にしてください` };
-  if (URLISH_RE.test(value)) return { ok: false, error: "ニックネームにURLやメールアドレスは使えません" };
+  if ([...value].length > maxLength) return { ok: false, error: t("nickname.tooLong", { max: maxLength }) };
+  if (URLISH_RE.test(value)) return { ok: false, error: t("nickname.noUrl") };
   return { ok: true, value };
 }
 

@@ -13,6 +13,7 @@ import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
 import type { CreateSubmissionResult, HoleInfo, NextData, PokemonRef, StartData, ThemeRef } from "../../shared/types";
 import { useTitle } from "../hooks";
 import { AdSlot } from "../components/AdSlot";
+import { Rich, t } from "../i18n";
 
 type Phase = "ready" | "loading" | "drawing" | "confirm" | "posting";
 interface Topic {
@@ -64,7 +65,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
   const [postError, setPostError] = useState<string | null>(null);
   const canvasRef = useRef<DrawCanvasHandle>(null);
 
-  useTitle(`お絵描き — ${config.siteName}`);
+  useTitle(`${t("drawPage.title")} — ${config.siteName}`);
   // 上の広告はスマホにも出す（そのぶんキャンバスが少し小さくなる）。ただしキャンバスが280pxを切るほど縦が短い画面には出さない。
   // 開いたときに一度だけ決める（styles.css の .has-top-ad .studio の --vp と同じ計算）
   const [topAd] = useState(() => {
@@ -160,7 +161,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
     if (!handle || !topic) return;
     const pokemon = topic.pokemon;
     if (!pokemon) {
-      setPostError("描いたポケモンを選んでください");
+      setPostError(t("drawPage.choosePokemon"));
       return;
     }
     setPhase("posting");
@@ -211,11 +212,11 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
       if (typeof siteKey === "string" && siteKey && !config.turnstileSiteKey) {
         config.turnstileSiteKey = siteKey;
         setTurnstileMount((n) => n + 1);
-        setPostError("ボット対策の確認を表示しました。確認が終わったら、もう一度「投稿する」を押してください");
+        setPostError(t("drawPage.turnstileShown"));
         setPhase("confirm");
         return;
       }
-      setPostError(e instanceof Error ? e.message : "投稿に失敗しました");
+      setPostError(e instanceof Error ? e.message : t("drawPage.postFailed"));
       setTurnstileReset((n) => n + 1);
       setPhase("confirm");
     }
@@ -230,7 +231,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
         <p>{startInfo.reason}</p>
         <p>
           <Link className="btn" to={`/p/${startInfo.pokemon.id}`}>
-            みんなの{startInfo.pokemon.name}を見る
+            {t("drawPage.seeAll", { name: startInfo.pokemon.name })}
           </Link>
         </p>
       </div>
@@ -252,7 +253,9 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
       <div className="topic-bar">
         <div className="topic-text">
           <span className="eyebrow">
-            {mode === "fill" && "穴埋め・"}#{topic.depth}（{topic.theme.name}）{streak > 1 && `・連続 ${streak}匹目`}
+            {mode === "fill" && t("drawPage.fillPrefix")}
+            {t("drawPage.topic", { depth: topic.depth, theme: topic.theme.name })}
+            {streak > 1 && t("drawPage.streak", { n: streak })}
           </span>
           <div className="topic-line">
             {topic.free ? (
@@ -262,15 +265,15 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
             )}
             <span
               className={`relay-kind${fromMemory ? " is-memory" : ""}`}
-              title={fromMemory ? "うろ覚えリレー：お手本を見ずに描こう" : "ふつうのリレー：資料を見て描いてもOK"}
+              title={fromMemory ? t("drawPage.memoryTitle") : t("drawPage.normalTitle")}
             >
-              {fromMemory ? "うろ覚え：お手本を見ないで" : "ふつう：資料を見てもOK"}
+              {fromMemory ? t("drawPage.memory") : t("drawPage.normal")}
             </span>
           </div>
         </div>
         {phase === "drawing" && (
           <button type="button" className="btn btn-small" onClick={finish}>
-            できた！
+            {t("drawPage.done")}
           </button>
         )}
       </div>
@@ -281,32 +284,32 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
 
       {(phase === "confirm" || phase === "posting") && (
         <div className="confirm panel">
-          {preview && <img className="preview" src={preview} alt="描いた絵" width={512} height={512} />}
+          {preview && <img className="preview" src={preview} alt={t("drawPage.previewAlt")} width={512} height={512} />}
           <button type="button" className="btn btn-small btn-ghost" onClick={() => setPhase("drawing")} disabled={phase === "posting"}>
-            ← もどって描き足す
+            {t("drawPage.back")}
           </button>
           {blank ? (
-            <p className="error">白紙のままでは投稿できません。</p>
+            <p className="error">{t("drawPage.blank")}</p>
           ) : (
             <>
               {topic.free && (
                 <div className="field">
-                  <span>描いたポケモン</span>
+                  <span>{t("drawPage.drawn")}</span>
                   <PokemonPicker value={topic.pokemon} onChange={setChosen} />
                 </div>
               )}
               <label className="field">
-                <span>ニックネーム（任意）</span>
+                <span>{t("drawPage.nickname")}</span>
                 <input
                   value={nickname}
                   maxLength={NICKNAME_MAX_LENGTH}
                   onChange={(e) => setNickname(e.target.value)}
-                  placeholder="名無しのトレーナー"
+                  placeholder={t("common.anonymous")}
                   autoComplete="nickname"
                 />
               </label>
               <p className="fine">
-                投稿すると<Link to="/terms" target="_blank">利用規約</Link>に同意したものとみなします。ニックネームに個人情報を入力しないでください。
+                <Rich k="drawPage.agree" tags={{ terms: (s) => <Link to="/terms" target="_blank">{s}</Link> }} />
               </p>
               <Turnstile key={turnstileMount} onToken={setTurnstileToken} resetKey={turnstileReset} />
               {postError && <p className="error">{postError}</p>}
@@ -317,10 +320,10 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
                 disabled={phase === "posting" || !topic.pokemon || (!!config.turnstileSiteKey && !turnstileToken)}
               >
                 {phase === "posting"
-                  ? "投稿中…"
+                  ? t("drawPage.posting")
                   : config.turnstileSiteKey && !turnstileToken
-                    ? "確認中…"
-                    : "投稿してバトンを渡す"}
+                    ? t("drawPage.checking")
+                    : t("drawPage.submit")}
               </button>
             </>
           )}

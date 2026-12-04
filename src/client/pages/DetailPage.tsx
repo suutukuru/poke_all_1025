@@ -16,6 +16,7 @@ import { ErrorView, Loading } from "../components/Status";
 import { AdSlot } from "../components/AdSlot";
 import { config } from "../config";
 import type { LineageData, SubmissionDetail } from "../../shared/types";
+import { t } from "../i18n";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
@@ -33,7 +34,7 @@ export function DetailPage() {
   const { id = "" } = useParams();
   const { data, error } = useApi<SubmissionDetail>(`/s/${id}`);
   const { data: lineage } = useApi<LineageData>(`/s/${id}/lineage`);
-  useTitle(data ? `「${data.pokemon.name}」の絵（${data.depth}匹目）— ${config.siteName}` : null);
+  useTitle(data ? `${t("detailPage.title", { name: data.pokemon.name, depth: data.depth })} — ${config.siteName}` : null);
   useStickyBarSpace();
   const loadedId = data?.id;
   useEffect(() => {
@@ -64,13 +65,13 @@ export function DetailPage() {
             {data.pokemon.name}
           </Link>
         </div>
-        <img className="detail-img" src={data.imageUrl} alt={`${data.pokemon.name}の絵`} width={512} height={512} />
+        <img className="detail-img" src={data.imageUrl} alt={t("common.drawingAlt", { name: data.pokemon.name })} width={512} height={512} />
         <PokemonLinks dex={data.pokemon.id} name={data.pokemon.name} songUrl={data.songMoment?.url} />
         <div className="detail-actions">
           <LikeButton id={data.id} count={data.likeCount} size="big" />
           <ShareMenu url={shareUrl} text={shareText} size="big" />
           <span className="muted small detail-by">
-            {data.nickname ?? "名無しのトレーナー"}
+            {data.nickname ?? t("common.anonymous")}
             <br />
             {formatDate(data.createdAt)}
           </span>
@@ -79,14 +80,15 @@ export function DetailPage() {
 
       <section className="detail-section">
         <h2 className="section-title">
-          ここまでの一本道{lineage && `（${path.length}匹）`}
+          {t("detailPage.lineage")}
+          {lineage && t("detailPage.lineageCount", { n: path.length })}
           <Link to={`/s/${data.id}/chain#current`} className="more">
-            大きく見る ▶
+            {t("detailPage.big")}
           </Link>
         </h2>
         {lineage ? (
           <Strip
-            ariaLabel="ここまでの一本道"
+            ariaLabel={t("detailPage.lineage")}
             align="end"
             items={path.map((it, i) => ({
               id: it.id,
@@ -98,15 +100,15 @@ export function DetailPage() {
             }))}
           />
         ) : (
-          <p className="muted small">読み込み中…</p>
+          <p className="muted small">{t("common.loading")}</p>
         )}
       </section>
 
       <section className="detail-section">
-        <h2 className="section-title">この絵から伸びた枝（{data.children.length}）</h2>
+        <h2 className="section-title">{t("detailPage.branches", { n: data.children.length })}</h2>
         {data.children.length > 0 ? (
           <Strip
-            ariaLabel="この絵から伸びた枝"
+            ariaLabel={t("detailPage.branches", { n: data.children.length })}
             items={data.children.map((c, i) => ({
               id: c.id,
               label: `#${data.depth + 1}-${branchLetter(i)}`,
@@ -117,10 +119,10 @@ export function DetailPage() {
         ) : (
           <p className="muted small">
             {data.next
-              ? `まだ枝はありません。「${data.next.name}」を描いて、最初の枝を伸ばそう！`
+              ? t("detailPage.noBranchNext", { name: data.next.name })
               : free
-                ? "まだ枝はありません。好きなポケモンを描いて、最初の枝を伸ばそう！"
-                : "ここがゴールです。"}
+                ? t("detailPage.noBranchFree")
+                : t("detailPage.goalHere")}
           </p>
         )}
       </section>
@@ -128,7 +130,7 @@ export function DetailPage() {
       <AdSlot placement="detail" show={data.adsAllowed} name="絵の詳細：伸びた枝とシェアの間" />
 
       <section className="detail-section">
-        <h2 className="section-title">シェアする</h2>
+        <h2 className="section-title">{t("detailPage.share")}</h2>
         <ShareButtons url={shareUrl} text={shareText} />
       </section>
 
@@ -140,11 +142,11 @@ export function DetailPage() {
       <div className="sticky-bar">
         {data.next || free ? (
           <Link className="btn btn-big sticky-btn" to={`/r/${data.shareToken}/draw`}>
-            {data.next ? `「${data.next.name}」を描く` : "続きを描く（ポケモンは自由）"}
+            {data.next ? t("detailPage.drawNext", { name: data.next.name }) : t("detailPage.drawFree")}
             <span className="sticky-sub">#{data.depth + 1}</span>
           </Link>
         ) : (
-          <p className="sticky-goal">🏁 このリレーはゴールまでつながりました</p>
+          <p className="sticky-goal">{t("detailPage.goal")}</p>
         )}
       </div>
     </div>

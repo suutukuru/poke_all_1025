@@ -7,6 +7,7 @@ import { seo } from "./routes/seo";
 import { HttpError } from "./services/relay";
 import { notifyError } from "./lib/alerts";
 import { ensureSchema, loadOrCreatePepper } from "./lib/schema";
+import { t } from "../shared/i18n";
 
 export type AppEnv = { Bindings: Env; Variables: { deps: Deps; adminEmail: string } };
 
@@ -19,7 +20,7 @@ export function createApp(makeDeps: (env: Env) => Deps) {
     // メンテナンスモード：環境変数ひとつで全ページ・全API・画像を止める
     if (deps.config.maintenance) {
       if (c.req.path.startsWith("/api/")) {
-        return c.json({ error: "メンテナンス中です", code: "maintenance" }, 503, { "Retry-After": "3600" });
+        return c.json({ error: t("err.maintenance"), code: "maintenance" }, 503, { "Retry-After": "3600" });
       }
       return c.html(maintenancePage(deps.config.siteName, deps.config.contactEmail), 503, { "Retry-After": "3600" });
     }
@@ -58,7 +59,7 @@ export function createApp(makeDeps: (env: Env) => Deps) {
         /* テストなど executionCtx がない環境 */
       }
     }
-    return c.json({ error: "サーバーでエラーが発生しました", code: "internal" }, 500);
+    return c.json({ error: t("err.internal"), code: "internal" }, 500);
   });
 
   return app;

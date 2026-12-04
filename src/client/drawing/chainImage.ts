@@ -2,6 +2,7 @@
 import { DISCLAIMER_SHORT, HASHTAG } from "../../shared/constants";
 import type { LineageItem } from "../../shared/types";
 import { FONT, roundRect, toBlob } from "./export";
+import { t } from "../i18n";
 
 /** 1枚に並べる最大の枚数（6×6）。これより長いリレーは何枚かに分ける */
 export const CHAIN_IMAGE_MAX = 36;
@@ -117,7 +118,7 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   c.textBaseline = "alphabetic";
   c.font = `800 30px ${FONT}`;
   c.fillText(o.siteName, PAD, 62);
-  const tag = `${o.themeName}${o.fromMemory ? "・うろ覚え" : ""}`;
+  const tag = `${o.themeName}${o.fromMemory ? t("chainImg.memoryTag") : ""}`;
   c.font = `700 24px ${FONT}`;
   const tw = c.measureText(tag).width + 28;
   roundRect(c, LW - PAD - tw, 34, tw, 38, 19);
@@ -126,8 +127,8 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   c.fillText(tag, LW - PAD - tw + 14, 62);
 
   c.fillStyle = INK;
-  const range = o.items.length < o.total ? `（${o.offset + 1}〜${o.offset + o.items.length}匹目）` : "";
-  const headline = o.finished && !range ? `${o.total}匹つながってゴール！` : `${o.total}匹つながったリレー${range}`;
+  const range = o.items.length < o.total ? t("chainImg.rangeParen", { from: o.offset + 1, to: o.offset + o.items.length }) : "";
+  const headline = o.finished && !range ? t("chainImg.headGoal", { n: o.total }) : t("chainImg.headOngoing", { n: o.total, range });
   fit(c, headline, LW - PAD * 2, 60, 30);
   c.fillText(headline, PAD, 138);
   c.restore();
@@ -182,7 +183,7 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   c.font = `800 34px ${FONT}`;
   c.fillText(`#${HASHTAG}`, PAD, fy + 52);
   c.font = `700 26px ${FONT}`;
-  c.fillText(o.finished ? "みんなで1025匹つなごう" : "続きを描いてつなごう！", PAD, fy + 92);
+  c.fillText(o.finished ? t("chainImg.footGoal") : t("chainImg.footOngoing"), PAD, fy + 92);
   c.textAlign = "right";
   c.font = `800 30px ${FONT}`;
   c.fillText(o.host, LW - PAD, fy + 52);
@@ -199,5 +200,5 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   }
   // とても長いリレーは X に載らない大きさになることがあるが、保存はできるのでそのまま返す
   if (last) return last;
-  throw new Error("画像を作れませんでした（端末のメモリが足りない可能性があります）");
+  throw new Error(t("chainImg.failedMemory"));
 }

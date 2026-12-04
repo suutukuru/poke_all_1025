@@ -1,3 +1,4 @@
+import { t } from "../../shared/i18n";
 // アップロード画像の形式・サイズ検証（ヘッダーを読んで本当に WebP / PNG か、寸法が合っているかを見る）
 
 export type ImageFormat = "webp" | "png" | "jpeg";
@@ -70,11 +71,11 @@ export interface ImageRule {
 }
 
 export function validateImage(buf: ArrayBuffer, rule: ImageRule): { ok: true; info: ImageInfo } | { ok: false; error: string } {
-  if (buf.byteLength === 0) return { ok: false, error: "画像が空です" };
-  if (buf.byteLength > rule.maxBytes) return { ok: false, error: "画像サイズが大きすぎます" };
+  if (buf.byteLength === 0) return { ok: false, error: t("image.empty") };
+  if (buf.byteLength > rule.maxBytes) return { ok: false, error: t("image.tooLarge") };
   const info = sniffImage(buf);
-  if (!info || !rule.formats.includes(info.format)) return { ok: false, error: "画像の形式が不正です" };
-  if (info.width !== rule.width || info.height !== rule.height) return { ok: false, error: "画像の大きさが不正です" };
+  if (!info || !rule.formats.includes(info.format)) return { ok: false, error: t("image.badFormat") };
+  if (info.width !== rule.width || info.height !== rule.height) return { ok: false, error: t("image.badSize") };
   return { ok: true, info };
 }
 

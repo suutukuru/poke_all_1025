@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { HASHTAG } from "../../shared/constants";
 import { isFreeTheme } from "../../shared/themes";
 import { config } from "../config";
+import { t } from "../i18n";
 
 export function shareUrlForSubmission(id: string) {
   // 独自ドメイン（SITE_ORIGIN）があれば、workers.dev などで開いていてもそちらのURLを共有する
@@ -9,9 +10,9 @@ export function shareUrlForSubmission(id: string) {
 }
 
 export function shareTextFor(pokemonName: string, nextName: string | null, themeSlug?: string) {
-  if (nextName) return `「${pokemonName}」の絵！次は「${nextName}」を描いてつなごう👇`;
-  if (isFreeTheme(themeSlug)) return `「${pokemonName}」の絵！次は何でもOK、好きなポケモンを描いてつなごう👇`;
-  return `「${pokemonName}」の絵！このリレーはゴールまでつながりました`;
+  if (nextName) return t("share.textNext", { name: pokemonName, next: nextName });
+  if (isFreeTheme(themeSlug)) return t("share.textFree", { name: pokemonName });
+  return t("share.textGoal", { name: pokemonName });
 }
 
 async function copyText(text: string) {
@@ -58,18 +59,18 @@ export function ShareMenu({ url, text, size = "small" }: { url: string; text: st
           e.preventDefault();
           setOpen((v) => !v);
         }}
-        title="共有"
+        title={t("share.button")}
       >
         <span aria-hidden>↗</span>
-        {size === "big" ? <span>共有</span> : <span className="visually-hidden">共有</span>}
+        {size === "big" ? <span>{t("share.button")}</span> : <span className="visually-hidden">{t("share.button")}</span>}
       </button>
       {open && (
         <div className="share-pop" role="menu">
           <a role="menuitem" href={x} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
-            𝕏 でシェア
+            {t("share.x")}
           </a>
           <a role="menuitem" href={line} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
-            LINE で送る
+            {t("share.line")}
           </a>
           <button
             type="button"
@@ -83,7 +84,7 @@ export function ShareMenu({ url, text, size = "small" }: { url: string; text: st
               }, 1200);
             }}
           >
-            {copied ? "コピーしました！" : "リンクをコピー"}
+            {copied ? t("share.copied") : t("share.copy")}
           </button>
           {canNative && (
             <button
@@ -94,7 +95,7 @@ export function ShareMenu({ url, text, size = "small" }: { url: string; text: st
                 navigator.share({ text: `${text} #${HASHTAG}`, url }).catch(() => undefined);
               }}
             >
-              ほかのアプリ…
+              {t("share.other")}
             </button>
           )}
         </div>

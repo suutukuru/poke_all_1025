@@ -2,6 +2,7 @@ import { useState } from "react";
 import { apiPost } from "../api";
 import { load, save } from "../storage";
 import type { LikeResult } from "../../shared/types";
+import { t } from "../i18n";
 
 const KEY = "uroboe.likes";
 function likedSet(): Set<string> {
@@ -52,14 +53,14 @@ export function LikeButton({ id, count, size = "small" }: { id: string; count: n
       className={`like-btn ${size}${liked ? " is-on" : ""}`}
       onClick={toggle}
       aria-pressed={liked}
-      aria-label={liked ? `いいね済み（${n}）` : `いいね（${n}）`}
-      title="いいね"
+      aria-label={t(liked ? "like.ariaOn" : "like.aria", { n })}
+      title={t("like.label")}
     >
       <span className="like-heart" aria-hidden>
         {liked ? "♥" : "♡"}
       </span>
       <span className="like-count">{n}</span>
-      {size === "big" && <span className="like-text">いいね</span>}
+      {size === "big" && <span className="like-text">{t("like.label")}</span>}
     </button>
   );
 }

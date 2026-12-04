@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiGet, ApiError } from "./api";
 import type { Page } from "../shared/types";
+import { t } from "./i18n";
 
 export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
@@ -13,7 +14,7 @@ export function useApi<T>(path: string | null) {
     setError(null);
     apiGet<T>(path)
       .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e instanceof ApiError ? e : new ApiError(0, "通信に失敗しました", "network")))
+      .catch((e) => alive && setError(e instanceof ApiError ? e : new ApiError(0, t("common.network"), "network")))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -51,7 +52,7 @@ export function usePaged<T>(basePath: string, initial?: Page<T> | null) {
       setCursor(page.nextCursor);
       setDone(!page.nextCursor);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "読み込みに失敗しました");
+      setError(e instanceof Error ? e.message : t("common.loadFailed"));
     } finally {
       setLoading(false);
     }

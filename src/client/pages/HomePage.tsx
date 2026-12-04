@@ -12,13 +12,14 @@ import { AdSlot } from "../components/AdSlot";
 import { HoleList } from "../components/HoleCard";
 import { config } from "../config";
 import type { HomeData } from "../../shared/types";
+import { Rich, t } from "../i18n";
 
 export function HomePage() {
   const { data, error } = useApi<HomeData>("/home");
   const [modeSlug, setModeSlug] = useState(() => load("uroboe.mode") ?? "allstars");
   const [showModes, setShowModes] = useState(false);
   const [fromMemory, setFromMemory] = useState(loadFromMemory);
-  useTitle(`${config.siteName} — みんなで1025匹つなぐお絵描きリレー`);
+  useTitle(`${config.siteName} — ${t("site.tagline")}`);
 
   if (error) return <ErrorView message={error.message} />;
   if (!data) return <Loading />;
@@ -26,68 +27,68 @@ export function HomePage() {
   if (progress.total === 0) {
     return (
       <div className="panel center">
-        <h1 className="title">準備中です</h1>
-        <p>もうすぐ遊べるようになります。しばらくお待ちください。</p>
+        <h1 className="title">{t("homePage.preparing")}</h1>
+        <p>{t("homePage.preparingNote")}</p>
       </div>
     );
   }
-  const ready = data.themes.filter((t) => t.total > 0 && (t.first || isFreeTheme(t.slug)));
-  const mode = ready.find((t) => t.slug === modeSlug) ?? ready.find((t) => t.slug === "allstars") ?? ready[0];
+  const ready = data.themes.filter((th) => th.total > 0 && (th.first || isFreeTheme(th.slug)));
+  const mode = ready.find((th) => th.slug === modeSlug) ?? ready.find((th) => th.slug === "allstars") ?? ready[0];
 
   return (
     <div className="home">
       <FeaturedRelays featured={data.featured} />
 
       <p className="muted small home-howto">
-        はじめての人は <Link to="/about">遊び方</Link> をチェック！
+        <Rich k="homePage.howto" tags={{ link: (s) => <Link to="/about">{s}</Link> }} />
       </p>
 
-      <h2 className="home-label">つづきからはじめる</h2>
-      <p className="muted small home-label-note">絵を開いて、画面の下の「〇〇を描く」からつなげます。</p>
+      <h2 className="home-label">{t("homePage.continue")}</h2>
+      <p className="muted small home-label-note">{t("homePage.continueNote")}</p>
 
       <section>
         <h3 className="section-title">
-          最近の投稿 <Link to="/recent" className="more">もっと見る</Link>
+          {t("homePage.recent")} <Link to="/recent" className="more">{t("common.loadMore")}</Link>
         </h3>
-        <SubmissionGrid items={data.recent} empty="まだ投稿がありません。最初の1枚を描こう！" />
+        <SubmissionGrid items={data.recent} empty={t("homePage.recentEmpty")} />
       </section>
 
       {data.holes.length > 0 && (
         <section>
           <h3 className="section-title">
-            穴があいたリレー <Link to="/batons" className="more">もっと見る</Link>
+            {t("homePage.holes")} <Link to="/batons" className="more">{t("common.loadMore")}</Link>
           </h3>
-          <p className="muted small">途中の絵が見られなくなったリレーです。抜けたポケモンを描いて、つなぎ直そう。</p>
+          <p className="muted small">{t("homePage.holesNote")}</p>
           <HoleList items={data.holes} />
         </section>
       )}
 
       <section>
         <h3 className="section-title">
-          迷子のリレー <Link to="/batons" className="more">もっと見る</Link>
+          {t("homePage.batons")} <Link to="/batons" className="more">{t("common.loadMore")}</Link>
         </h3>
-        <p className="muted small">しばらく続きが描かれていないリレーです。誰でも続きを描けます。</p>
-        <SubmissionGrid items={data.batons} empty="迷子のリレーはありません" />
+        <p className="muted small">{t("homePage.batonsNote")}</p>
+        <SubmissionGrid items={data.batons} empty={t("homePage.batonsEmpty")} />
       </section>
 
-      <h2 className="home-label">さいしょからはじめる</h2>
+      <h2 className="home-label">{t("homePage.start")}</h2>
       {mode && (mode.first || isFreeTheme(mode.slug)) && (
         <div className="start-box">
           <span className="start-mode">
-            モード：<strong>{mode.name}</strong>
+            <Rich k="homePage.mode" vars={{ name: mode.name }} tags={{ b: (s) => <strong>{s}</strong> }} />
             {fromMemory && <MemoryTag />}
           </span>
           {mode.first ? (
             <Link className="btn start-btn" to={`/p/${mode.first.id}/draw?theme=${mode.slug}`}>
-              「{mode.first.name}」を描く
+              {t("homePage.drawFirst", { name: mode.first.name })}
             </Link>
           ) : (
             <Link className="btn start-btn" to="/free/draw">
-              好きなポケモンを描く
+              {t("homePage.drawFree")}
             </Link>
           )}
           <button type="button" className="link-button mode-change" onClick={() => setShowModes(true)}>
-            モードを変える
+            {t("homePage.changeMode")}
           </button>
         </div>
       )}
@@ -113,13 +114,13 @@ export function HomePage() {
 
       {data.longest.length > 0 && (
         <section>
-          <h3 className="section-title">長く続いているリレー</h3>
+          <h3 className="section-title">{t("homePage.longest")}</h3>
           <ol className="ranking">
             {data.longest.map((s, i) => (
               <li key={s.id}>
                 <span className="rank">{i + 1}</span>
                 <SubmissionCard s={s} />
-                <span className="rank-length">{s.depth}匹つながっています</span>
+                <span className="rank-length">{t("homePage.longestLen", { n: s.depth })}</span>
               </li>
             ))}
           </ol>
