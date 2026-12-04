@@ -60,6 +60,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
   const [fromMemory, setFromMemory] = useState(() => (mode === "start" || mode === "free" ? loadFromMemory() : false));
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const [turnstileMount, setTurnstileMount] = useState(0);
   const [postError, setPostError] = useState<string | null>(null);
   const canvasRef = useRef<DrawCanvasHandle>(null);
 
@@ -205,6 +206,15 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
         state: { shareToken: res.shareToken, pokemonId: pokemon.id, pokemonName: pokemon.name, depth: topic.depth, imageUrl: preview },
       });
     } catch (e) {
+      // ボット対策を入れる前に開いた画面：サイトキーを受け取って確認欄を出し直す（描いた絵はそのまま）
+      const siteKey = e instanceof ApiError && e.code === "turnstile_failed" ? e.data.siteKey : null;
+      if (typeof siteKey === "string" && siteKey && !config.turnstileSiteKey) {
+        config.turnstileSiteKey = siteKey;
+        setTurnstileMount((n) => n + 1);
+        setPostError("ボット対策の確認を表示しました。確認が終わったら、もう一度「投稿する」を押してください");
+        setPhase("confirm");
+        return;
+      }
       setPostError(e instanceof Error ? e.message : "投稿に失敗しました");
       setTurnstileReset((n) => n + 1);
       setPhase("confirm");
@@ -293,7 +303,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
               <p className="fine">
                 投稿すると<Link to="/terms" target="_blank">利用規約</Link>に同意したものとみなします。ニックネームに個人情報を入力しないでください。
               </p>
-              <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} />
+              <Turnstile key={turnstileMount} onToken={setTurnstileToken} resetKey={turnstileReset} />
               {postError && <p className="error">{postError}</p>}
               <button
                 type="button"

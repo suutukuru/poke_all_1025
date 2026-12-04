@@ -108,3 +108,14 @@ describe("運営者への自動通知", () => {
     expect(sent[0]).toContain("上限に近づいています");
   });
 });
+
+describe("ボット対策", () => {
+  it("判定に失敗したら、画面が確認欄を出し直せるようサイトキーを返す", async () => {
+    const ctx = setup({ TURNSTILE_SITE_KEY: "0x4AAAA-test" });
+    ctx.turnstile.ok = false;
+    const r = await start(ctx);
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe("turnstile_failed");
+    expect((r.body as any).siteKey).toBe("0x4AAAA-test");
+  });
+});

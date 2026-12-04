@@ -231,7 +231,10 @@ api.post("/submissions", async (c) => {
   };
 
   if (!(await deps.verifyTurnstile(str("cf-turnstile-response") ?? "", ip))) {
-    throw new HttpError(403, "ボット判定に失敗しました。もう一度お試しください", "turnstile_failed");
+    // 画面がボット対策を入れる前に開かれていた場合に備えて、サイトキーを返す（画面はそれで確認欄を出し直す）
+    throw new HttpError(403, "ボット判定に失敗しました。もう一度お試しください", "turnstile_failed", {
+      siteKey: deps.config.turnstileSiteKey,
+    });
   }
 
   const nickname = sanitizeNickname(str("nickname"), NICKNAME_MAX_LENGTH);
