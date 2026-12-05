@@ -56,7 +56,7 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
         onProgress: (d, n) => n > 36 && setProgress(t("chainImg.loading", { done: d, total: n })),
       });
       const part = ch.key === "all" ? "" : `-${ch.from + 1}-${ch.to}`;
-      const file = new File([blob], `poke-relay-${total}${part}.jpg`, { type: "image/jpeg" });
+      const file = new File([blob], `poke-baton-${total}${part}.jpg`, { type: "image/jpeg" });
       setMade({ url: URL.createObjectURL(blob), file, label: ch.label });
     } catch (e) {
       setError(e instanceof Error ? e.message : t("chainImg.failed"));

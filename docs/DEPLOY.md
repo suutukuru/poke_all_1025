@@ -144,7 +144,7 @@ Cookie を使わない解析なので、同意画面は不要です。
 
 1. ダッシュボードの左メニュー → **Turnstile** → **ウィジェットを追加（Add widget）**
 2. 入力
-   - ウィジェット名：`POKE RELAY`（なんでもよい）
+   - ウィジェット名：`POKE BATON`（なんでもよい）
    - ホスト名：サイトのドメイン（例 `uroboe-relay.xxxx.workers.dev`。`https://` は付けない）。独自ドメインを取ったら、あとでそれも追加
    - ウィジェットモード：**マネージド（Managed）**
    - 事前クリアランス：**いいえ**
@@ -206,7 +206,7 @@ npx wrangler d1 time-travel restore uroboe-relay --timestamp=2026-12-01T12:00:00
 
 ```
 npx wrangler d1 create uroboe-relay-restore
-npx wrangler d1 execute uroboe-relay-restore --remote --file=poke-relay-20261207-0423.sql
+npx wrangler d1 execute uroboe-relay-restore --remote --file=poke-baton-20261207-0423.sql
 ```
 
 ## 費用の上限と安全装置

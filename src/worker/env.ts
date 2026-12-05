@@ -137,7 +137,7 @@ export function parseConfig(env: Partial<Env>): AppConfig {
   return {
     isDev,
     maintenance: env.MAINTENANCE_MODE === "true",
-    siteName: env.SITE_NAME || "POKE RELAY",
+    siteName: env.SITE_NAME || "POKE BATON",
     adsEnabled: env.ADS_ENABLED === "true",
     adsPreview: env.ADS_PREVIEW === "true",
     adsenseClient: env.ADSENSE_CLIENT ?? "",

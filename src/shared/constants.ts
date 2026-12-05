@@ -6,7 +6,7 @@ export const OGP_WIDTH = 1200;
 export const OGP_HEIGHT = 630;
 export const OGP_MAX_BYTES = 400 * 1024;
 export const NICKNAME_MAX_LENGTH = 16;
-export const HASHTAG = "POKERELAY";
+export const HASHTAG = "POKEBATON";
 // 文言は辞書（src/shared/i18n/ja.ts）にある
 export const DISCLAIMER = t("site.disclaimer");
 

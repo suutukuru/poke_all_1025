@@ -71,25 +71,25 @@ jobs:
           if [ "${{ inputs.include_images }}" = "true" ]; then tables+=(images); fi
           args=()
           for t in "${tables[@]}"; do args+=(--table "$t"); done
-          npx wrangler d1 export "$DB_NAME" --remote -y --output "backup/poke-relay-$stamp.sql" "${args[@]}"
+          npx wrangler d1 export "$DB_NAME" --remote -y --output "backup/poke-baton-$stamp.sql" "${args[@]}"
           ls -la backup
           # 中身が空でないことを確かめる
-          grep -q "INSERT INTO \"\?submissions" "backup/poke-relay-$stamp.sql" || echo "::warning::submissions の行がありません（まだ投稿がない？）"
+          grep -q "INSERT INTO \"\?submissions" "backup/poke-baton-$stamp.sql" || echo "::warning::submissions の行がありません（まだ投稿がない？）"
 
       - name: 暗号化
         if: steps.check.outputs.skip != 'true'
         run: |
           set -euo pipefail
           cd backup
-          7z a -t7z -mhe=on -mx=9 -p"$BACKUP_PASSWORD" "poke-relay-$STAMP.7z" "poke-relay-$STAMP.sql" > /dev/null
-          rm "poke-relay-$STAMP.sql"
-          7z t -p"$BACKUP_PASSWORD" "poke-relay-$STAMP.7z" > /dev/null
+          7z a -t7z -mhe=on -mx=9 -p"$BACKUP_PASSWORD" "poke-baton-$STAMP.7z" "poke-baton-$STAMP.sql" > /dev/null
+          rm "poke-baton-$STAMP.sql"
+          7z t -p"$BACKUP_PASSWORD" "poke-baton-$STAMP.7z" > /dev/null
           ls -la
 
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.skip != 'true'
         with:
-          name: poke-relay-backup-${{ env.STAMP }}
+          name: poke-baton-backup-${{ env.STAMP }}
           path: backup/*.7z
           retention-days: 90
           if-no-files-found: error

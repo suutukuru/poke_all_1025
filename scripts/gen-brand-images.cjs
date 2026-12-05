@@ -12,8 +12,8 @@ const icon = (size) => `<html><body style="margin:0"><svg xmlns="http://www.w3.o
 
 const ogp = `<html><body style="margin:0">
 <div style="width:1200px;height:630px;box-sizing:border-box;background:#fff8e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;font-family:'Noto Sans CJK JP','Noto Sans JP',sans-serif;color:#3b2f2f;border:18px solid #ffcf3f">
-  <div style="display:flex;align-items:center;gap:28px">${mark(132)}<span style="font-size:112px;font-weight:900;letter-spacing:2px">POKE RELAY</span></div>
-  <div style="font-size:54px;font-weight:800">みんなで1025匹つなぐお絵描きリレー</div>
+  <div style="display:flex;align-items:center;gap:28px">${mark(132)}<span style="font-size:112px;font-weight:900;letter-spacing:2px">POKE BATON</span></div>
+  <div style="font-size:54px;font-weight:800">みんなで1025匹つなぐお絵描きバトン</div>
   <div style="display:flex;align-items:center;gap:18px;font-size:34px;font-weight:700;color:#7a6d6d">
     <span style="background:#fff;border:4px solid #3b2f2f;border-radius:18px;padding:10px 22px">1匹ずつ描いて</span>→
     <span style="background:#fff;border:4px solid #3b2f2f;border-radius:18px;padding:10px 22px">次の人へバトン</span>→

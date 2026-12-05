@@ -77,7 +77,7 @@ function fit(c: CanvasRenderingContext2D, text: string, maxWidth: number, maxSiz
 
 export interface ChainImageOptions {
   siteName: string;
-  /** 例 "pokerelay.app" */
+  /** 例 "pokebaton.com" */
   host: string;
   themeName: string;
   fromMemory: boolean;

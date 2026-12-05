@@ -22,7 +22,7 @@
 - [穴埋め](#穴埋め)（9）
 - [ポケモンを選ぶ（自由モード）](#ポケモンを選ぶ自由モード)（4）
 - [モードを選ぶ](#モードを選ぶ)（7）
-- [注目のリレー（ホーム上部）](#注目のリレーホーム上部)（7）
+- [注目のバトン（ホーム上部）](#注目のバトンホーム上部)（7）
 - [続きのお知らせ](#続きのお知らせ)（6）
 - [ボット対策](#ボット対策)（1）
 - [つながりを画像にする](#つながりを画像にする)（22）
@@ -32,7 +32,7 @@
 - [お絵描き画面](#お絵描き画面)（22）
 - [ホーム](#ホーム)（19）
 - [投稿できました](#投稿できました)（22）
-- [リレーのつながり（大きく見る）](#リレーのつながり大きく見る)（15）
+- [バトンのつながり（大きく見る）](#バトンのつながり大きく見る)（15）
 - [絵の詳細](#絵の詳細)（12）
 - [ポケモン別](#ポケモン別)（7）
 - [ずかん](#ずかん)（9）
@@ -113,7 +113,7 @@
 | --- | --- | --- |
 | `share.textNext` | 「{name}」の絵！次は「{next}」を描いてつなごう👇 | ShareMenu |
 | `share.textFree` | 「{name}」の絵！次はなんでもOK、好きなポケモンを描いてつなごう👇 | ShareMenu |
-| `share.textGoal` | 「{name}」の絵！このリレーはゴールまでつながりました | ShareMenu |
+| `share.textGoal` | 「{name}」の絵！このバトンはゴールまでつながりました | ShareMenu |
 | `share.button` | 共有 | ShareMenu |
 | `share.x` | 𝕏 でシェア | ShareMenu |
 | `share.xRelay` | 𝕏 でつなぐ | ShareButtons |
@@ -145,7 +145,7 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `hole.rowLabel` | {name}が抜けているリレー | HoleCard |
+| `hole.rowLabel` | {name}が抜けているバトン | HoleCard |
 | `hole.start` | スタート | HoleCard |
 | `hole.fillTitle` | {name}を描いて埋める | HoleCard, Strip |
 | `hole.missing` | #{depth}「<b>{name}</b>」が抜けています | HoleCard |
@@ -170,13 +170,13 @@
 | --- | --- | --- |
 | `mode.title` | モードを選ぶ | ModeModal |
 | `mode.memory` | うろ覚えモード | ModeModal |
-| `mode.memoryDesc` | 新しく始めるリレーを「お手本を見ずに描く」リレーにします。続きを描く人もうろ覚えで描きます。 | ModeModal |
+| `mode.memoryDesc` | 新しく始めるバトンを「お手本を見ずに描く」バトンにします。続きを描く人もうろ覚えで描きます。 | ModeModal |
 | `mode.preparing` | 準備中 | ModeModal |
 | `mode.free` | 自由 | ModeModal |
 | `mode.count` | {n}匹 | ModeModal |
 | `mode.regions` | 地方図鑑（その地方で初登場したポケモンを図鑑番号順に） | ModeModal |
 
-## 注目のリレー（ホーム上部）
+## 注目のバトン（ホーム上部）
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
@@ -210,7 +210,7 @@
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
 | `chainImg.shareGoal` | {n}匹つながってゴール！ | ChainImageButton |
-| `chainImg.shareOngoing` | {n}匹つながったリレー！ 続きを描いてつなごう | ChainImageButton |
+| `chainImg.shareOngoing` | {n}匹つながったバトン！ 続きを描いてつなごう | ChainImageButton |
 | `chainImg.all` | 全部まとめて1枚（{n}匹） | ChainImageButton |
 | `chainImg.make` | 画像を作る（{n}匹） | ChainImageButton |
 | `chainImg.range` | {from}〜{to}匹目 | ChainImageButton |
@@ -220,7 +220,7 @@
 | `chainImg.title` | 画像にしてシェア | ChainImageButton |
 | `chainImg.allNote` | 全部まとめた1枚は、絵が小さくなります。 | ChainImageButton |
 | `chainImg.busy` | 作成中… | ChainImageButton |
-| `chainImg.alt` | リレーのつながり（{label}）の画像 | ChainImageButton |
+| `chainImg.alt` | バトンのつながり（{label}）の画像 | ChainImageButton |
 | `chainImg.tooBig` | 大きな画像なので、X には載らないことがあります（保存はできます）。 | ChainImageButton |
 | `chainImg.share` | シェアする | ChainImageButton |
 | `chainImg.save` | 保存する | ChainImageButton |
@@ -228,7 +228,7 @@
 | `chainImg.memoryTag` | ・うろ覚え | chainImage, export |
 | `chainImg.rangeParen` | （{from}〜{to}匹目） | chainImage |
 | `chainImg.headGoal` | {n}匹つながってゴール！ | chainImage |
-| `chainImg.headOngoing` | {n}匹つながったリレー{range} | chainImage |
+| `chainImg.headOngoing` | {n}匹つながったバトン{range} | chainImage |
 | `chainImg.footGoal` | みんなで1025匹つなごう | chainImage |
 | `chainImg.footOngoing` | 続きを描いてつなごう！ | chainImage |
 
@@ -296,8 +296,8 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `site.tagline` | みんなで1025匹つなぐお絵描きリレー | HomePage, pages |
-| `site.description` | 「ポケモンオールスターズ1025」の順番で、1匹ずつ絵を描いて次の人にバトンをつなぐ、非公式ファンサイトのお絵描きリレー。目標は1025匹！ | pages |
+| `site.tagline` | みんなで1025匹つなぐお絵描きバトン | HomePage, pages |
+| `site.description` | 「ポケモンオールスターズ1025」の順番で、1匹ずつ絵を描いて次の人へつなぐ、非公式ファンサイトのお絵描きバトン。目標は1025匹！ | pages |
 | `site.disclaimer` | 本サイトはファンサイトであり、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません。 | constants |
 | `site.disclaimerShort` | ファンサイトです（公式とは関係ありません） | constants |
 
@@ -313,8 +313,8 @@
 | `drawPage.fillPrefix` | 穴埋め・ | DrawPage |
 | `drawPage.topic` | #{depth}（{theme}） | DrawPage |
 | `drawPage.streak` | ・連続 {n}匹目 | DrawPage |
-| `drawPage.memoryTitle` | うろ覚えリレー：お手本を見ずに描こう | DrawPage |
-| `drawPage.normalTitle` | ふつうのリレー：資料を見て描いてもOK | DrawPage |
+| `drawPage.memoryTitle` | うろ覚えバトン：お手本を見ずに描こう | DrawPage |
+| `drawPage.normalTitle` | ふつうのバトン：資料を見て描いてもOK | DrawPage |
 | `drawPage.memory` | うろ覚え：お手本を見ないで | DrawPage |
 | `drawPage.normal` | ふつう：資料を見てもOK | DrawPage |
 | `drawPage.done` | できた！ | DrawPage |
@@ -339,10 +339,10 @@
 | `homePage.continueNote` | 絵を開いて、画面の下の「〇〇を描く」からつなげます。 | HomePage |
 | `homePage.recent` | 最近の投稿 | HomePage, ListPage |
 | `homePage.recentEmpty` | まだ投稿がありません。最初の1枚を描こう！ | HomePage |
-| `homePage.holes` | 穴があいたリレー | HomePage, ListPage |
-| `homePage.holesNote` | 途中の絵が見られなくなったリレーです。抜けたポケモンを描いて、つなぎ直そう。 | HomePage |
+| `homePage.holes` | 穴があいたバトン | HomePage, ListPage |
+| `homePage.holesNote` | 途中の絵が見られなくなったバトンです。抜けたポケモンを描いて、つなぎ直そう。 | HomePage |
 | `homePage.batons` | 迷子のバトン | HomePage |
-| `homePage.batonsNote` | しばらく続きが描かれていないリレーです。誰でも続きを描けます。 | HomePage |
+| `homePage.batonsNote` | しばらく続きが描かれていないバトンです。誰でも続きを描けます。 | HomePage |
 | `homePage.batonsEmpty` | 迷子のバトンはありません | HomePage, ListPage |
 | `homePage.start` | さいしょからはじめる | HomePage |
 | `homePage.mode` | モード：<b>{name}</b> | HomePage |
@@ -357,16 +357,16 @@
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
 | `donePage.title` | 投稿できました | DonePage |
-| `donePage.textFilled` | 見られなくなっていた「{name}」を代わりに描いたよ！リレーがまたつながった👇 | DonePage |
+| `donePage.textFilled` | 見られなくなっていた「{name}」を代わりに描いたよ！バトンがまたつながった👇 | DonePage |
 | `donePage.textNext` | 「{name}」を描いたよ！次は「{next}」！続きを描いてつなごう👇 | DonePage |
 | `donePage.textFree` | 「{name}」を描いたよ！次はなんでもOK、好きなポケモンを描いてつなごう👇 | DonePage |
 | `donePage.textGoal` | 「{name}」を描いたよ！ | DonePage |
 | `donePage.heading` | 🎉 投稿できました！ | DonePage |
-| `donePage.filled` | 抜けていたところに入って、リレーがまたつながりました！ | DonePage |
+| `donePage.filled` | 抜けていたところに入って、バトンがまたつながりました！ | DonePage |
 | `donePage.imgAlt` | 描いた{name} | DonePage |
-| `donePage.shareFilled` | つながったリレーをシェア | DonePage |
+| `donePage.shareFilled` | つながったバトンをシェア | DonePage |
 | `donePage.shareNext` | バトンを次の人へ | DonePage |
-| `donePage.noteFilled` | このリンクで、つながったリレーを見てもらえます。 | DonePage |
+| `donePage.noteFilled` | このリンクで、つながったバトンを見てもらえます。 | DonePage |
 | `donePage.noteNext` | このリンクを開いた人が「{name}」を描いてつなぎます。 | DonePage |
 | `donePage.noteFree` | このリンクを開いた人が、好きなポケモンを描いてつなぎます。 | DonePage |
 | `donePage.noteGoal` | このリンクで描いた絵を見てもらえます。 | DonePage |
@@ -375,25 +375,25 @@
 | `donePage.continueNext` | 続けて「{name}」を描く | DonePage |
 | `donePage.continueFree` | 続けて描く（ポケモンは自由） | DonePage |
 | `donePage.continueNote` | 続けて描いた場合は、最後に描いた絵のリンクを共有してね。 | DonePage |
-| `donePage.seeChain` | つながったリレーを見る | DonePage |
-| `donePage.goal` | 🏁 このリレーはゴールに到達しました！ | DonePage |
+| `donePage.seeChain` | つながったバトンを見る | DonePage |
+| `donePage.goal` | 🏁 このバトンはゴールに到達しました！ | DonePage |
 | `donePage.detail` | 投稿の詳細を見る | DonePage |
 
-## リレーのつながり（大きく見る）
+## バトンのつながり（大きく見る）
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `chainPage.title` | リレーのつながり | ChainPage |
-| `chainPage.titleCount` | リレーのつながり（{n}匹） | ChainPage |
+| `chainPage.title` | バトンのつながり | ChainPage |
+| `chainPage.titleCount` | バトンのつながり（{n}匹） | ChainPage |
 | `chainPage.lead` | 最初の絵から順に <b>{n}匹</b>。枝分かれしているところは、いちばん先まで続いている枝をたどっています。 | ChainPage |
 | `chainPage.jump` | 見ていた絵へ ↓ | ChainPage |
 | `chainPage.here` | 見ていた絵 | ChainPage |
 | `chainPage.lost` | この絵は見られなくなりました | ChainPage |
 | `chainPage.fill` | 「{name}」を描いて穴を埋める | ChainPage |
 | `chainPage.hidden` | この絵は非表示になっています | ChainPage |
-| `chainPage.ongoing` | このリレーはまだ続いています。 | ChainPage |
+| `chainPage.ongoing` | このバトンはまだ続いています。 | ChainPage |
 | `chainPage.drawNext` | 「{name}」の続きを描く | ChainPage |
-| `chainPage.goal` | 🏁 最後のポケモンまでたどり着いたリレーです！ | ChainPage |
+| `chainPage.goal` | 🏁 最後のポケモンまでたどり着いたバトンです！ | ChainPage |
 | `chainPage.back` | 見ていた絵のページへ戻る | ChainPage |
 | `chainPage.imageShare` | 📸 画像でシェア | ChainPage |
 | `chainPage.imageSub` | {n}匹を1枚に | ChainPage |
@@ -414,7 +414,7 @@
 | `detailPage.share` | シェアする | DetailPage |
 | `detailPage.drawNext` | 「{name}」を描く | DetailPage |
 | `detailPage.drawFree` | 続きを描く（ポケモンは自由） | DetailPage |
-| `detailPage.goal` | 🏁 このリレーはゴールまでつながりました | DetailPage |
+| `detailPage.goal` | 🏁 このバトンはゴールまでつながりました | DetailPage |
 
 ## ポケモン別
 
@@ -423,9 +423,9 @@
 | `pokemonPage.title` | みんなの「{name}」 | PokemonPage |
 | `pokemonPage.count` | <b>{n}</b> 枚の絵が集まっています | PokemonPage |
 | `pokemonPage.introRegion` | {region}地方で初登場した | PokemonPage |
-| `pokemonPage.intro` | {region}「{name}」を、参加者のみんながお手本を思い出しながら手描きした絵です。リレーの中で描かれた絵を開くと、前後のポケモンとのつながりも見られます。 | PokemonPage |
-| `pokemonPage.startFirst` | 最初の1枚を描いてリレーを始める | PokemonPage |
-| `pokemonPage.start` | ここから新しいリレーを始める | PokemonPage |
+| `pokemonPage.intro` | {region}「{name}」を、参加者のみんながお手本を思い出しながら手描きした絵です。バトンの中で描かれた絵を開くと、前後のポケモンとのつながりも見られます。 | PokemonPage |
+| `pokemonPage.startFirst` | 最初の1枚を描いてバトンを始める | PokemonPage |
+| `pokemonPage.start` | ここから新しいバトンを始める | PokemonPage |
 | `pokemonPage.empty` | まだ誰も描いていません | PokemonPage |
 
 ## ずかん
@@ -446,9 +446,9 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `listPage.batonsLead` | しばらく続きが描かれていないリレーです。絵を開いて、画面の下のボタンから続きを描けます。 | ListPage |
+| `listPage.batonsLead` | しばらく続きが描かれていないバトンです。絵を開いて、画面の下のボタンから続きを描けます。 | ListPage |
 | `listPage.recentEmpty` | まだ投稿がありません | ListPage |
-| `listPage.holesNote` | 途中の絵が見られなくなったリレーです。抜けたポケモンを描くと、その絵の代わりに入ってリレーがまたつながります。 | ListPage |
+| `listPage.holesNote` | 途中の絵が見られなくなったバトンです。抜けたポケモンを描くと、その絵の代わりに入ってバトンがまたつながります。 | ListPage |
 
 ## 遊び方
 
@@ -456,10 +456,10 @@
 | --- | --- | --- |
 | `about.title` | 遊び方 | GuidePages |
 | `about.heading` | {site} の遊び方 | GuidePages |
-| `about.intro` | {site}は、ポケモンを1匹ずつ手描きして、次の人にバトンをわたしていく「お絵描きリレー」です。スマホでもパソコンでも、ブラウザだけで遊べます。 | GuidePages |
-| `about.step1` | 1. リレーを選ぶ | GuidePages |
-| `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないリレーや、途中の絵が見られなくなって穴があいたリレーは「<batons>迷子のバトン</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages |
-| `about.step1New` | 新しくリレーを始めるときは、ホームの「さいしょからはじめる」から1匹目を描きます。 | GuidePages |
+| `about.intro` | {site}は、ポケモンを1匹ずつ手描きして、次の人へわたしていく「お絵描きバトン」です。スマホでもパソコンでも、ブラウザだけで遊べます。 | GuidePages |
+| `about.step1` | 1. バトンを選ぶ | GuidePages |
+| `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないバトンや、途中の絵が見られなくなって穴があいたバトンは「<batons>迷子のバトン</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages |
+| `about.step1New` | 新しくバトンを始めるときは、ホームの「さいしょからはじめる」から1匹目を描きます。 | GuidePages |
 | `about.step2` | 2. 絵を描く | GuidePages |
 | `about.step2Body` | お題のポケモンを、思い出しながら描いてみましょう。時間制限はありません。描きかけの絵はブラウザに自動で保存されるので、ページを閉じても続きから描けます。 | GuidePages |
 | `about.tip1` | ペンの太さ・濃さ・色、塗りつぶし、スポイト、やり直しが使えます。 | GuidePages |
@@ -467,10 +467,10 @@
 | `about.tip3` | Apple Pencil などのペンだけで描く「ペン専用モード」もあります。 | GuidePages |
 | `about.tip4` | 「大きさ」ボタンで、描いたもの全体を縮小・移動してスペースを作れます。 | GuidePages |
 | `about.step3` | 3. 投稿して、バトンをわたす | GuidePages |
-| `about.step3Body` | 投稿すると、次のポケモンの名前が入った共有リンクができます。X（旧Twitter）や LINE で友だちに送って、続きを描いてもらいましょう。同じ絵から何人も続きを描いた場合は、リレーが枝分かれします。いちばん長くつながったリレーはホームに表示されます。 | GuidePages |
+| `about.step3Body` | 投稿すると、次のポケモンの名前が入った共有リンクができます。X（旧Twitter）や LINE で友だちに送って、続きを描いてもらいましょう。同じ絵から何人も続きを描いた場合は、バトンが枝分かれします。いちばん長くつながったバトンはホームに表示されます。 | GuidePages |
 | `about.modes` | モード（順番の決め方） | GuidePages |
 | `about.regionMode` | <b>地方図鑑</b>：カントーからパルデアまで、その地方で初登場したポケモンを図鑑番号順に | GuidePages |
-| `about.modesNote` | リレーの途中でモードは変わりません。始めた人が選んだモードが最後まで引き継がれます。 | GuidePages |
+| `about.modesNote` | バトンの途中でモードは変わりません。始めた人が選んだモードが最後まで引き継がれます。 | GuidePages |
 | `about.memory` | うろ覚えモード | GuidePages |
 | `about.memoryBody` | お手本を見ずに、記憶だけで描くモードです。うろ覚えで描いた絵には「うろ覚え」のタグが付きます。 | GuidePages |
 | `about.manners` | みんなで気持ちよく遊ぶために | GuidePages |
@@ -492,11 +492,11 @@
 | `faq.cost.q` | お金はかかりますか？ | GuidePages |
 | `faq.cost.a` | かかりません。会員登録も必要ありません。 | GuidePages |
 | `faq.skill.q` | 絵が下手でも参加していいですか？ | GuidePages |
-| `faq.skill.a` | もちろんです。うろ覚えの絵や、ちょっとふしぎな絵もリレーの楽しさのひとつです。思い出しながら、気軽に描いてみてください。 | GuidePages |
+| `faq.skill.a` | もちろんです。うろ覚えの絵や、ちょっとふしぎな絵もバトンの楽しさのひとつです。思い出しながら、気軽に描いてみてください。 | GuidePages |
 | `faq.which.q` | どのポケモンを描けばいいかわかりません | GuidePages |
 | `faq.which.a` | 絵のページの下にあるボタンに、次に描くポケモンの名前が出ています。姿を確かめたいときは、絵のページにある公式「ポケモンずかん」へのリンクを開いてください。 | GuidePages |
 | `faq.branch.q` | 同じ絵の続きを、ほかの人も描いていました | GuidePages |
-| `faq.branch.a` | 問題ありません。同じ絵から何人も続きを描くと、リレーが枝分かれします。それぞれの枝がゴールを目指します。 | GuidePages |
+| `faq.branch.a` | 問題ありません。同じ絵から何人も続きを描くと、バトンが枝分かれします。それぞれの枝がゴールを目指します。 | GuidePages |
 | `faq.draft.q` | 描いている途中でページを閉じてしまいました | GuidePages |
 | `faq.draft.a` | 描きかけの絵はブラウザに自動で保存されています。同じお題の「描く」ボタンを押すと、続きから描くことができます。 | GuidePages |
 | `faq.delete.q` | 投稿した絵を消したい | GuidePages |
@@ -505,8 +505,8 @@
 | `faq.updates.a` | 投稿したときと同じブラウザでサイトを開くと、ページの上に「あなたの絵に続きが描かれました」と表示されます。 | GuidePages |
 | `faq.hidden.q` | 絵が見られなくなりました（「非表示」になっています） | GuidePages |
 | `faq.hidden.a` | その絵を見た人の数に対して通報が一定の割合をこえると、自動で非表示になります。運営者が確認して、問題がなければもとに戻します。 | GuidePages |
-| `faq.hole.q` | リレーの途中に「？」の穴があいています | GuidePages |
-| `faq.hole.a` | 途中の絵が見られなくなったところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。穴があいたリレーは<batons>迷子のバトン</batons>のページにまとまっています。 | GuidePages |
+| `faq.hole.q` | バトンの途中に「？」の穴があいています | GuidePages |
+| `faq.hole.a` | 途中の絵が見られなくなったところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。穴があいたバトンは<batons>迷子のバトン</batons>のページにまとまっています。 | GuidePages |
 | `faq.nickname.q` | ニックネームは必要ですか？ | GuidePages |
 | `faq.nickname.a` | なくても投稿できます。ニックネームを入れない場合は「名無し」と表示されます。本名は入れないでください。 | GuidePages |
 | `faq.stream.q` | 配信や動画で使ってもいいですか？ | GuidePages |
@@ -526,7 +526,7 @@
 | `err.notFound2` | このバトンは見つかりません | api |
 | `err.notFound3` | この絵は見られなくなりました | api |
 | `err.notFound4` | このバトンは見つからないか、無効になっています | api |
-| `err.chainEnd` | このリレーはゴールに到達しています | api, relay |
+| `err.chainEnd` | このバトンはゴールに到達しています | api, relay |
 | `err.notFound5` | 投稿が見つかりません | api, relay |
 | `err.replaced` | この絵は見られなくなり、別の人が描き直しました | api |
 | `err.notFound6` | 投稿が見つからないか、非表示になっています | api |
@@ -559,8 +559,8 @@
 | `start.noTheme` | このモードはありません | relay |
 | `start.inactive` | このポケモンは現在お題に含まれていません | relay |
 | `start.preparing` | このモードは準備中です | relay |
-| `start.fromFirst` | リレーは1匹目の「{name}」から始まります。共有リンクから参加するか、迷子のバトンの続きを描いてください | relay |
-| `start.taken` | このポケモンにはもう投稿があります。共有リンクからリレーに参加してください | relay |
+| `start.fromFirst` | バトンは1匹目の「{name}」から始まります。共有リンクから参加するか、迷子のバトンの続きを描いてください | relay |
+| `start.taken` | このポケモンにはもう投稿があります。共有リンクからバトンに参加してください | relay |
 | `image.empty` | 画像が空です | image |
 | `image.tooLarge` | 画像サイズが大きすぎます | image |
 | `image.badFormat` | 画像の形式が不正です | image |
@@ -585,9 +585,9 @@
 | `meta.pokemonCount` | （{n}枚） | pages |
 | `meta.pokemonRegion` | （{region}地方） | pages |
 | `meta.pokemonCountDesc` | が{n}枚 | pages |
-| `meta.pokemonDesc` | No.{no} {name}{region}をみんなが手描きしたイラスト{count}。お絵描きリレーで描かれた{name}を並べて見比べよう。 | pages |
+| `meta.pokemonDesc` | No.{no} {name}{region}をみんなが手描きしたイラスト{count}。お絵描きバトンで描かれた{name}を並べて見比べよう。 | pages |
 | `meta.aboutTitle` | 遊び方・運営者について | pages |
-| `meta.aboutDesc` | {site}の遊び方。前の人の絵の続きとして次のポケモンを描き、みんなで1025匹のリレーをつなぐお絵描きリレーです。 | pages |
+| `meta.aboutDesc` | {site}の遊び方。前の人の絵の続きとして次のポケモンを描き、みんなで1025匹つなぐお絵描きバトンです。 | pages |
 | `meta.faqDesc` | {site}についてのよくある質問。参加方法、描きかけの絵、投稿の削除、通報と非表示、広告などについて。 | pages |
 | `maintenance.title` | メンテナンス中 | pages |
 | `maintenance.heading` | ただいまメンテナンス中です | pages |
