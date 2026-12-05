@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { MemoryTag } from "./MemoryTag";
+import { ShareMenu } from "./ShareMenu";
+import { config } from "../config";
 import type { HoleSummary, SubmissionSummary } from "../../shared/types";
 import { Rich, t } from "../i18n";
 
-/** 非表示になった絵を、別の人が描き直して埋めるときの描画ページ */
+/** 削除された絵を、別の人が描き直して埋めるときの描画ページ */
 export const fillPath = (holeId: string) => `/s/${holeId}/fill`;
 
 function Thumb({ s, label }: { s: SubmissionSummary | null; label: string }) {
@@ -37,9 +39,12 @@ export function HoleCard({ h }: { h: HoleSummary }) {
         <span className="theme-tag">{h.theme.name}</span>
         {h.fromMemory && <MemoryTag />}
       </p>
-      <Link to={fillPath(h.id)} className="btn btn-small">
-        {t("hole.fillButton", { name: h.pokemon.name })}
-      </Link>
+      <div className="hole-actions">
+        <Link to={fillPath(h.id)} className="btn btn-small">
+          {t("hole.fillButton", { name: h.pokemon.name })}
+        </Link>
+        <ShareMenu url={`${config.siteOrigin || location.origin}${fillPath(h.id)}`} text={t("share.textHole", { depth: h.depth, name: h.pokemon.name })} />
+      </div>
     </div>
   );
 }

@@ -85,6 +85,22 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       canonical: `/s/${s.id}`,
     };
   }
+  if ((m = path.match(/^\/s\/([^/]+)\/fill\/?$/)) && ULID_RE.test(m[1])) {
+    // 穴埋めの呼びかけを共有したときのカード（前の絵の画像を出す）
+    const h = await db.first<{ depth: number; name: string; parent_id: string | null; parent_visible: number | null }>(
+      `SELECT s.depth, p.name, s.parent_id, (SELECT par.status = 'visible' FROM submissions par WHERE par.id = s.parent_id) AS parent_visible
+       FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id
+       WHERE s.id = ? AND s.status = 'deleted' AND s.replaced_by IS NULL`,
+      [m[1]],
+    );
+    if (!h) return { ...base, noindex: true };
+    return {
+      title: `${t("meta.holeTitle", { depth: h.depth, name: h.name })} — ${site}`,
+      description: t("meta.holeDesc", { depth: h.depth, name: h.name }),
+      image: h.parent_id && h.parent_visible ? imageUrl(config, ogpKey(h.parent_id)) : undefined,
+      noindex: true,
+    };
+  }
   if ((m = path.match(/^\/p\/(\d+)\/?$/))) {
     const p = await getPokemon(db, Number(m[1]));
     if (p) {

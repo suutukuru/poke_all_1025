@@ -1,200 +1,138 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { config } from "../config";
 import { useTitle } from "../hooks";
+import { Rich, t, type MessageKey } from "../i18n";
 import { DISCLAIMER } from "../../shared/constants";
+
+// 文言は辞書（src/shared/i18n/ja.ts の terms.* と privacy.*）にある。
+// 条ごとに、前書き（lead）と箇条書き（1, 2, …）のどちらか、または両方を持つ。
+
+const TAGS: Record<string, (s: string) => ReactNode> = {
+  b: (s) => <strong>{s}</strong>,
+  ads: (s) => (
+    <a href={t("legal.adsUrl")} target="_blank" rel="noopener noreferrer">
+      {s}
+    </a>
+  ),
+};
+
+const ENACTED = "2026年12月2日";
+const REVISED = "2026年12月5日";
+
+interface Section {
+  /** 条の番号（キーの一部） */
+  n: number;
+  /** 前書きの段落があるか */
+  lead?: boolean;
+  /** 箇条書きの数 */
+  items?: number;
+  /** 箇条書きの先頭に差し込む項目（辞書の外の文言） */
+  first?: ReactNode;
+  /** 見出しのアンカー */
+  id?: string;
+  /** 最後に窓口を出す */
+  contact?: boolean;
+}
+
+const TERMS: Section[] = [
+  { n: 1, items: 3, first: DISCLAIMER },
+  { n: 2, items: 3 },
+  { n: 3, items: 4 },
+  { n: 4, items: 4 },
+  { n: 5, items: 2 },
+  { n: 6, lead: true, items: 8 },
+  { n: 7, lead: true },
+  { n: 8, lead: true },
+  { n: 9, lead: true },
+  { n: 10, items: 2 },
+  { n: 11, lead: true, id: "contact", contact: true },
+  { n: 12, lead: true },
+];
+
+const PRIVACY: Section[] = [
+  { n: 1, items: 6 },
+  { n: 2, lead: true },
+  { n: 3, items: 3 },
+  { n: 4, items: 3 },
+  { n: 5, lead: true },
+  { n: 6, lead: true, contact: true },
+  { n: 7, lead: true },
+];
 
 function Contact() {
   return config.contactEmail ? (
     <p>
-      メール：<a href={`mailto:${config.contactEmail}`}>{config.contactEmail}</a>
+      <Rich k="legal.mail" tags={{ mail: (s) => <a href={`mailto:${s}`}>{s}</a> }} vars={{ email: `<mail>${config.contactEmail}</mail>` }} />
     </p>
   ) : (
-    <p className="muted">（連絡先は準備中です）</p>
+    <p className="muted">{t("legal.noContact")}</p>
   );
 }
 
-const ENACTED = "2026年12月2日";
-
-export function TermsPage() {
-  useTitle(`利用規約 — ${config.siteName}`);
+function LegalDoc({ doc, sections, other }: { doc: "terms" | "privacy"; sections: Section[]; other: { to: string; label: string } }) {
+  const site = config.siteName;
+  const k = (s: string) => `${doc}.${s}` as MessageKey;
   return (
     <article className="panel prose">
-      <h1>利用規約</h1>
-      <p>
-        この利用規約（以下「本規約」といいます）は、「{config.siteName}」（以下「本サイト」といいます）の利用条件を定めるものです。本サイトを利用する方（以下「利用者」といいます）は、本規約に同意したうえで本サイトを利用するものとします。本サイトに絵を投稿した時点で、本規約に同意したものとみなします。
-      </p>
-
-      <h2>第1条（本サイトについて）</h2>
-      <ol>
-        <li>{DISCLAIMER}</li>
-        <li>本サイトは、利用者が手描きしたポケモンのイラストを、所定の順番に従ってリレー形式でつないでいくファン活動の場です。</li>
-        <li>本サイトは、公式の画像、ロゴ及びフォントを使用していません。本サイトがポケモンについて扱う情報は、名称及び全国図鑑番号に限られます。</li>
-      </ol>
-
-      <h2>第2条（投稿）</h2>
-      <ol>
-        <li>利用者が本サイトに投稿できるのは、本サイトのお絵描き機能で描いた画像に限られます。</li>
-        <li>新しいバトンを始める利用者は、そのバトンの順番（モード）及びうろ覚えのバトンとするか否かを選択できます。バトンの続きを投稿する利用者は、これらを変更できません。</li>
-        <li>投稿にはニックネームを付けることができます。ニックネームに個人を特定できる情報を入力しないでください。</li>
-      </ol>
-
-      <h2>第3条（投稿の権利）</h2>
-      <ol>
-        <li>投稿された絵の著作権は、投稿者に帰属します。</li>
-        <li>
-          投稿者は運営者に対し、投稿された絵を本サイト上で表示すること、SNS等での共有用画像（OGP画像）に利用すること、並びにこれらに必要な範囲で複製及び改変（縮小、形式の変換等）することを、無償かつ非独占的に許諾するものとします。
-        </li>
-        <li>投稿者は、投稿する絵が自ら描いたものであり、第三者の権利を侵害しないことを保証するものとします。</li>
-        <li>
-          ポケットモンスターに関連する著作物その他の財産に基づく二次的な創作物については、株式会社ポケモン及びその関連会社、任天堂株式会社、株式会社クリーチャーズ、株式会社ゲームフリーク等の権利者が定める規約等により、当該権利者に対して当該創作物の利用（複製、配信、改変、二次的な創作物の作成等を含みます）が無償、無期限かつ取消不能に許諾されたものとして扱われる場合があります。投稿者は、これを了承のうえで投稿するものとします。
-        </li>
-      </ol>
-
-      <h2>第4条（投稿の削除）</h2>
-      <ol>
-        <li>投稿者は、投稿に使用したブラウザから、自らの投稿を削除することができます。当該ブラウザのデータを消去した等の理由により削除できない場合は、第11条の窓口に連絡してください。</li>
-        <li>削除された絵は直ちに公開されなくなります。ただし、不正な利用への対応のため、運営者は削除された絵を一定期間保管することがあります。</li>
-        <li>運営者は、投稿が本規約に違反すると判断した場合その他運営上必要と判断した場合、事前の通知なく、当該投稿を非表示又は削除できるものとします。</li>
-        <li>非表示又は削除された絵は、バトンのつながりの表示において「非表示」と表示されます。</li>
-      </ol>
-
-      <h2>第5条（通報）</h2>
-      <ol>
-        <li>利用者は、本規約に違反するおそれのある投稿を、各投稿の通報機能により運営者に知らせることができます。</li>
-        <li>一定数の異なる利用者から通報された投稿は、運営者の確認を待たずに自動的に非表示となる場合があります。</li>
-      </ol>
-
-      <h2>第6条（禁止事項）</h2>
-      <p>利用者は、次の行為をしてはなりません。</p>
-      <ol>
-        <li>性的な表現、暴力的又はグロテスクな表現を含む絵の投稿</li>
-        <li>公式の画像又は他人の絵の複写、トレースその他第三者の著作権その他の権利を侵害する行為</li>
-        <li>個人情報（氏名、住所、学校名、連絡先等）の掲載</li>
-        <li>広告、宣伝、勧誘その他営利を目的とする投稿、及びURLの掲載</li>
-        <li>他人を誹謗中傷する表現、差別的な表現</li>
-        <li>機械的な大量投稿、いいね又は通報の不正な操作その他本サイトの運営を妨げる行為</li>
-        <li>本サイトが公式のサービスであると誤認させる行為</li>
-        <li>法令又は公序良俗に違反する行為</li>
-      </ol>
-
-      <h2>第7条（未成年者の利用）</h2>
-      <p>未成年者は、親権者その他の法定代理人の同意を得たうえで本サイトを利用してください。</p>
-
-      <h2>第8条（広告）</h2>
-      <p>本サイトには、第三者が配信する広告が表示される場合があります。本サイトの利用に料金はかかりません。</p>
-
-      <h2>第9条（サービスの変更・停止）</h2>
-      <p>運営者は、事前の通知なく、本サイトの内容の変更、提供の一時停止又は終了をすることができるものとします。</p>
-
-      <h2>第10条（免責）</h2>
-      <ol>
-        <li>運営者は、本サイトの利用に関して利用者に生じた損害について、運営者の故意又は重大な過失による場合を除き、責任を負いません。</li>
-        <li>運営者は、利用者間又は利用者と第三者との間で生じた紛争について、責任を負いません。</li>
-      </ol>
-
-      <h2 id="contact">第11条（お問い合わせ・削除依頼・権利者の方へ）</h2>
-      <p>
-        投稿の削除依頼及び権利者の方からのご連絡は、次の窓口で受け付けます。権利者の方からのご連絡には速やかに対応し、必要に応じて本サイトの提供を停止します。
-      </p>
-      <Contact />
-
-      <h2>第12条（規約の変更）</h2>
-      <p>運営者は、必要と判断した場合、本規約を変更できるものとします。変更後の本規約は、本サイトに掲載した時点から効力を生じます。</p>
-
-      <p className="muted small">制定：{ENACTED}</p>
+      <h1>{t(k("title"))}</h1>
+      <p>{t(k("intro"), { site })}</p>
+      {sections.map((s) => {
+        // 1条目の「本サイトはファンサイトです」のように、辞書の外の項目を先頭に入れるときは番号を1つずらす
+        const offset = s.first ? 1 : 0;
+        const count = (s.items ?? 0) - offset;
+        return (
+          <section key={s.n}>
+            <h2 id={s.id}>{t(k(`${s.n}.title`))}</h2>
+            {s.lead && (
+              <p>
+                <Rich k={k(`${s.n}.lead`)} tags={TAGS} />
+              </p>
+            )}
+            {s.items ? (
+              <ol>
+                {s.first && <li>{s.first}</li>}
+                {Array.from({ length: count }, (_, i) => (
+                  <li key={i}>
+                    <Rich k={k(`${s.n}.${i + 1 + offset}`)} tags={TAGS} />
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            {s.contact && <Contact />}
+          </section>
+        );
+      })}
       <p className="muted small">
-        <Link to="/privacy">プライバシーポリシー</Link>
+        {t("legal.enacted", { date: ENACTED })}
+        <br />
+        {t("legal.revised", { date: REVISED })}
+      </p>
+      <p className="muted small">
+        <Link to={other.to}>{other.label}</Link>
       </p>
     </article>
   );
+}
+
+export function TermsPage() {
+  useTitle(`${t("terms.title")} — ${config.siteName}`);
+  return <LegalDoc doc="terms" sections={TERMS} other={{ to: "/privacy", label: t("privacy.title") }} />;
 }
 
 export function PrivacyPage() {
-  useTitle(`プライバシーポリシー — ${config.siteName}`);
-  return (
-    <article className="panel prose">
-      <h1>プライバシーポリシー</h1>
-      <p>「{config.siteName}」（以下「本サイト」といいます）における利用者情報の取扱いについて、次のとおり定めます。</p>
-
-      <h2>1. 取得する情報</h2>
-      <ol>
-        <li>
-          <strong>投稿に関する情報</strong>：投稿された絵、ニックネーム（任意）、投稿日時、バトンのモード及びうろ覚えのバトンか否か。
-        </li>
-        <li>
-          <strong>匿名識別子</strong>：初回の利用時に利用者のブラウザ内で無作為な文字列を生成します。本サイトのサーバーには、この文字列を不可逆に変換した値（ハッシュ値）のみを保存し、元の文字列は保存しません。この値は、氏名、メールアドレス等の情報と結び付けていません。
-        </li>
-        <li>
-          <strong>通報・いいねの情報</strong>：通報の理由、通報及びいいねを行った利用者の匿名識別子のハッシュ値、日時。
-        </li>
-        <li>
-          <strong>閲覧数</strong>：投稿ごとの閲覧回数（誰が閲覧したかは記録しません）。閲覧数の水増しを防ぐため、IPアドレスを不可逆に変換した値を、最長で約1日保存します。
-        </li>
-        <li>
-          <strong>アクセスに関する情報</strong>：本サイトは Cloudflare, Inc. のサービス上で運営しており、通信の処理に伴い、IPアドレス、ブラウザの種類、アクセス日時等が同社のシステムで処理及び記録される場合があります。
-        </li>
-        <li>
-          <strong>アクセス解析</strong>：本サイトは、利用状況を把握してサイトを改善するため、Cloudflare Web Analytics を利用する場合があります。このサービスは Cookie を使用せず、個人を特定する情報を収集しません。
-        </li>
-      </ol>
-
-      <h2>2. 利用者のブラウザに保存する情報</h2>
-      <p>
-        本サイトは、利用者のブラウザ（localStorage）に、匿名識別子、ニックネーム、描きかけの絵（下書き）、いいねした投稿、描画ツールの設定、選択したモード等を保存します。これらのうちサーバーに送信されるのは、投稿、通報及びいいねの際の匿名識別子並びに投稿内容のみです。
-      </p>
-
-      <h2>3. 利用目的</h2>
-      <ol>
-        <li>投稿の表示及びバトンのつながりの管理</li>
-        <li>通報及びいいねの重複の防止</li>
-        <li>不適切な投稿への対応その他本サイトの運営及び安全の確保</li>
-      </ol>
-
-      <h2>4. 外部サービスの利用</h2>
-      <ol>
-        <li>
-          <strong>Cloudflare Turnstile</strong>：投稿時にボットによる操作かどうかを判定するために利用します。判定のため、ブラウザの情報及びIPアドレスが Cloudflare, Inc. に送信されます。
-        </li>
-        <li>
-          <strong>広告配信</strong>：本サイトでは、第三者配信の広告サービス（Google AdSense）を利用する場合があります。広告配信事業者は、利用者の興味に応じた広告を表示するために Cookie を使用することがあります。Cookie を無効にする方法及びパーソナライズ広告を無効にする方法は、
-          <a href="https://policies.google.com/technologies/ads?hl=ja" target="_blank" rel="noopener noreferrer">
-            Google のポリシーと規約
-          </a>
-          をご確認ください。
-        </li>
-        <li>
-          <strong>共有機能</strong>：X、LINE 等への共有ボタンを押した場合、各サービスのページが開き、各社の定めに従って情報が取り扱われます。
-        </li>
-      </ol>
-
-      <h2>5. 第三者への提供</h2>
-      <p>本サイトは、法令に基づく場合を除き、取得した情報を第三者に提供しません。</p>
-
-      <h2>6. 削除等のご依頼</h2>
-      <p>
-        投稿者は、投稿に使用したブラウザから自らの投稿を削除できます。それ以外の削除等のご依頼は、本サイトが利用者を特定する情報を保有していないため、対象の投稿のURLを添えて次の窓口までご連絡ください。
-      </p>
-      <Contact />
-
-      <h2>7. 改定</h2>
-      <p>本ポリシーは、必要に応じて改定することがあります。改定後の内容は、本サイトに掲載した時点から効力を生じます。</p>
-
-      <p className="muted small">制定：{ENACTED}</p>
-      <p className="muted small">
-        <Link to="/terms">利用規約</Link>
-      </p>
-    </article>
-  );
+  useTitle(`${t("privacy.title")} — ${config.siteName}`);
+  return <LegalDoc doc="privacy" sections={PRIVACY} other={{ to: "/terms", label: t("terms.title") }} />;
 }
 
 export function NotFoundPage() {
-  useTitle(`ページが見つかりません — ${config.siteName}`);
+  useTitle(`${t("notFound.title")} — ${config.siteName}`);
   return (
     <div className="error-view">
       <p className="error-emoji">🔍</p>
-      <p>ページが見つかりません。</p>
+      <p>{t("notFound.body")}</p>
       <Link to="/" className="btn btn-ghost">
-        ホームへ
+        {t("common.home")}
       </Link>
     </div>
   );

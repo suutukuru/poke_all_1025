@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { ThemeInfo } from "../../shared/types";
-import { isFreeTheme } from "../../shared/themes";
+import { isFreeTheme, REGIONS } from "../../shared/themes";
 import { t } from "../i18n";
 
 /** モード選択のモーダル */
@@ -77,7 +77,7 @@ export function ModeModal({
               disabled={!ready(th)}
               onClick={() => onSelect(th.slug)}
             >
-              {th.name.replace("図鑑", "")}
+              {REGIONS.find((r) => r.slug === th.slug)?.name ?? th.name}
               <span className="region-count">{ready(th) ? t("mode.count", { n: th.total }) : t("mode.preparing")}</span>
             </button>
           ))}

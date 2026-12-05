@@ -7,12 +7,12 @@ import { useTitle } from "../hooks";
 
 const FILTERS = [
   { key: "reported", label: "通報あり" },
-  { key: "hidden", label: "非表示" },
+  { key: "hidden", label: "確認中（非表示）" },
   { key: "deleted", label: "削除済み" },
   { key: "recent", label: "最新100件" },
 ] as const;
 
-const STATUS_LABEL: Record<SubmissionStatus, string> = { visible: "公開中", hidden: "非表示", deleted: "削除" };
+const STATUS_LABEL: Record<SubmissionStatus, string> = { visible: "公開中", hidden: "確認中（非表示）", deleted: "削除済み" };
 
 interface StorageInfo {
   backend: "d1" | "r2" | "r2+d1";
@@ -150,7 +150,7 @@ export function AdminPage() {
   }, [me, reload]);
 
   const changeStatus = async (id: string, status: SubmissionStatus) => {
-    if (status === "deleted" && !confirm("この投稿を削除しますか？（あとで復元できます）")) return;
+    if (status === "deleted" && !confirm("この投稿を削除しますか？（つながりには「削除済み」の穴として残り、ほかの人が代わりに描けるようになります。あとで復元もできます）")) return;
     try {
       await adminFetch(`/submissions/${id}/status`, { method: "POST", body: { status } });
       setMsg(`${id} を「${STATUS_LABEL[status]}」にしました`);

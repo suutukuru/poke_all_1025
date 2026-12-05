@@ -119,3 +119,22 @@ describe("画像の配信と容量", () => {
     expect(body.submissions).toBe(1);
   });
 });
+
+describe("穴埋めの呼びかけページ", () => {
+  it("削除された絵の穴埋めページは、前の絵の画像と呼びかけのタイトルを出す", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
+    await post(ctx, { parentToken: b.body.shareToken, pokemonId: 4 });
+    await ctx.db.run(`UPDATE submissions SET status = 'deleted' WHERE id = ?`, [b.body.id!]);
+    const r = await text(ctx, `http://localhost/s/${b.body.id}/fill`, assetsEnv);
+    expect(r.body).toContain("2匹目の「フシギダネ」を描いてくれる人を探しています");
+    expect(r.body).toContain(`o/${a.body.id}.jpg`);
+    expect(r.body).toContain("noindex");
+
+    // 確認中（通報で非表示）の絵は呼びかけない
+    await ctx.db.run(`UPDATE submissions SET status = 'hidden' WHERE id = ?`, [b.body.id!]);
+    const hidden = await text(ctx, `http://localhost/s/${b.body.id}/fill`, assetsEnv);
+    expect(hidden.body).not.toContain("探しています");
+  });
+});

@@ -3,6 +3,9 @@
 //  - list   ：管理画面のCSVで順番を入れるテーマ（theme_orders テーブル）。未投入のあいだは「準備中」
 //  - dex    ：図鑑番号の範囲を番号順に（地方別・全国図鑑順）
 //  - free   ：なんでもOK。描く人がポケモンを選ぶ（同じポケモンが続いてもよい。終わりはない）
+// 名前と説明は辞書（src/shared/i18n/ja.ts の theme.* と region.*）から、読むたびに取り出す
+
+import { t, type MessageKey } from "./i18n";
 
 export type ThemeKind = "allstars" | "list" | "dex" | "free";
 
@@ -24,40 +27,64 @@ export interface Region {
 }
 
 /** 地方（その地方で初登場したポケモンの図鑑番号の範囲） */
+function region(slug: string, from: number, to: number): Region {
+  return {
+    slug,
+    get name() {
+      return t(`region.${slug}` as MessageKey);
+    },
+    from,
+    to,
+  };
+}
+
 export const REGIONS: Region[] = [
-  { slug: "kanto", name: "カントー", from: 1, to: 151 },
-  { slug: "johto", name: "ジョウト", from: 152, to: 251 },
-  { slug: "hoenn", name: "ホウエン", from: 252, to: 386 },
-  { slug: "sinnoh", name: "シンオウ", from: 387, to: 493 },
-  { slug: "unova", name: "イッシュ", from: 494, to: 649 },
-  { slug: "kalos", name: "カロス", from: 650, to: 721 },
-  { slug: "alola", name: "アローラ", from: 722, to: 809 },
-  { slug: "galar", name: "ガラル", from: 810, to: 898 },
-  { slug: "hisui", name: "ヒスイ", from: 899, to: 905 },
-  { slug: "paldea", name: "パルデア", from: 906, to: 1025 },
+  region("kanto", 1, 151),
+  region("johto", 152, 251),
+  region("hoenn", 252, 386),
+  region("sinnoh", 387, 493),
+  region("unova", 494, 649),
+  region("kalos", 650, 721),
+  region("alola", 722, 809),
+  region("galar", 810, 898),
+  region("hisui", 899, 905),
+  region("paldea", 906, 1025),
 ];
 
 export function regionOf(dex: number): Region | null {
   return REGIONS.find((r) => dex >= r.from && dex <= r.to) ?? null;
 }
 
+/** 名前と説明は辞書から取り出す（言語を切り替えたら、次に読んだときから変わる） */
+function theme(slug: string, kind: ThemeKind, group: ThemeDef["group"], range: { from?: number; to?: number } = {}, text?: () => { name: string; description: string }): ThemeDef {
+  return {
+    slug,
+    get name() {
+      return text ? text().name : t(`theme.${slug}.name` as MessageKey);
+    },
+    get description() {
+      return text ? text().description : t(`theme.${slug}.desc` as MessageKey);
+    },
+    kind,
+    group,
+    ...range,
+  };
+}
+
 const MAIN: ThemeDef[] = [
-  { slug: "allstars", name: "オールスターズ1025", description: "「ポケモンオールスターズ1025」の歌の順番", kind: "allstars", group: "main" },
-  { slug: "ierukana", name: "ポケモンいえるかな？", description: "「ポケモンいえるかな？」の歌の順番", kind: "list", group: "main" },
-  { slug: "ierukana_bw", name: "ポケモンいえるかな？BW", description: "「ポケモンいえるかな？BW」の歌の順番", kind: "list", group: "main" },
-  { slug: "free", name: "なんでもOKモード", description: "描く人が好きなポケモンを選ぶ。同じポケモンが続いてもOK", kind: "free", group: "main" },
-  { slug: "national", name: "全国図鑑順", description: "図鑑番号1から順番に", kind: "dex", group: "main", from: 1, to: 1025 },
+  theme("allstars", "allstars", "main"),
+  theme("ierukana", "list", "main"),
+  theme("ierukana_bw", "list", "main"),
+  theme("free", "free", "main"),
+  theme("national", "dex", "main", { from: 1, to: 1025 }),
 ];
 
-const REGION_THEMES: ThemeDef[] = REGIONS.map((r) => ({
-  slug: r.slug,
-  name: `${r.name}図鑑`,
-  description: `${r.name}地方で初登場したポケモン（No.${r.from}〜${r.to}）を図鑑番号順に`,
-  kind: "dex",
-  group: "region",
-  from: r.from,
-  to: r.to,
-}));
+const REGION_THEMES: ThemeDef[] = REGIONS.map((r) =>
+  theme(r.slug, "dex", "region", { from: r.from, to: r.to }, () => ({
+    name: t("theme.region.name", { region: r.name }),
+    description: t("theme.region.desc", { region: r.name, from: r.from, to: r.to }),
+  })),
+);
 
 export const THEME_LIST: ThemeDef[] = [...MAIN, ...REGION_THEMES];
 export const THEMES: Record<string, ThemeDef> = Object.fromEntries(THEME_LIST.map((t) => [t.slug, t]));
