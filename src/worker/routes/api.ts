@@ -302,7 +302,7 @@ api.post("/submissions", async (c) => {
     image: { data: imageBuf, ext: image.info.format === "jpeg" ? "jpg" : image.info.format, contentType: CONTENT_TYPES[image.info.format] },
     ogp: { data: ogpBuf },
   });
-  const body: CreateSubmissionResult = { id: created.id, shareToken: created.shareToken, filled: created.filled };
+  const body: CreateSubmissionResult = { id: created.id, shareToken: created.shareToken, filled: created.filled, parentRemoved: created.parentRemoved };
   return c.json(body, 201);
 });
 

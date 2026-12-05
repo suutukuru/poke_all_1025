@@ -20,10 +20,15 @@ function descendants(nodes: Node[], id: string): Node[] {
   return out;
 }
 
-const BACKFILL = readFileSync(new URL("../migrations/0015_subtree_depth.sql", import.meta.url), "utf8").replace(/^ALTER TABLE.*$/m, "");
+const BACKFILL =
+  readFileSync(new URL("../migrations/0015_subtree_depth.sql", import.meta.url), "utf8").replace(/^ALTER TABLE.*$/m, "") +
+  readFileSync(new URL("../migrations/0016_visible_subtree_depth.sql", import.meta.url), "utf8");
+
+/** 公開中の絵の一番深い深さ（なければ 0） */
+const visMax = (sub: Node[]) => Math.max(0, ...sub.filter((m) => m.status === "visible").map((m) => m.depth));
 
 describe("一本道の先端（subtree_depth）", () => {
-  it("既存データの埋め直し：各投稿に子孫の一番深い深さが入り、先端は枝全体をたどる方法と同じ深さになる", async () => {
+  it("既存データの埋め直し：各投稿に公開中の子孫の一番深い深さが入り、先端は枝全体をたどる方法と同じ深さになる", async () => {
     const db = setupDb();
     const rand = rng(7);
     const nodes: Node[] = [];
@@ -32,8 +37,8 @@ describe("一本道の先端（subtree_depth）", () => {
       const id = `N${String(i).padStart(4, "0")}`;
       nodes.push({ id, parent: parent?.id ?? null, depth: parent ? parent.depth + 1 : 1, status: "visible" });
     }
-    // 子のある絵の一部を非表示にする（一本道は穴を通り抜ける）
-    for (const n of nodes) if (nodes.some((m) => m.parent === n.id) && rand() < 0.15) n.status = "hidden";
+    // 子のある絵の一部を非表示にする（一本道は穴を通り抜ける）。先端の絵も一部消す
+    for (const n of nodes) if (rand() < 0.15) n.status = rand() < 0.5 ? "hidden" : "deleted";
     for (const n of nodes) {
       const root = (() => {
         let cur = n;
@@ -52,7 +57,7 @@ describe("一本道の先端（subtree_depth）", () => {
     for (const n of nodes) {
       const sub = [n, ...descendants(nodes, n.id)];
       const got = (db.raw.prepare(`SELECT subtree_depth FROM submissions WHERE id = ?`).get(n.id) as any).subtree_depth;
-      expect(got).toBe(Math.max(...sub.map((m) => m.depth)));
+      expect(got).toBe(visMax(sub));
       if (n.status !== "visible") continue;
       const leafId = await deepestDescendant(db, n.id);
       const leaf = nodes.find((m) => m.id === leafId)!;
@@ -84,13 +89,46 @@ describe("一本道の先端（subtree_depth）", () => {
     await setStatus(ctx.deps, b2.body.id!, "deleted");
     const f = await post(ctx, { fill: b2.body.id!, pokemonId: 1, anon: anonToken(4) });
     expect(f.body.filled).toBe(true);
-    expect([sd(f.body.id!), sd(b2.body.id!)]).toEqual([4, 2]);
+    expect([sd(f.body.id!), sd(b2.body.id!)]).toEqual([4, 0]);
     expect((await get(ctx, `/api/s/${a.body.id}/lineage`)).body.items.map((it: any) => it.id)).toEqual([
       a.body.id,
       f.body.id,
       d.body.id,
       e.body.id,
     ]);
+  });
+});
+
+describe("公開・非公開の切り替えと subtree_depth", () => {
+  it("消す・戻すをくり返しても、各投稿の値は公開中の子孫の一番深い深さと一致し、先端はいつも公開中の絵", async () => {
+    const ctx = setup();
+    const rand = rng(11);
+    const nodes: (Node & { token: string })[] = [];
+    for (let i = 0; i < 60; i++) {
+      const visible = nodes.filter((n) => n.status === "visible");
+      const parent = i === 0 || rand() < 0.1 || visible.length === 0 ? null : visible[Math.floor(rand() * visible.length)];
+      const r = parent
+        ? await post(ctx, { parentToken: parent.token, pokemonId: 25, anon: anonToken(i) })
+        : await post(ctx, { start: 25, theme: "free", pokemonId: 25, anon: anonToken(i) });
+      expect(r.status).toBe(201);
+      nodes.push({ id: r.body.id!, token: r.body.shareToken!, parent: parent?.id ?? null, depth: parent ? parent.depth + 1 : 1, status: "visible" });
+      // ときどき、どれかの絵を消したり戻したりする
+      if (rand() < 0.4) {
+        const n = nodes[Math.floor(rand() * nodes.length)];
+        n.status = n.status === "visible" ? (rand() < 0.5 ? "hidden" : "deleted") : "visible";
+        await setStatus(ctx.deps, n.id, n.status as "visible" | "hidden" | "deleted");
+      }
+    }
+    for (const n of nodes) {
+      const sub = [n, ...descendants(nodes, n.id)];
+      const got = (ctx.db.raw.prepare(`SELECT subtree_depth FROM submissions WHERE id = ?`).get(n.id) as any).subtree_depth;
+      expect(got).toBe(visMax(sub));
+      if (n.status !== "visible") continue;
+      const leafId = await deepestDescendant(ctx.db, n.id);
+      const leaf = nodes.find((m) => m.id === leafId);
+      expect(leaf?.status).toBe("visible");
+      expect(leaf?.depth).toBe(visMax(sub));
+    }
   });
 });
 

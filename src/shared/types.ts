@@ -135,6 +135,8 @@ export interface CreateSubmissionResult {
   shareToken: string;
   /** 穴埋めとして入ったか（ほかの人が先に埋めていたら false で、ふつうの枝になる） */
   filled?: boolean;
+  /** 描いている途中に前の絵が消されていた（消された絵の後ろにつないだので、そこは穴になる） */
+  parentRemoved?: boolean;
 }
 
 export interface AdminSubmission {

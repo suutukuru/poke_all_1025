@@ -58,6 +58,7 @@ export function DonePage() {
             <PinchTag /> {t("donePage.filled")}
           </p>
         )}
+        {search.get("removed") === "1" && <p className="notice small">{t("donePage.parentRemoved")}</p>}
         {image && <img className="hero-img small" src={image} alt={t("donePage.imgAlt", { name })} width={512} height={512} />}
         <p className="done-name">
           <strong>「{name}」</strong>

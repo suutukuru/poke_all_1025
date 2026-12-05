@@ -202,7 +202,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
         depth: topic.depth,
         createdAt: new Date().toISOString(),
       });
-      navigate(`/s/${res.id}/done?streak=${streak}${res.filled ? "&filled=1" : ""}`, {
+      navigate(`/s/${res.id}/done?streak=${streak}${res.filled ? "&filled=1" : ""}${res.parentRemoved ? "&removed=1" : ""}`, {
         replace: true,
         state: { shareToken: res.shareToken, pokemonId: pokemon.id, pokemonName: pokemon.name, depth: topic.depth, imageUrl: preview },
       });

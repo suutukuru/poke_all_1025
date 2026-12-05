@@ -59,5 +59,9 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "0015_subtree_depth.sql",
     "sql": "-- 一本道を速く出すため、各投稿の「後ろに続く絵のうち一番深いもの」の深さを覚えておく\n-- （一本道は、この値が大きい枝を上からたどるだけで見つかる。これまでは枝全体を毎回たどっていた）\nALTER TABLE submissions ADD COLUMN subtree_depth INTEGER NOT NULL DEFAULT 0;\n\n-- 既存の投稿：自分と子孫の深さの最大値を入れる\nCREATE TABLE IF NOT EXISTS _subtree_depth AS\n  WITH RECURSIVE anc(d, a) AS (\n    SELECT depth, id FROM submissions\n    UNION ALL\n    SELECT anc.d, s.parent_id FROM anc JOIN submissions s ON s.id = anc.a WHERE s.parent_id IS NOT NULL\n  )\n  SELECT a AS id, MAX(d) AS d FROM anc GROUP BY a;\nUPDATE submissions SET subtree_depth = COALESCE((SELECT d FROM _subtree_depth t WHERE t.id = submissions.id), depth);\nDROP TABLE _subtree_depth;\n"
+  },
+  {
+    "name": "0016_visible_subtree_depth.sql",
+    "sql": "-- subtree_depth の意味を「自分と子孫のうち、公開中の絵の一番深い深さ（なければ 0）」に変える。\n-- 先端の絵が消されたとき、一本道がその消された枝へ迷い込まず、公開中の絵がある枝をたどるようにするため。\n-- あわせて、穴埋めのあとに復元した元の絵は、ふつうの枝として扱う（埋めた印を外す）\nUPDATE submissions SET replaced_by = NULL WHERE status = 'visible' AND replaced_by IS NOT NULL;\n\nCREATE TABLE IF NOT EXISTS _vis_depth AS\n  WITH RECURSIVE anc(d, a) AS (\n    SELECT depth, id FROM submissions WHERE status = 'visible'\n    UNION ALL\n    SELECT anc.d, s.parent_id FROM anc JOIN submissions s ON s.id = anc.a WHERE s.parent_id IS NOT NULL\n  )\n  SELECT a AS id, MAX(d) AS d FROM anc GROUP BY a;\nUPDATE submissions SET subtree_depth = COALESCE((SELECT d FROM _vis_depth t WHERE t.id = submissions.id), 0);\nDROP TABLE _vis_depth;\n"
   }
 ];

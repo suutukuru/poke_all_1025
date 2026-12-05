@@ -185,7 +185,7 @@ export async function post(ctx: TestCtx, o: PostOpts) {
     { method: "POST", body: form, headers: { "X-Anon-Token": o.anon ?? anonToken(), "CF-Connecting-IP": o.ip ?? "203.0.113.1" } },
     {} as Env,
   );
-  const body = (await res.json()) as { id?: string; shareToken?: string; filled?: boolean; error?: string; code?: string };
+  const body = (await res.json()) as { id?: string; shareToken?: string; filled?: boolean; parentRemoved?: boolean; error?: string; code?: string };
   return { status: res.status, body };
 }
 
