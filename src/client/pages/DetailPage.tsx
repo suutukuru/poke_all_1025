@@ -96,6 +96,7 @@ export function DetailPage() {
               name: it.pokemon.name,
               imageUrl: it.hidden ? null : it.imageUrl,
               fillable: it.hidden && it.fillable,
+              removed: it.hidden ? it.removed : undefined,
               current: i === path.length - 1,
             }))}
           />
@@ -113,7 +114,9 @@ export function DetailPage() {
               id: c.id,
               label: `#${data.depth + 1}-${branchLetter(i)}`,
               name: c.pokemon.name,
-              imageUrl: c.imageUrl,
+              imageUrl: c.hidden ? null : c.imageUrl,
+              fillable: c.hidden && c.fillable,
+              removed: c.hidden ? c.removed : undefined,
             }))}
           />
         ) : (

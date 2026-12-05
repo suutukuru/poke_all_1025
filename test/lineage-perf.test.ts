@@ -81,7 +81,7 @@ describe("一本道の先端（subtree_depth）", () => {
     ]);
 
     // b2 を非表示にして埋める → 一本道は埋めた絵を通る
-    await setStatus(ctx.deps, b2.body.id!, "hidden");
+    await setStatus(ctx.deps, b2.body.id!, "deleted");
     const f = await post(ctx, { fill: b2.body.id!, pokemonId: 1, anon: anonToken(4) });
     expect(f.body.filled).toBe(true);
     expect([sd(f.body.id!), sd(b2.body.id!)]).toEqual([4, 2]);

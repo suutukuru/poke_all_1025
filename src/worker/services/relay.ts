@@ -173,7 +173,7 @@ export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetai
     row.parent_id ? getSubmissionById(deps.db, row.parent_id) : Promise.resolve(null),
     deps.db.all<SubmissionRow>(
       // 古い順（枝の a, b, c… の順番になる）
-      `${SUB_SELECT} WHERE s.parent_id = ? AND s.status = 'visible' ORDER BY s.created_at ASC, s.id ASC LIMIT 100`,
+      `${SUB_SELECT} WHERE s.parent_id = ? AND s.replaced_by IS NULL ORDER BY s.created_at ASC, s.id ASC LIMIT 100`,
       [row.id],
     ),
     videoId
@@ -185,7 +185,11 @@ export async function getDetail(deps: Deps, id: string): Promise<SubmissionDetai
     shareToken: row.share_token,
     rootId: row.root_id,
     parent: parent && parent.status === "visible" ? toSummary(deps.config, parent) : null,
-    children: children.map((c) => toSummary(deps.config, c)),
+    children: children.map((c) =>
+      c.status === "visible"
+        ? { ...toSummary(deps.config, c), hidden: false as const }
+        : removedItem(c, c.status === "deleted" && c.child_count > 0),
+    ),
     hasNext: row.next_id !== null || isFreeTheme(row.theme),
     next: row.next_id !== null ? { id: row.next_id, name: row.next_name! } : null,
     songMoment: videoId && mark ? { url: songMomentUrl(videoId, mark.seconds), seconds: mark.seconds } : null,
@@ -426,27 +430,60 @@ export async function deepestDescendant(db: Db, id: string) {
   return row?.id ?? id;
 }
 
+/**
+ * 一本道の表示用の先端。deepestDescendant と同じ道をたどるが、先端が削除・確認中の絵でもそこまで含める
+ * （消された絵がつながりから黙って消えないように）。同じ深さなら公開中の枝を優先する
+ */
+async function lineageTip(db: Db, id: string) {
+  const row = await db.first<{ id: string }>(
+    `WITH RECURSIVE path(id) AS (
+       SELECT ?
+       UNION ALL
+       SELECT (SELECT c.id FROM submissions c WHERE c.parent_id = path.id AND c.replaced_by IS NULL
+               ORDER BY c.subtree_depth DESC, (c.status = 'visible') DESC, c.id ASC LIMIT 1)
+       FROM path WHERE path.id IS NOT NULL
+     )
+     SELECT s.id FROM path JOIN submissions s ON s.id = path.id ORDER BY s.depth DESC LIMIT 1`,
+    [id],
+  );
+  return row?.id ?? id;
+}
+
+/** 公開していない絵の、つながりでの表示（確認中か削除済みか、穴埋めできるか） */
+function removedItem(r: SubmissionRow, fillable: boolean): LineageItem {
+  return {
+    id: r.id,
+    hidden: true,
+    removed: r.status === "deleted" ? "deleted" : "hidden",
+    pokemon: { id: r.pokemon_id, name: r.pokemon_name },
+    depth: r.depth,
+    fillable,
+  };
+}
+
 export async function getLineage(deps: Deps, id: string): Promise<LineageData | null> {
   const self = await getSubmissionById(deps.db, id);
   if (!self || self.status !== "visible") return null;
-  const leafId = await deepestDescendant(deps.db, id);
+  const leafId = await lineageTip(deps.db, id);
   const rows = await ancestors(deps.db, leafId);
   const currentIndex = rows.findIndex((r) => r.id === id);
-  const last = rows[rows.length - 1];
+  // 続きを描けるかは、最後の公開中の絵で決める（先端が消されていても、その前から続けられる）
+  const last = [...rows].reverse().find((r) => r.status === "visible") ?? rows[rows.length - 1];
   const theme = themeOf(self.theme);
   return {
     theme: { slug: theme.slug, name: theme.name },
     items: rows.map((r, i): LineageItem =>
       r.status === "visible"
         ? { ...toSummary(deps.config, r), hidden: false }
-        : {
-            id: r.id,
-            hidden: true,
-            pokemon: { id: r.pokemon_id, name: r.pokemon_name },
-            depth: r.depth,
-            // 前の絵が公開中（または1匹目）で、まだ埋まっていなければ、ここから穴埋めできる
-            fillable: !r.replaced_by && (i === 0 ? r.parent_id === null : rows[i - 1].status === "visible"),
-          },
+        : removedItem(
+            r,
+            // 削除された絵で、前の絵が公開中（または1匹目）、まだ埋まっておらず、後ろに続きがあれば穴埋めできる。
+            // 通報で確認中の絵は、運営が戻すかもしれないので埋めさせない
+            r.status === "deleted" &&
+              !r.replaced_by &&
+              rows.slice(i + 1).some((x) => x.status === "visible") &&
+              (i === 0 ? r.parent_id === null : rows[i - 1].status === "visible"),
+          ),
     ),
     currentIndex,
     lastHasNext: last.next_id !== null || isFreeTheme(last.theme),
@@ -503,10 +540,10 @@ export async function listContinuations(deps: Deps, ids: string[], since: string
 // ---------- 穴埋め ----------
 
 /**
- * 穴：非表示・削除になった絵のうち、まだ埋まっておらず、前の絵が公開中（または1匹目）で、
+ * 穴：削除された絵（本人または運営が削除）のうち、通報で確認中の絵は含めない。まだ埋まっておらず、前の絵が公開中（または1匹目）で、
  * 後ろに公開中の続きがあるもの（すぐ後ろが穴で、その後ろに続きがある場合も含む）
  */
-const OPEN_HOLE_WHERE = `s.status IN ('hidden', 'deleted') AND s.replaced_by IS NULL
+const OPEN_HOLE_WHERE = `s.status = 'deleted' AND s.replaced_by IS NULL
   AND (s.parent_id IS NULL OR EXISTS (SELECT 1 FROM submissions pa WHERE pa.id = s.parent_id AND pa.status = 'visible'))
   AND (s.child_count > 0 OR EXISTS (
     SELECT 1 FROM submissions c WHERE c.parent_id = s.id AND c.status != 'visible' AND c.replaced_by IS NULL AND c.child_count > 0))`;
@@ -618,6 +655,7 @@ export async function resolvePlacement(
     // 穴埋め：抜けた絵と同じ位置（同じ前の絵・同じ番号）に、同じポケモンを描く
     const row = await getSubmissionById(db, input.fillId);
     if (!row || row.status === "visible") throw new HttpError(404, t("err.notFound7"), "not_found");
+    if (row.status === "hidden") throw new HttpError(409, t("err.underReview"), "under_review");
     if (row.pokemon_id !== input.pokemonId) throw new HttpError(409, t("err.wrongPokemon"), "wrong_pokemon");
     const reported = await db.first(`SELECT 1 FROM reports WHERE submission_id = ? AND reporter_token_hash = ?`, [row.id, input.authorTokenHash]);
     if (reported) throw new HttpError(403, t("err.reporterCannotFill"), "reporter_cannot_fill");

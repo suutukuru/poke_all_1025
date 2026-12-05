@@ -268,11 +268,49 @@ describe("つながり（系譜）", () => {
     const c = await post(ctx, { parentToken: b.body.shareToken, pokemonId: 4 });
     await setStatus(ctx.deps, b.body.id!, "hidden");
     const fromC = (await get(ctx, `/api/s/${c.body.id}/lineage`)).body;
-    expect(fromC.items[1]).toEqual({ id: b.body.id, hidden: true, pokemon: { id: 1, name: "フシギダネ" }, depth: 2, fillable: true });
+    // 通報で確認中の絵は「確認中」の印だけで、代わりに描くことはできない
+    expect(fromC.items[1]).toEqual({ id: b.body.id, hidden: true, removed: "hidden", pokemon: { id: 1, name: "フシギダネ" }, depth: 2, fillable: false });
     expect(fromC.items[1].imageUrl).toBeUndefined();
     const fromA = (await get(ctx, `/api/s/${a.body.id}/lineage`)).body;
     expect(fromA.items.map((it: any) => it.id)).toEqual([a.body.id, b.body.id, c.body.id]);
     expect((await get(ctx, `/api/s/${b.body.id}/lineage`)).status).toBe(404);
+    // 削除されたら穴埋めできる
+    await setStatus(ctx.deps, b.body.id!, "deleted");
+    const after = (await get(ctx, `/api/s/${c.body.id}/lineage`)).body;
+    expect(after.items[1]).toMatchObject({ hidden: true, removed: "deleted", fillable: true });
+  });
+
+  it("確認中の絵は代わりに描けない（運営が戻すことがあるため）", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
+    await post(ctx, { parentToken: b.body.shareToken, pokemonId: 4 });
+    await setStatus(ctx.deps, b.body.id!, "hidden");
+    expect((await get(ctx, "/api/holes")).body.items).toEqual([]);
+    const res = await post(ctx, { fill: b.body.id, pokemonId: 1, anon: anonToken(3) });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("under_review");
+  });
+
+  it("先端の絵が消されても、つながりと枝の一覧に印つきで残り、その前から続きを描ける", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
+    await setStatus(ctx.deps, b.body.id!, "deleted");
+    const fromA = (await get(ctx, `/api/s/${a.body.id}/lineage`)).body;
+    expect(fromA.items.map((it: any) => [it.id, it.hidden, it.removed])).toEqual([
+      [a.body.id, false, undefined],
+      [b.body.id, true, "deleted"],
+    ]);
+    expect(fromA.items[1].fillable).toBe(false); // 続きがないので穴埋めではなく、前の絵から続ける
+    expect(fromA.lastHasNext).toBe(true);
+    const detail = (await get(ctx, `/api/s/${a.body.id}`)).body;
+    expect(detail.children).toEqual([expect.objectContaining({ id: b.body.id, hidden: true, removed: "deleted" })]);
+
+    // 前の絵から描き直すと、同じ深さでは公開中の枝が優先される
+    const b2 = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1, anon: anonToken(2) });
+    const again = (await get(ctx, `/api/s/${a.body.id}/lineage`)).body;
+    expect(again.items.map((it: any) => it.id)).toEqual([a.body.id, b2.body.id]);
   });
 });
 

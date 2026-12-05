@@ -10,6 +10,8 @@ export interface StripItem {
   current?: boolean;
   /** 非表示の絵のうち、描き直して埋められるもの */
   fillable?: boolean;
+  /** 非表示の理由（確認中か削除済みか） */
+  removed?: "hidden" | "deleted";
 }
 
 /** 絵を横に並べてスクロールで見ていく帯。align="end" で最後（いまの絵）が見える位置から始める */
@@ -35,7 +37,7 @@ export function Strip({ items, align = "start", ariaLabel }: { items: StripItem[
             </Link>
           ) : it.imageUrl === null ? (
             <span className="strip-card is-hidden">
-              <span className="strip-thumb">{t("hole.stripHidden")}</span>
+              <span className="strip-thumb">{t(it.removed === "deleted" ? "hole.stripDeleted" : "hole.stripReview")}</span>
               <span className="strip-label">{it.label}</span>
               <span className="strip-name">{it.name}</span>
             </span>

@@ -18,7 +18,7 @@ async function chain(ctx: Ctx, n = 3) {
   return ids;
 }
 
-describe("穴（非表示になった絵）の一覧", () => {
+describe("穴（削除された絵）の一覧", () => {
   it("後ろに続きがある非表示の絵だけが穴になり、前後の絵と一緒に出る", async () => {
     const ctx = setup();
     const [a, b, c] = await chain(ctx);
@@ -39,8 +39,8 @@ describe("穴（非表示になった絵）の一覧", () => {
   it("穴が続いているときは前側の穴だけを出し、埋めると次の穴が出る", async () => {
     const ctx = setup();
     const [, b, c] = await chain(ctx, 4);
-    await setStatus(ctx.deps, c.id, "hidden");
-    await setStatus(ctx.deps, b.id, "hidden");
+    await setStatus(ctx.deps, c.id, "deleted");
+    await setStatus(ctx.deps, b.id, "deleted");
     expect((await get(ctx, "/api/holes")).body.items.map((h: any) => h.id)).toEqual([b.id]);
     const filled = await post(ctx, { fill: b.id, pokemonId: 1 });
     expect(filled.body.filled).toBe(true);
@@ -54,7 +54,7 @@ describe("穴埋め", () => {
   it("埋めた絵が同じ位置に入り、後ろの続きを引き継ぐ。古いリンクは代わりの絵を開く", async () => {
     const ctx = setup();
     const [a, b, c] = await chain(ctx);
-    await setStatus(ctx.deps, b.id, "hidden");
+    await setStatus(ctx.deps, b.id, "deleted");
     expect(row(ctx, a.id).child_count).toBe(0);
 
     const f = await post(ctx, { fill: b.id, pokemonId: 1, anon: anonToken(9) });
@@ -84,7 +84,7 @@ describe("穴埋め", () => {
   it("先に埋められていたら、あとの人の絵はふつうの枝になる", async () => {
     const ctx = setup();
     const [a, b, c] = await chain(ctx);
-    await setStatus(ctx.deps, b.id, "hidden");
+    await setStatus(ctx.deps, b.id, "deleted");
     const first = await post(ctx, { fill: b.id, pokemonId: 1 });
     const second = await post(ctx, { fill: b.id, pokemonId: 1 });
     expect(second.status).toBe(201);
@@ -97,7 +97,7 @@ describe("穴埋め", () => {
   it("1匹目の穴を埋めると、新しい1匹目になる", async () => {
     const ctx = setup();
     const [a, b] = await chain(ctx, 2);
-    await setStatus(ctx.deps, a.id, "hidden");
+    await setStatus(ctx.deps, a.id, "deleted");
     expect((await get(ctx, "/api/holes")).body.items[0]).toMatchObject({ id: a.id, before: null });
     const f = await post(ctx, { fill: a.id, pokemonId: 25 });
     expect(f.body.filled).toBe(true);
@@ -113,7 +113,7 @@ describe("穴埋め", () => {
       { method: "POST", body: JSON.stringify({ reason: "spam" }), headers: { "Content-Type": "application/json", "X-Anon-Token": anonToken(5) } },
       {} as Env,
     );
-    await setStatus(ctx.deps, b.id, "hidden");
+    await setStatus(ctx.deps, b.id, "deleted");
     expect((await post(ctx, { fill: b.id, pokemonId: 4 })).body.code).toBe("wrong_pokemon");
     expect((await post(ctx, { fill: b.id, pokemonId: 1, anon: anonToken(5) })).body.code).toBe("reporter_cannot_fill");
 
@@ -126,7 +126,7 @@ describe("穴埋め", () => {
   it("埋めたあとに元の絵を戻すと、続きのない枝として戻る", async () => {
     const ctx = setup();
     const [a, b, c] = await chain(ctx);
-    await setStatus(ctx.deps, b.id, "hidden");
+    await setStatus(ctx.deps, b.id, "deleted");
     const f = await post(ctx, { fill: b.id, pokemonId: 1 });
     await setStatus(ctx.deps, b.id, "visible");
     expect(row(ctx, b.id)).toMatchObject({ status: "visible", child_count: 0, parent_id: a.id });
@@ -137,7 +137,7 @@ describe("穴埋め", () => {
   it("埋める前に元の絵を戻せば、元の位置に戻る", async () => {
     const ctx = setup();
     const [, b, c] = await chain(ctx);
-    await setStatus(ctx.deps, b.id, "hidden");
+    await setStatus(ctx.deps, b.id, "deleted");
     await setStatus(ctx.deps, b.id, "visible");
     expect(row(ctx, c.id).parent_id).toBe(b.id);
     expect((await get(ctx, "/api/holes")).body.items).toEqual([]);

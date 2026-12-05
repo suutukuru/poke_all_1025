@@ -35,7 +35,8 @@ export interface SubmissionDetail extends SubmissionSummary {
   shareToken: string;
   rootId: string;
   parent: SubmissionSummary | null;
-  children: SubmissionSummary[];
+  /** 公開中の枝と、消された枝（印つき） */
+  children: LineageItem[];
   hasNext: boolean;
   /** 次に描くポケモン（最後のポケモンなら null） */
   next: PokemonRef | null;
@@ -170,7 +171,15 @@ export interface PublicConfig {
 /** リレーのつながり上の1枚。非表示の絵は画像を出さない */
 export type LineageItem =
   | (SubmissionSummary & { hidden: false })
-  | { id: string; hidden: true; pokemon: PokemonRef; depth: number; fillable: boolean };
+  | {
+      id: string;
+      hidden: true;
+      /** hidden：通報を受けて確認中（運営が戻すことがある）、deleted：本人か運営が削除した */
+      removed: "hidden" | "deleted";
+      pokemon: PokemonRef;
+      depth: number;
+      fillable: boolean;
+    };
 
 /** 穴：非表示・削除になった絵のうち、後ろに続きがあって、別の人が描き直して埋められるもの */
 export interface HoleSummary {

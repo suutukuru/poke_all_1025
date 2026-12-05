@@ -31,7 +31,8 @@ export function ChainPage() {
 
   if (error) return <ErrorView message={error.message} status={error.status} />;
   if (!data) return <Loading />;
-  const last = data.items[data.items.length - 1];
+  // 続きは最後の公開中の絵から（先端の絵が消されていても、その前から続けられる）
+  const last = [...data.items].reverse().find((it) => !it.hidden) ?? data.items[data.items.length - 1];
 
   return (
     <div className="chain">
@@ -68,7 +69,7 @@ export function ChainPage() {
                   </Link>
                 </div>
               ) : it.hidden ? (
-                <div className="chain-img is-hidden">{t("chainPage.hidden")}</div>
+                <div className="chain-img is-hidden">{t(it.removed === "deleted" ? "chainPage.deleted" : "chainPage.hidden")}</div>
               ) : (
                 <Link to={`/s/${it.id}`}>
                   <img className="chain-img" src={it.imageUrl} alt={t("common.drawingAlt", { name: it.pokemon.name })} loading="lazy" width={512} height={512} />

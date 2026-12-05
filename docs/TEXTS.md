@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 402 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 405 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -19,7 +19,7 @@
 - [ヘッダー・フッター](#ヘッダーフッター)（9）
 - [共有](#共有)（11）
 - [通報](#通報)（13）
-- [穴埋め](#穴埋め)（9）
+- [穴埋め](#穴埋め)（10）
 - [ポケモンを選ぶ（自由モード）](#ポケモンを選ぶ自由モード)（4）
 - [モードを選ぶ](#モードを選ぶ)（7）
 - [注目のバトン（ホーム上部）](#注目のバトンホーム上部)（7）
@@ -32,14 +32,14 @@
 - [お絵描き画面](#お絵描き画面)（22）
 - [ホーム](#ホーム)（19）
 - [投稿できました](#投稿できました)（22）
-- [バトンのつながり（大きく見る）](#バトンのつながり大きく見る)（15）
+- [バトンのつながり（大きく見る）](#バトンのつながり大きく見る)（16）
 - [絵の詳細](#絵の詳細)（12）
 - [ポケモン別](#ポケモン別)（7）
 - [ずかん](#ずかん)（9）
 - [一覧（迷子のバトン・最近の投稿）](#一覧迷子のバトン最近の投稿)（3）
 - [遊び方](#遊び方)（28）
 - [よくある質問](#よくある質問)（28）
-- [エラーメッセージ（サーバー）](#エラーメッセージサーバー)（47）
+- [エラーメッセージ（サーバー）](#エラーメッセージサーバー)（48）
 - [検索・SNSの表示（タイトルと説明文）](#検索snsの表示タイトルと説明文)（21）
 
 ## 共通
@@ -151,9 +151,10 @@
 | `hole.missing` | #{depth}「<b>{name}</b>」が抜けています | HoleCard |
 | `hole.fillButton` | 「{name}」を描いて埋める | HoleCard |
 | `hole.pinch` | 代打 | HoleCard |
-| `hole.pinchTitle` | 見られなくなった絵の代わりに描かれた絵 | HoleCard |
+| `hole.pinchTitle` | 削除された絵の代わりに描かれた絵 | HoleCard |
 | `hole.stripFill` | ？ 埋める | Strip |
-| `hole.stripHidden` | 非表示 | Strip |
+| `hole.stripReview` | 確認中 | Strip |
+| `hole.stripDeleted` | 削除済み | Strip |
 
 ## ポケモンを選ぶ（自由モード）
 
@@ -340,7 +341,7 @@
 | `homePage.recent` | 最近の投稿 | HomePage, ListPage |
 | `homePage.recentEmpty` | まだ投稿がありません。最初の1枚を描こう！ | HomePage |
 | `homePage.holes` | 穴があいたバトン | HomePage, ListPage |
-| `homePage.holesNote` | 途中の絵が見られなくなったバトンです。抜けたポケモンを描いて、つなぎ直そう。 | HomePage |
+| `homePage.holesNote` | 途中の絵が削除されたバトンです。抜けたポケモンを描いて、つなぎ直そう。 | HomePage |
 | `homePage.batons` | 迷子のバトン | HomePage |
 | `homePage.batonsNote` | しばらく続きが描かれていないバトンです。誰でも続きを描けます。 | HomePage |
 | `homePage.batonsEmpty` | 迷子のバトンはありません | HomePage, ListPage |
@@ -357,7 +358,7 @@
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
 | `donePage.title` | 投稿できました | DonePage |
-| `donePage.textFilled` | 見られなくなっていた「{name}」を代わりに描いたよ！バトンがまたつながった👇 | DonePage |
+| `donePage.textFilled` | 削除されていた「{name}」を代わりに描いたよ！バトンがまたつながった👇 | DonePage |
 | `donePage.textNext` | 「{name}」を描いたよ！次は「{next}」！続きを描いてつなごう👇 | DonePage |
 | `donePage.textFree` | 「{name}」を描いたよ！次はなんでもOK、好きなポケモンを描いてつなごう👇 | DonePage |
 | `donePage.textGoal` | 「{name}」を描いたよ！ | DonePage |
@@ -388,9 +389,10 @@
 | `chainPage.lead` | 最初の絵から順に <b>{n}匹</b>。枝分かれしているところは、いちばん先まで続いている枝をたどっています。 | ChainPage |
 | `chainPage.jump` | 見ていた絵へ ↓ | ChainPage |
 | `chainPage.here` | 見ていた絵 | ChainPage |
-| `chainPage.lost` | この絵は見られなくなりました | ChainPage |
+| `chainPage.lost` | この絵は削除されました | ChainPage |
 | `chainPage.fill` | 「{name}」を描いて穴を埋める | ChainPage |
-| `chainPage.hidden` | この絵は非表示になっています | ChainPage |
+| `chainPage.hidden` | この絵は通報を受けて確認中です | ChainPage |
+| `chainPage.deleted` | この絵は削除されました | ChainPage |
 | `chainPage.ongoing` | このバトンはまだ続いています。 | ChainPage |
 | `chainPage.drawNext` | 「{name}」の続きを描く | ChainPage |
 | `chainPage.goal` | 🏁 最後のポケモンまでたどり着いたバトンです！ | ChainPage |
@@ -448,7 +450,7 @@
 | --- | --- | --- |
 | `listPage.batonsLead` | しばらく続きが描かれていないバトンです。絵を開いて、画面の下のボタンから続きを描けます。 | ListPage |
 | `listPage.recentEmpty` | まだ投稿がありません | ListPage |
-| `listPage.holesNote` | 途中の絵が見られなくなったバトンです。抜けたポケモンを描くと、その絵の代わりに入ってバトンがまたつながります。 | ListPage |
+| `listPage.holesNote` | 途中の絵が削除されたバトンです。抜けたポケモンを描くと、その絵の代わりに入ってバトンがまたつながります。 | ListPage |
 
 ## 遊び方
 
@@ -458,7 +460,7 @@
 | `about.heading` | {site} の遊び方 | GuidePages |
 | `about.intro` | {site}は、ポケモンを1匹ずつ手描きして、次の人へわたしていく「お絵描きバトン」です。スマホでもパソコンでも、ブラウザだけで遊べます。 | GuidePages |
 | `about.step1` | 1. バトンを選ぶ | GuidePages |
-| `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないバトンや、途中の絵が見られなくなって穴があいたバトンは「<batons>迷子のバトン</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages |
+| `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないバトンや、途中の絵が削除されて穴があいたバトンは「<batons>迷子のバトン</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages |
 | `about.step1New` | 新しくバトンを始めるときは、ホームの「さいしょからはじめる」から1匹目を描きます。 | GuidePages |
 | `about.step2` | 2. 絵を描く | GuidePages |
 | `about.step2Body` | お題のポケモンを、思い出しながら描いてみましょう。時間制限はありません。描きかけの絵はブラウザに自動で保存されるので、ページを閉じても続きから描けます。 | GuidePages |
@@ -504,9 +506,9 @@
 | `faq.updates.q` | 自分の絵に続きが描かれたか知りたい | GuidePages |
 | `faq.updates.a` | 投稿したときと同じブラウザでサイトを開くと、ページの上に「あなたの絵に続きが描かれました」と表示されます。 | GuidePages |
 | `faq.hidden.q` | 絵が見られなくなりました（「非表示」になっています） | GuidePages |
-| `faq.hidden.a` | その絵を見た人の数に対して通報が一定の割合をこえると、自動で非表示になります。運営者が確認して、問題がなければもとに戻します。 | GuidePages |
+| `faq.hidden.a` | その絵を見た人の数に対して通報が一定の割合をこえると、自動で非表示になります。運営者が確認して、問題がなければもとに戻します。確認中の絵は、つながりに「確認中」と表示され、ほかの人が代わりに描くことはできません。 | GuidePages |
 | `faq.hole.q` | バトンの途中に「？」の穴があいています | GuidePages |
-| `faq.hole.a` | 途中の絵が見られなくなったところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。穴があいたバトンは<batons>迷子のバトン</batons>のページにまとまっています。 | GuidePages |
+| `faq.hole.a` | 途中の絵が削除されたところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。穴があいたバトンは<batons>迷子のバトン</batons>のページにまとまっています。 | GuidePages |
 | `faq.nickname.q` | ニックネームは必要ですか？ | GuidePages |
 | `faq.nickname.a` | なくても投稿できます。ニックネームを入れない場合は「名無し」と表示されます。本名は入れないでください。 | GuidePages |
 | `faq.stream.q` | 配信や動画で使ってもいいですか？ | GuidePages |
@@ -548,6 +550,7 @@
 | `err.reporterCannotFill` | 通報した絵の穴は、ほかの人に埋めてもらいましょう | relay |
 | `err.parentUnavailable` | 前の絵が見られなくなっているため、この穴は埋められません | relay |
 | `err.parentUnavailable2` | このバトンは無効になっています | relay |
+| `err.underReview` | この絵は通報を受けて確認中のため、まだ代わりに描くことはできません | relay |
 | `err.badPokemon` | ポケモンを選んでください | relay |
 | `err.postLimit` | たくさん描いてくれてありがとう！ 少し休んで、1時間ほどしてからまた投稿してください | relay |
 | `err.postLimit2` | この回線からの投稿が多すぎます。1時間ほどしてからまた投稿してください | relay |
