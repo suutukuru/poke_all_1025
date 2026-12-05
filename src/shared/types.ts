@@ -242,3 +242,24 @@ export interface SongMarksData {
   videoId: string;
   items: SongMarkRow[];
 }
+
+/** 1日のまとめ（紹介画像に使う） */
+export interface DailyData {
+  /** 日本時間の日付 YYYY-MM-DD */
+  date: string;
+  /** 前の日・次の日（まとめを見られる範囲の外なら null） */
+  prev: string | null;
+  next: string | null;
+  /** その日に投稿されて、今も公開中の絵の数 */
+  count: number;
+  /** その日に描いた人の数 */
+  people: number;
+  /** その日の絵から選んだもの（いいねの多い順、最大9枚。通報のついた絵は入れない） */
+  items: SubmissionSummary[];
+  /** 今いちばん長いバトン */
+  longest: { length: number; themeName: string } | null;
+  /** 1枚以上描かれたポケモンの数 */
+  progress: { posted: number; total: number };
+  /** 代わりを募集している穴の数 */
+  holes: number;
+}

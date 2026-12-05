@@ -54,7 +54,7 @@ export function columnsFor(count: number) {
   return 6;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     // 別ドメイン（R2 の画像用ドメインなど）でも書き出せるように。CORS がなければ読めないので「？」にする
@@ -65,7 +65,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function fit(c: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, minSize: number, weight = 800) {
+export function fit(c: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, minSize: number, weight = 800) {
   let size = maxSize;
   for (; size > minSize; size -= 1) {
     c.font = `${weight} ${size}px ${FONT}`;

@@ -228,6 +228,9 @@ export function AdminPage() {
       <p>
         <Link to="/admin/marks" className="btn btn-small btn-ghost">
           ♪ 曲のタイミング記録（ポケモンが呼ばれる瞬間）
+        </Link>{" "}
+        <Link to="/daily" className="btn btn-small btn-ghost">
+          📅 きのうのまとめ（紹介画像）
         </Link>
       </p>
 

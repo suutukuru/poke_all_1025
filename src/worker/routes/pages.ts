@@ -5,6 +5,7 @@ import type { AppConfig } from "../env";
 import { isFreeTheme, regionOf } from "../../shared/themes";
 import { getPokemon, getSubmissionById, getSubmissionByToken, imageUrl, ogpKey, resolveReplacement } from "../services/relay";
 import { IMAGE_BROWSER_TTL, IMAGE_EDGE_TTL } from "../adapters/storage";
+import { resolveDailyDate } from "../services/daily";
 import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
 import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
 import { STATIC_PATHS, siteOrigin } from "./seo";
@@ -120,6 +121,16 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
         canonical: `/p/${p.id}`,
       };
     }
+  }
+  if ((m = path.match(/^\/daily(?:\/(\d{4}-\d{2}-\d{2}))?\/?$/))) {
+    const date = resolveDailyDate(c.var.deps, m[1]);
+    if (!date) return { ...base, noindex: true };
+    const [, mo, d] = date.split("-").map(Number);
+    return {
+      title: `${t("daily.title", { m: mo, d })} — ${site}`,
+      description: t("meta.dailyDesc", { m: mo, d, site }),
+      noindex: true,
+    };
   }
   if (/^\/(admin|me)|\/done\/?$|\/draw\/?$|\/fill\/?$/.test(path)) return { ...base, noindex: true };
   const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;

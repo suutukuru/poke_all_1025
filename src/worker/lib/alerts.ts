@@ -2,6 +2,7 @@
 import type { Deps } from "../env";
 import { countRateLimit } from "../services/relay";
 import { sendWebhook } from "./notify";
+import { addDays, getDaily, jstDate } from "../services/daily";
 
 /** エラー通知は10分に1回まで（続けて起きたぶんは件数だけ次の通知に載せる） */
 export const ERROR_NOTIFY_WINDOW_SEC = 600;
@@ -45,4 +46,24 @@ export async function checkStorage(deps: Deps) {
         : "管理画面の「R2 へ移す」で、D1 に残っている画像を移してください"),
   );
   return rate;
+}
+
+/**
+ * 毎日の定期実行で、前の日のまとめ（紹介画像のページ）を知らせる。投稿がなかった日は送らない。
+ * 開いて「画像を作る」→ そのまま X などに投稿できる
+ */
+export async function notifyDaily(deps: Deps) {
+  const url = deps.config.notifyWebhookUrl;
+  if (!url) return null;
+  const date = addDays(jstDate(deps.now()), -1);
+  const d = await getDaily(deps, date);
+  if (d.count === 0) return null;
+  const [, m, day] = date.split("-").map(Number);
+  const page = deps.config.siteOrigin ? `${deps.config.siteOrigin}/daily/${date}` : `/daily/${date}（変数 SITE_ORIGIN を入れるとリンクになります）`;
+  const msg =
+    `📅 ${m}月${day}日のまとめ：${d.count}枚・${d.people}人` +
+    (d.holes > 0 ? `・代わりを募集中の穴 ${d.holes}か所` : "") +
+    `\n紹介画像：${page}`;
+  await sendWebhook(url, msg);
+  return msg;
 }

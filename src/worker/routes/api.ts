@@ -33,6 +33,7 @@ import {
   toSummary,
 } from "../services/relay";
 import { edgeCached } from "../lib/http";
+import { getDaily, resolveDailyDate } from "../services/daily";
 import { notifyLater } from "../lib/notify";
 import { ANON_TOKEN_RE, SHARE_TOKEN_RE, ULID_RE, hashWithPepper } from "../lib/ids";
 import { CONTENT_TYPES, validateImage } from "../lib/image";
@@ -205,6 +206,15 @@ api.get("/s/:id/lineage", (c) =>
 );
 
 /** 穴があいたリレー（削除された絵を描き直して埋める。通報で確認中の絵は含めない） */
+/** 1日のまとめ（紹介画像）。date がなければ前の日 */
+api.get("/daily", (c) =>
+  edgeCached(c, LIST_TTL, async () => {
+    const date = resolveDailyDate(c.var.deps, c.req.query("date"));
+    if (!date) throw new HttpError(404, t("err.dailyNotFound"), "not_found");
+    return c.json(await getDaily(c.var.deps, date));
+  }),
+);
+
 api.get("/holes", (c) => edgeCached(c, LIST_TTL, async () => c.json({ items: await listHoles(c.var.deps, 48) })));
 
 /** 穴埋めで描くときのお題 */

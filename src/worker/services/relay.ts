@@ -76,7 +76,7 @@ export class HttpError extends Error {
 
 const SUB_COLS = `s.*, p.name AS pokemon_name, p."order" AS pokemon_order,
   ${nextExpr("id")} AS next_id, ${nextExpr("name")} AS next_name`;
-const SUB_SELECT = `SELECT ${SUB_COLS} FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id`;
+export const SUB_SELECT = `SELECT ${SUB_COLS} FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id`;
 
 export const ogpKey = (id: string) => `o/${id}.jpg`;
 export const imageKeyFor = (id: string, ext: "webp" | "png" | "jpg") => `s/${id}.${ext}`;
@@ -543,7 +543,7 @@ export async function listContinuations(deps: Deps, ids: string[], since: string
  * 穴：削除された絵（本人または運営が削除）のうち、通報で確認中の絵は含めない。まだ埋まっておらず、前の絵が公開中（または1匹目）で、
  * 後ろに公開中の続きがあるもの（すぐ後ろが穴で、その後ろに続きがある場合も含む）
  */
-const OPEN_HOLE_WHERE = `s.status = 'deleted' AND s.replaced_by IS NULL
+export const OPEN_HOLE_WHERE = `s.status = 'deleted' AND s.replaced_by IS NULL
   AND (s.parent_id IS NULL OR EXISTS (SELECT 1 FROM submissions pa WHERE pa.id = s.parent_id AND pa.status = 'visible'))
   AND (s.child_count > 0 OR EXISTS (
     SELECT 1 FROM submissions c WHERE c.parent_id = s.id AND c.status != 'visible' AND c.replaced_by IS NULL AND c.child_count > 0))`;

@@ -4,7 +4,7 @@ import { DbStorage, MigratingStorage, R2Storage } from "./adapters/storage";
 import { parseConfig, type Deps, type Env } from "./env";
 import { verifyTurnstileToken } from "./lib/turnstile";
 import { pruneRateLimits } from "./services/relay";
-import { checkStorage } from "./lib/alerts";
+import { checkStorage, notifyDaily } from "./lib/alerts";
 
 function makeDeps(env: Env): Deps {
   const config = parseConfig(env);
@@ -38,5 +38,7 @@ export default {
     ctx.waitUntil(pruneRateLimits(deps).then(() => undefined));
     // 画像の保存容量が上限の8割を超えたら通知する（毎日1回）
     ctx.waitUntil(checkStorage(deps).then(() => undefined, (e) => console.error("容量の確認に失敗しました", e)));
+    // 前の日のまとめ（紹介画像のページ）を知らせる
+    ctx.waitUntil(notifyDaily(deps).then(() => undefined, (e) => console.error("まとめの通知に失敗しました", e)));
   },
 } satisfies ExportedHandler<Env>;

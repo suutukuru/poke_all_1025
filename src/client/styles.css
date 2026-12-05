@@ -518,3 +518,9 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .updates-list a { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: .9rem; }
 .updates-list img { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: #fff; flex: 0 0 auto; }
 .updates-list small { font-weight: 500; color: var(--muted); }
+
+/* 1日のまとめ */
+.daily-nav { display: flex; justify-content: space-between; margin: 0 0 8px; font-weight: 700; }
+.daily-stats { font-weight: 800; font-size: 1.1rem; }
+.daily-image img { width: 100%; max-width: 540px; height: auto; display: block; margin: 0 auto 10px; border-radius: 12px; border: 2px solid var(--ink); }
+.daily-link { margin: 4px 0 12px; font-weight: 700; }

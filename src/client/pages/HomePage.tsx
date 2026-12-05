@@ -51,6 +51,11 @@ export function HomePage() {
           {t("homePage.recent")} <Link to="/recent" className="more">{t("common.loadMore")}</Link>
         </h3>
         <SubmissionGrid items={data.recent} empty={t("homePage.recentEmpty")} />
+        {data.recent.length > 0 && (
+          <p className="daily-link">
+            <Link to="/daily">{t("daily.link")}</Link>
+          </p>
+        )}
       </section>
 
       {data.holes.length > 0 && (

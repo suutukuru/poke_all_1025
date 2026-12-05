@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 508 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 528 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -40,9 +40,10 @@
 - [一覧（迷子のバトン・最近の投稿）](#一覧迷子のバトン最近の投稿)（3）
 - [遊び方](#遊び方)（28）
 - [よくある質問](#よくある質問)（28）
+- [1日のまとめ（紹介画像）](#1日のまとめ紹介画像)（18）
 - [利用規約・プライバシーポリシー](#利用規約プライバシーポリシー)（77）
-- [エラーメッセージ（サーバー）](#エラーメッセージサーバー)（48）
-- [検索・SNSの表示（タイトルと説明文）](#検索snsの表示タイトルと説明文)（23）
+- [エラーメッセージ（サーバー）](#エラーメッセージサーバー)（49）
+- [検索・SNSの表示（タイトルと説明文）](#検索snsの表示タイトルと説明文)（24）
 
 ## 共通
 
@@ -247,16 +248,16 @@
 | `chainImg.make` | 画像を作る（{n}匹） | ChainImageButton |
 | `chainImg.range` | {from}〜{to}匹目 | ChainImageButton |
 | `chainImg.loading` | 絵を読み込み中… {done} / {total} | ChainImageButton |
-| `chainImg.failed` | 画像を作れませんでした | ChainImageButton |
-| `chainImg.failedMemory` | 画像を作れませんでした（端末のメモリが足りない可能性があります） | chainImage |
+| `chainImg.failed` | 画像を作れませんでした | ChainImageButton, DailyPage |
+| `chainImg.failedMemory` | 画像を作れませんでした（端末のメモリが足りない可能性があります） | chainImage, dailyImage |
 | `chainImg.title` | 画像にしてシェア | ChainImageButton |
 | `chainImg.allNote` | 全部まとめた1枚は、絵が小さくなります。 | ChainImageButton |
 | `chainImg.busy` | 作成中… | ChainImageButton |
 | `chainImg.alt` | バトンのつながり（{label}）の画像 | ChainImageButton |
 | `chainImg.tooBig` | 大きな画像なので、X には載らないことがあります（保存はできます）。 | ChainImageButton |
-| `chainImg.share` | シェアする | ChainImageButton |
-| `chainImg.save` | 保存する | ChainImageButton |
-| `chainImg.postX` | X に投稿（画像は保存してから添付してください） | ChainImageButton |
+| `chainImg.share` | シェアする | ChainImageButton, DailyPage |
+| `chainImg.save` | 保存する | ChainImageButton, DailyPage |
+| `chainImg.postX` | X に投稿（画像は保存してから添付してください） | ChainImageButton, DailyPage |
 | `chainImg.memoryTag` | ・うろ覚え | chainImage, export |
 | `chainImg.rangeParen` | （{from}〜{to}匹目） | chainImage |
 | `chainImg.headGoal` | {n}匹つながってゴール！ | chainImage |
@@ -549,6 +550,29 @@
 | `faq.ads.q` | 広告が出るのはなぜですか？ | GuidePages |
 | `faq.ads.a` | サーバーなどの運営費をまかなうためです。絵を描いている最中の画面や、通報があった絵のページなどには広告を出していません。 | GuidePages |
 
+## 1日のまとめ（紹介画像）
+
+| キー | 文言 | 使っている場所 |
+| --- | --- | --- |
+| `daily.title` | {m}月{d}日のバトン | DailyPage, pages |
+| `daily.prev` | ← 前の日 | DailyPage |
+| `daily.next` | 次の日 → | DailyPage |
+| `daily.none` | この日は新しい絵がありませんでした。 | DailyPage |
+| `daily.stats` | この日は{people}人が、{n}枚の絵をつなぎました。 | DailyPage |
+| `daily.picks` | この日の人気の絵 | DailyPage |
+| `daily.more` | 最近の絵をもっと見る | DailyPage |
+| `daily.making` | 紹介画像を作っています… | DailyPage |
+| `daily.alt` | {m}月{d}日のまとめの画像 | DailyPage |
+| `daily.shareText` | {m}月{d}日は{n}枚の絵がつながりました！ | DailyPage |
+| `daily.dateTag` | {m}月{d}日のバトン | dailyImage |
+| `daily.imgHead` | {n}枚の絵がつながりました！ | dailyImage |
+| `daily.imgPeople` | {n}人が参加 | dailyImage |
+| `daily.imgLongest` | いちばん長いバトン {n}匹 | dailyImage |
+| `daily.imgProgress` | 描かれたポケモン {posted}/{total} | dailyImage |
+| `daily.imgHoles` | 代わりに描いてくれる人を募集中の穴が {n}か所あります | dailyImage |
+| `daily.imgFoot` | 前の人の絵の続きを描いて、みんなで1025匹つなごう | dailyImage |
+| `daily.link` | 📅 きのうのまとめ（紹介画像） | HomePage |
+
 ## 利用規約・プライバシーポリシー
 
 | キー | 文言 | 使っている場所 |
@@ -642,6 +666,7 @@
 | `err.notFound3` | この絵は見られなくなりました | api |
 | `err.notFound4` | このバトンは見つからないか、無効になっています | api |
 | `err.chainEnd` | このバトンはゴールに到達しています | api, relay |
+| `err.dailyNotFound` | この日のまとめは見られません | api |
 | `err.notFound5` | 投稿が見つかりません | api, relay |
 | `err.replaced` | この絵は見られなくなり、別の人が描き直しました | api |
 | `err.notFound6` | 投稿が見つからないか、非表示になっています | api |
@@ -693,6 +718,7 @@
 | `meta.goalTitle` | 「{name}」でゴール！ | pages |
 | `meta.shareDescNext` | 「{name}」からバトンが届きました。次は「{next}」を描いてつなごう！目標は1025匹。 | pages |
 | `meta.shareDescGoal` | 「{name}」まで、1025匹つながりました！ | pages |
+| `meta.dailyDesc` | {m}月{d}日に{site}で描かれた絵のまとめ。 | pages |
 | `meta.holeTitle` | {depth}匹目の「{name}」を描いてくれる人を探しています | pages |
 | `meta.holeDesc` | バトンの{depth}匹目「{name}」の絵が抜けています。代わりに描いて、とぎれたバトンをつなげてください。 | pages |
 | `meta.byNickname` | {nickname}さんが | pages |

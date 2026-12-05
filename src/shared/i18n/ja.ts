@@ -422,6 +422,26 @@ export const ja = {
   "faq.ads.a": "サーバーなどの運営費をまかなうためです。絵を描いている最中の画面や、通報があった絵のページなどには広告を出していません。",
 
 
+  // ## 1日のまとめ（紹介画像）
+  "daily.title": "{m}月{d}日のバトン",
+  "daily.prev": "← 前の日",
+  "daily.next": "次の日 →",
+  "daily.none": "この日は新しい絵がありませんでした。",
+  "daily.stats": "この日は{people}人が、{n}枚の絵をつなぎました。",
+  "daily.picks": "この日の人気の絵",
+  "daily.more": "最近の絵をもっと見る",
+  "daily.making": "紹介画像を作っています…",
+  "daily.alt": "{m}月{d}日のまとめの画像",
+  "daily.shareText": "{m}月{d}日は{n}枚の絵がつながりました！",
+  "daily.dateTag": "{m}月{d}日のバトン",
+  "daily.imgHead": "{n}枚の絵がつながりました！",
+  "daily.imgPeople": "{n}人が参加",
+  "daily.imgLongest": "いちばん長いバトン {n}匹",
+  "daily.imgProgress": "描かれたポケモン {posted}/{total}",
+  "daily.imgHoles": "代わりに描いてくれる人を募集中の穴が {n}か所あります",
+  "daily.imgFoot": "前の人の絵の続きを描いて、みんなで1025匹つなごう",
+  "daily.link": "📅 きのうのまとめ（紹介画像）",
+
   // ## 利用規約・プライバシーポリシー
   "terms.title": "利用規約",
   "terms.intro": "この利用規約（以下「本規約」といいます）は、「{site}」（以下「本サイト」といいます）の利用条件を定めるものです。本サイトを利用する方（以下「利用者」といいます）は、本規約に同意したうえで本サイトを利用するものとします。本サイトに絵を投稿した時点で、本規約に同意したものとみなします。",
@@ -509,6 +529,7 @@ export const ja = {
   "err.notFound3": "この絵は見られなくなりました",
   "err.notFound4": "このバトンは見つからないか、無効になっています",
   "err.chainEnd": "このバトンはゴールに到達しています",
+  "err.dailyNotFound": "この日のまとめは見られません",
   "err.notFound5": "投稿が見つかりません",
   "err.replaced": "この絵は見られなくなり、別の人が描き直しました",
   "err.notFound6": "投稿が見つからないか、非表示になっています",
@@ -557,6 +578,7 @@ export const ja = {
   "meta.goalTitle": "「{name}」でゴール！",
   "meta.shareDescNext": "「{name}」からバトンが届きました。次は「{next}」を描いてつなごう！目標は1025匹。",
   "meta.shareDescGoal": "「{name}」まで、1025匹つながりました！",
+  "meta.dailyDesc": "{m}月{d}日に{site}で描かれた絵のまとめ。",
   "meta.holeTitle": "{depth}匹目の「{name}」を描いてくれる人を探しています",
   "meta.holeDesc": "バトンの{depth}匹目「{name}」の絵が抜けています。代わりに描いて、とぎれたバトンをつなげてください。",
   "meta.byNickname": "{nickname}さんが",
