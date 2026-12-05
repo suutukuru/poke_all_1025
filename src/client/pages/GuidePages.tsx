@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { config } from "../config";
 import { useTitle } from "../hooks";
 import { Rich, t, type MessageKey } from "../i18n";
-import { DISCLAIMER, HASHTAG } from "../../shared/constants";
+import { DISCLAIMER } from "../../shared/constants";
 import { THEME_LIST } from "../../shared/themes";
 
 /** 文中のリンクやタグ（<batons>…</batons> など）を、実際のリンクにする */
@@ -15,7 +15,6 @@ export const LINK_TAGS: Record<string, (s: string) => ReactNode> = {
   faq: (s) => <Link to="/faq">{s}</Link>,
   about: (s) => <Link to="/about">{s}</Link>,
   contact: (s) => <Link to="/terms#contact">{s}</Link>,
-  streamers: (s) => <Link to="/streamers">{s}</Link>,
 };
 
 /** 遊び方と運営者情報 */
@@ -72,9 +71,6 @@ export function AboutPage() {
       <p>
         <Rich k="about.more" tags={LINK_TAGS} />
       </p>
-      <p>
-        <Rich k="about.streamers" tags={LINK_TAGS} />
-      </p>
 
       <h2 id="operator">{t("about.operator")}</h2>
       <p>{t("about.operatorBody", { site })}</p>
@@ -109,41 +105,3 @@ export function FaqPage() {
   );
 }
 
-/** 配信者・動画投稿者の方へ */
-export function StreamersPage() {
-  useTitle(`${t("streamers.title")} — ${config.siteName}`);
-  const site = config.siteName;
-  const list = (keys: MessageKey[]) => (
-    <ul>
-      {keys.map((k) => (
-        <li key={k}>
-          <Rich k={k} tags={LINK_TAGS} vars={{ site, tag: HASHTAG }} />
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <article className="panel prose">
-      <h1>{t("streamers.title")}</h1>
-      <p>
-        <Rich k="streamers.lead" tags={LINK_TAGS} vars={{ site }} />
-      </p>
-
-      <h2>{t("streamers.ok")}</h2>
-      {list(["streamers.ok1", "streamers.ok2", "streamers.ok3"])}
-
-      <h2>{t("streamers.ask")}</h2>
-      {list(["streamers.ask1", "streamers.ask2", "streamers.ask3", "streamers.ask4"])}
-
-      <h2>{t("streamers.ideas")}</h2>
-      {list(["streamers.idea1", "streamers.idea2", "streamers.idea3", "streamers.idea4"])}
-
-      <h2>{t("streamers.tips")}</h2>
-      {list(["streamers.tip1", "streamers.tip2", "streamers.tip3", "streamers.tip4"])}
-
-      <p>
-        <Rich k="streamers.contact" tags={LINK_TAGS} />
-      </p>
-    </article>
-  );
-}

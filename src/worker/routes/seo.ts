@@ -10,7 +10,7 @@ export const seo = new Hono<AppEnv>();
 export const SITEMAP_ART_PER_FILE = 10_000;
 const SITEMAP_TTL = 3600;
 /** 中身のある固定ページ（お絵描き・投稿完了・管理画面などは載せない） */
-export const STATIC_PATHS = ["/", "/about", "/faq", "/streamers", "/dex", "/recent", "/batons", "/terms", "/privacy"];
+export const STATIC_PATHS = ["/", "/about", "/faq", "/dex", "/recent", "/batons", "/terms", "/privacy"];
 
 /** 正規のURLの起点。SITE_ORIGIN（独自ドメイン）があればそれ、なければアクセスされたURL */
 export function siteOrigin(config: AppConfig, requestUrl: string) {

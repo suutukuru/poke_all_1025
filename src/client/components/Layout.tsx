@@ -38,7 +38,6 @@ export function Footer() {
       <p className="footer-links">
         <Link to="/about">{t("footer.about")}</Link>
         <Link to="/faq">{t("footer.faq")}</Link>
-        <Link to="/streamers">{t("footer.streamers")}</Link>
         <Link to="/terms">{t("footer.terms")}</Link>
         <Link to="/privacy">{t("footer.privacy")}</Link>
         <Link to="/terms#contact">{t("footer.contact")}</Link>

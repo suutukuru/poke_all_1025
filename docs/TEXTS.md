@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 427 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 402 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -16,7 +16,7 @@
 - [ポケモンへのリンク](#ポケモンへのリンク)（2）
 - [自分の絵の削除](#自分の絵の削除)（4）
 - [広告](#広告)（4）
-- [ヘッダー・フッター](#ヘッダーフッター)（10）
+- [ヘッダー・フッター](#ヘッダーフッター)（9）
 - [共有](#共有)（11）
 - [通報](#通報)（13）
 - [穴埋め](#穴埋め)（9）
@@ -37,11 +37,10 @@
 - [ポケモン別](#ポケモン別)（7）
 - [ずかん](#ずかん)（9）
 - [一覧（迷子のバトン・最近の投稿）](#一覧迷子のバトン最近の投稿)（3）
-- [遊び方](#遊び方)（29）
+- [遊び方](#遊び方)（28）
 - [よくある質問](#よくある質問)（28）
-- [配信者・動画投稿者の方へ](#配信者動画投稿者の方へ)（22）
 - [エラーメッセージ（サーバー）](#エラーメッセージサーバー)（47）
-- [検索・SNSの表示（タイトルと説明文）](#検索snsの表示タイトルと説明文)（22）
+- [検索・SNSの表示（タイトルと説明文）](#検索snsの表示タイトルと説明文)（21）
 
 ## 共通
 
@@ -107,7 +106,6 @@
 | `footer.privacy` | プライバシーポリシー | Layout, GuidePages |
 | `footer.contact` | お問い合わせ・削除依頼 | Layout |
 | `footer.note` | 公式の画像・ロゴは使用していません。 | Layout |
-| `footer.streamers` | 配信者の方へ | Layout |
 
 ## 共有
 
@@ -484,7 +482,6 @@
 | `about.operator` | 運営者について | GuidePages |
 | `about.operatorBody` | {site}は、ポケモンが好きな個人が趣味で運営している非公式のファンサイトです。サイト上の絵はすべて参加者による手描きで、公式の画像やロゴは使用していません。運営費をまかなうため、ページの一部に広告を表示しています。 | GuidePages |
 | `about.contact` | お問い合わせ・削除のご依頼・権利者の方からのご連絡は、<contact>お問い合わせ窓口</contact>からお願いします。 | GuidePages |
-| `about.streamers` | 配信や動画で遊びたい方は<streamers>配信者・動画投稿者の方へ</streamers>をご覧ください。 | GuidePages |
 
 ## よくある質問
 
@@ -513,38 +510,11 @@
 | `faq.nickname.q` | ニックネームは必要ですか？ | GuidePages |
 | `faq.nickname.a` | なくても投稿できます。ニックネームを入れない場合は「名無し」と表示されます。本名は入れないでください。 | GuidePages |
 | `faq.stream.q` | 配信や動画で使ってもいいですか？ | GuidePages |
-| `faq.stream.a` | どうぞ使ってください。申請はいりません。くわしくは<streamers>配信者・動画投稿者の方へ</streamers>をご覧ください。 | GuidePages |
+| `faq.stream.a` | どうぞ使ってください。申請や連絡はいりません。ほかの人が描いた絵を大きく映すときは、できればニックネームとサイト名を紹介してください。 | GuidePages |
 | `faq.official.q` | 公式のサイトですか？ | GuidePages |
 | `faq.official.a` | いいえ。ファンが運営する非公式サイトで、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは関係ありません。 | GuidePages |
 | `faq.ads.q` | 広告が出るのはなぜですか？ | GuidePages |
 | `faq.ads.a` | サーバーなどの運営費をまかなうためです。絵を描いている最中の画面や、通報があった絵のページなどには広告を出していません。 | GuidePages |
-
-## 配信者・動画投稿者の方へ
-
-| キー | 文言 | 使っている場所 |
-| --- | --- | --- |
-| `streamers.title` | 配信者・動画投稿者の方へ | GuidePages, pages |
-| `streamers.lead` | {site}は、配信や動画でも自由に遊んでいただけます。<b>申請や連絡は必要ありません。</b>視聴者のみなさんと一緒に、リレーをつないでもらえるとうれしいです。 | GuidePages |
-| `streamers.ok` | 使ってOKなこと | GuidePages |
-| `streamers.ok1` | サイトの画面を配信・録画して、動画やショート、切り抜きとして公開すること | GuidePages |
-| `streamers.ok2` | 配信中に絵を描いて投稿すること（収益化している配信でもOKです） | GuidePages |
-| `streamers.ok3` | サムネイルやSNSの告知にサイトの画面や「画像でシェア」の画像を使うこと | GuidePages |
-| `streamers.ask` | お願い | GuidePages |
-| `streamers.ask1` | ほかの人が描いた絵を大きく映すときは、可能な範囲でニックネームとサイト名（{site}）を紹介してください。 | GuidePages |
-| `streamers.ask2` | ポケモンの名前やキャラクターは株式会社ポケモンなどの権利物です。動画の公開は、権利者の方が出しているガイドラインにしたがってください。 | GuidePages |
-| `streamers.ask3` | 視聴者に、名前や学校名などの個人情報を絵やニックネームに書かないよう、ひとこと伝えてもらえると助かります。 | GuidePages |
-| `streamers.ask4` | 画面に不適切な絵が映ったときは、絵のページの「この投稿を通報する」から知らせてください。 | GuidePages |
-| `streamers.ideas` | 遊び方のアイデア | GuidePages |
-| `streamers.idea1` | <b>視聴者リレー</b>：配信者が1匹目を描いて、共有リンクをチャット欄に貼る。視聴者が続きを描いて、配信の最後に「画像でシェア」でつながりを見る | GuidePages |
-| `streamers.idea2` | <b>うろ覚えチャレンジ</b>：うろ覚えモードで、お手本を見ずに何匹描けるか挑戦する | GuidePages |
-| `streamers.idea3` | <b>迷子のバトン救出</b>：しばらく止まっている<batons>迷子のバトン</batons>や、穴があいたリレーを助けに行く | GuidePages |
-| `streamers.idea4` | <b>耐久配信</b>：1025匹のゴールを目指して、何匹つなげるか挑戦する | GuidePages |
-| `streamers.tips` | 配信のコツ | GuidePages |
-| `streamers.tip1` | 投稿したあとに出る共有リンクをチャット欄に貼ると、視聴者がすぐ続きを描けます。 | GuidePages |
-| `streamers.tip2` | リレーのページの「📸 画像でシェア」で、つながった絵を1枚の画像にできます。配信の締めやSNSの告知にどうぞ。 | GuidePages |
-| `streamers.tip3` | SNSに投稿するときは、ハッシュタグ <b>#{tag}</b> をつけてもらえると見つけやすくなります。 | GuidePages |
-| `streamers.tip4` | スマホやタブレットで描いて、画面をキャプチャして配信すると描きやすいです。 | GuidePages |
-| `streamers.contact` | コラボや企画のご相談、配信で困ったことがあれば、<contact>お問い合わせ窓口</contact>からご連絡ください。 | GuidePages |
 
 ## エラーメッセージ（サーバー）
 
@@ -619,7 +589,6 @@
 | `meta.aboutTitle` | 遊び方・運営者について | pages |
 | `meta.aboutDesc` | {site}の遊び方。前の人の絵の続きとして次のポケモンを描き、みんなで1025匹のリレーをつなぐお絵描きリレーです。モードの説明や運営者情報も。 | pages |
 | `meta.faqDesc` | {site}についてのよくある質問。参加方法、描きかけの絵、投稿の削除、通報と非表示、広告などについて。 | pages |
-| `meta.streamersDesc` | {site}を配信や動画で使いたい方へ。申請は不要です。視聴者と一緒にリレーをつなぐ遊び方のアイデアや、配信のコツを紹介しています。 | pages |
 | `maintenance.title` | メンテナンス中 | pages |
 | `maintenance.heading` | ただいまメンテナンス中です | pages |
 | `maintenance.body` | しばらくしてからもう一度アクセスしてください。 | pages |

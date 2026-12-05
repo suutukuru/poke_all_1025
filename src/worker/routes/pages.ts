@@ -121,13 +121,6 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       canonical: normalized,
     };
   }
-  if (normalized === "/streamers") {
-    return {
-      title: `${t("streamers.title")} — ${site}`,
-      description: t("meta.streamersDesc", { site }),
-      canonical: normalized,
-    };
-  }
   if (STATIC_PATHS.includes(normalized)) return { ...base, canonical: normalized };
   return base;
 }
