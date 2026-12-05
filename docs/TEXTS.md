@@ -136,7 +136,7 @@
 | `report.failed` | 送信に失敗しました | ReportButton |
 | `report.reason.sexual` | 性的な表現 | constants |
 | `report.reason.violent` | 暴力的・グロテスクな表現 | constants |
-| `report.reason.official` | 公式画像の写し・トレース | constants |
+| `report.reason.official` | 公式画像のトレース | constants |
 | `report.reason.personal` | 個人情報 | constants |
 | `report.reason.spam` | 広告・スパム | constants |
 | `report.reason.other` | その他 | constants |
@@ -170,7 +170,7 @@
 | --- | --- | --- |
 | `mode.title` | モードを選ぶ | ModeModal |
 | `mode.memory` | うろ覚えモード | ModeModal |
-| `mode.memoryDesc` | 新しく始めるリレーを「お手本を見ずに描く」リレーにします。続きを描く人もうろ覚えで描きます | ModeModal |
+| `mode.memoryDesc` | 新しく始めるリレーを「お手本を見ずに描く」リレーにします。続きを描く人もうろ覚えで描きます。 | ModeModal |
 | `mode.preparing` | 準備中 | ModeModal |
 | `mode.free` | 自由 | ModeModal |
 | `mode.count` | {n}匹 | ModeModal |
@@ -218,13 +218,13 @@
 | `chainImg.failed` | 画像を作れませんでした | ChainImageButton |
 | `chainImg.failedMemory` | 画像を作れませんでした（端末のメモリが足りない可能性があります） | chainImage |
 | `chainImg.title` | 画像にしてシェア | ChainImageButton |
-| `chainImg.allNote` | 全部まとめた1枚は、絵が小さくなります。X には {n}匹ずつの画像が見やすいです（1回に4枚まで貼れます）。 | ChainImageButton |
+| `chainImg.allNote` | 全部まとめた1枚は、絵が小さくなります。 | ChainImageButton |
 | `chainImg.busy` | 作成中… | ChainImageButton |
 | `chainImg.alt` | リレーのつながり（{label}）の画像 | ChainImageButton |
 | `chainImg.tooBig` | 大きな画像なので、X には載らないことがあります（保存はできます）。 | ChainImageButton |
 | `chainImg.share` | シェアする | ChainImageButton |
 | `chainImg.save` | 保存する | ChainImageButton |
-| `chainImg.postX` | X に投稿（画像は保存してから添付） | ChainImageButton |
+| `chainImg.postX` | X に投稿（画像は保存してから添付してください） | ChainImageButton |
 | `chainImg.memoryTag` | ・うろ覚え | chainImage, export |
 | `chainImg.rangeParen` | （{from}〜{to}匹目） | chainImage |
 | `chainImg.headGoal` | {n}匹つながってゴール！ | chainImage |
@@ -349,7 +349,7 @@
 | `homePage.drawFirst` | 「{name}」を描く | HomePage |
 | `homePage.drawFree` | 好きなポケモンを描く | HomePage |
 | `homePage.changeMode` | モードを変える | HomePage |
-| `homePage.longest` | 長く続いているリレー | HomePage |
+| `homePage.longest` | 長く続いているバトン | HomePage |
 | `homePage.longestLen` | {n}匹つながっています | HomePage |
 
 ## 投稿できました
@@ -371,7 +371,7 @@
 | `donePage.noteFree` | このリンクを開いた人が、好きなポケモンを描いてつなぎます。 | DonePage |
 | `donePage.noteGoal` | このリンクで描いた絵を見てもらえます。 | DonePage |
 | `donePage.more` | まだ描ける？ <b>連続チャレンジ</b> | DonePage |
-| `donePage.streak` | （いま{n}匹連続） | DonePage |
+| `donePage.streak` | （{n}匹連続） | DonePage |
 | `donePage.continueNext` | 続けて「{name}」を描く | DonePage |
 | `donePage.continueFree` | 続けて描く（ポケモンは自由） | DonePage |
 | `donePage.continueNote` | 続けて描いた場合は、最後に描いた絵のリンクを共有してね。 | DonePage |
@@ -408,8 +408,8 @@
 | `detailPage.lineageCount` | （{n}匹） | DetailPage |
 | `detailPage.big` | 大きく見る ▶ | DetailPage |
 | `detailPage.branches` | この絵から伸びた枝（{n}） | DetailPage |
-| `detailPage.noBranchNext` | まだ枝はありません。「{name}」を描いて、最初の枝を伸ばそう！ | DetailPage |
-| `detailPage.noBranchFree` | まだ枝はありません。好きなポケモンを描いて、最初の枝を伸ばそう！ | DetailPage |
+| `detailPage.noBranchNext` | まだ枝はありません。 | DetailPage |
+| `detailPage.noBranchFree` | まだ枝はありません。 | DetailPage |
 | `detailPage.goalHere` | ここがゴールです。 | DetailPage |
 | `detailPage.share` | シェアする | DetailPage |
 | `detailPage.drawNext` | 「{name}」を描く | DetailPage |
@@ -432,7 +432,7 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `dexPage.posted` | {total}匹中 <b>{n}</b>匹に投稿があります。色のついたポケモンはみんなの絵が見られます。 | DexPage |
+| `dexPage.posted` | {total}匹中 <b>{n}</b>匹に投稿があります。 | DexPage |
 | `dexPage.search` | 名前・図鑑番号で探す | DexPage |
 | `dexPage.searchLabel` | 名前で検索 | DexPage |
 | `dexPage.region` | 地方 | DexPage |
@@ -456,12 +456,12 @@
 | --- | --- | --- |
 | `about.title` | 遊び方 | GuidePages |
 | `about.heading` | {site} の遊び方 | GuidePages |
-| `about.intro` | {site}は、ポケモンを1匹ずつ手描きして、次の人にバトンをわたしていく「お絵描きリレー」です。前の人が描いた絵の続きとして、決められた順番の次のポケモンを描き、みんなで全1025匹のリレーをつなぐことを目指しています。会員登録は必要ありません。スマホでもパソコンでも、ブラウザだけで遊べます。 | GuidePages |
+| `about.intro` | {site}は、ポケモンを1匹ずつ手描きして、次の人にバトンをわたしていく「お絵描きリレー」です。スマホでもパソコンでも、ブラウザだけで遊べます。 | GuidePages |
 | `about.step1` | 1. リレーを選ぶ | GuidePages |
 | `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないリレーや、途中の絵が見られなくなって穴があいたリレーは「<batons>迷子のバトン</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages |
 | `about.step1New` | 新しくリレーを始めるときは、ホームの「さいしょからはじめる」から1匹目を描きます。 | GuidePages |
 | `about.step2` | 2. 絵を描く | GuidePages |
-| `about.step2Body` | お題のポケモンを、思い出しながら描いてみましょう。時間制限はありません。描きかけの絵は自動で保存されるので、ページを閉じても続きから描けます。 | GuidePages |
+| `about.step2Body` | お題のポケモンを、思い出しながら描いてみましょう。時間制限はありません。描きかけの絵はブラウザに自動で保存されるので、ページを閉じても続きから描けます。 | GuidePages |
 | `about.tip1` | ペンの太さ・濃さ・色、塗りつぶし、スポイト、やり直しが使えます。 | GuidePages |
 | `about.tip2` | 2本指（パソコンではホイール）で拡大・縮小・移動ができます。 | GuidePages |
 | `about.tip3` | Apple Pencil などのペンだけで描く「ペン専用モード」もあります。 | GuidePages |
@@ -472,15 +472,15 @@
 | `about.regionMode` | <b>地方図鑑</b>：カントーからパルデアまで、その地方で初登場したポケモンを図鑑番号順に | GuidePages |
 | `about.modesNote` | リレーの途中でモードは変わりません。始めた人が選んだモードが最後まで引き継がれます。 | GuidePages |
 | `about.memory` | うろ覚えモード | GuidePages |
-| `about.memoryBody` | お手本を見ずに、記憶だけで描くモードです。うろ覚えで描いた絵には「うろ覚え」のタグが付きます。思い出せない部分をどう描くかも楽しみのひとつです。 | GuidePages |
+| `about.memoryBody` | お手本を見ずに、記憶だけで描くモードです。うろ覚えで描いた絵には「うろ覚え」のタグが付きます。 | GuidePages |
 | `about.manners` | みんなで気持ちよく遊ぶために | GuidePages |
 | `about.manner1` | 公式の画像をなぞったり写したりした絵は投稿しないでください。 | GuidePages |
 | `about.manner2` | 名前・住所・学校名などの個人情報は書かないでください。 | GuidePages |
 | `about.manner3` | いやな気持ちになる絵を見つけたら、絵のページの「この投稿を通報する」から知らせてください。 | GuidePages |
-| `about.manner4` | 自分が投稿した絵は、投稿したブラウザから絵のページを開くと「自分の絵を削除する」で消せます。 | GuidePages |
+| `about.manner4` | 自分が投稿した絵は、投稿したブラウザから絵のページを開くと「自分の絵を削除する」で消すことができます。 | GuidePages |
 | `about.more` | くわしくは<terms>利用規約</terms>と<faq>よくある質問</faq>をご覧ください。 | GuidePages |
 | `about.operator` | 運営者について | GuidePages |
-| `about.operatorBody` | {site}は、ポケモンが好きな個人が趣味で運営している非公式のファンサイトです。サイト上の絵はすべて参加者による手描きで、公式の画像やロゴは使用していません。運営費をまかなうため、ページの一部に広告を表示しています。 | GuidePages |
+| `about.operatorBody` | {site}は、非公式のファンサイトです。公式の画像やロゴは使用していません。運営費をまかなうため、ページの一部に広告を表示しています。 | GuidePages |
 | `about.contact` | お問い合わせ・削除のご依頼・権利者の方からのご連絡は、<contact>お問い合わせ窓口</contact>からお願いします。 | GuidePages |
 
 ## よくある質問
@@ -490,7 +490,7 @@
 | `faq.title` | よくある質問 | GuidePages, pages |
 | `faq.q` | Q. {q} | GuidePages |
 | `faq.cost.q` | お金はかかりますか？ | GuidePages |
-| `faq.cost.a` | かかりません。会員登録もいりません。 | GuidePages |
+| `faq.cost.a` | かかりません。会員登録も必要ありません。 | GuidePages |
 | `faq.skill.q` | 絵が下手でも参加していいですか？ | GuidePages |
 | `faq.skill.a` | もちろんです。うろ覚えの絵や、ちょっとふしぎな絵もリレーの楽しさのひとつです。思い出しながら、気軽に描いてみてください。 | GuidePages |
 | `faq.which.q` | どのポケモンを描けばいいかわかりません | GuidePages |
@@ -498,11 +498,11 @@
 | `faq.branch.q` | 同じ絵の続きを、ほかの人も描いていました | GuidePages |
 | `faq.branch.a` | 問題ありません。同じ絵から何人も続きを描くと、リレーが枝分かれします。それぞれの枝がゴールを目指します。 | GuidePages |
 | `faq.draft.q` | 描いている途中でページを閉じてしまいました | GuidePages |
-| `faq.draft.a` | 描きかけの絵はブラウザに自動で保存されています。同じお題の「描く」ボタンを押すと、続きから描けます。 | GuidePages |
+| `faq.draft.a` | 描きかけの絵はブラウザに自動で保存されています。同じお題の「描く」ボタンを押すと、続きから描くことができます。 | GuidePages |
 | `faq.delete.q` | 投稿した絵を消したい | GuidePages |
 | `faq.delete.a` | 投稿したときと同じブラウザで絵のページを開き、「自分の絵を削除する」を押してください。ブラウザのデータを消した場合などでボタンが出ないときは、絵のURLを添えて<contact>お問い合わせ窓口</contact>にご連絡ください。 | GuidePages |
 | `faq.updates.q` | 自分の絵に続きが描かれたか知りたい | GuidePages |
-| `faq.updates.a` | 投稿したときと同じブラウザでサイトを開くと、ページの上に「あなたの絵に続きが描かれました」と表示されます。会員登録がないので、別のスマホやブラウザでは表示されません。 | GuidePages |
+| `faq.updates.a` | 投稿したときと同じブラウザでサイトを開くと、ページの上に「あなたの絵に続きが描かれました」と表示されます。 | GuidePages |
 | `faq.hidden.q` | 絵が見られなくなりました（「非表示」になっています） | GuidePages |
 | `faq.hidden.a` | その絵を見た人の数に対して通報が一定の割合をこえると、自動で非表示になります。運営者が確認して、問題がなければもとに戻します。 | GuidePages |
 | `faq.hole.q` | リレーの途中に「？」の穴があいています | GuidePages |
@@ -510,9 +510,9 @@
 | `faq.nickname.q` | ニックネームは必要ですか？ | GuidePages |
 | `faq.nickname.a` | なくても投稿できます。ニックネームを入れない場合は「名無し」と表示されます。本名は入れないでください。 | GuidePages |
 | `faq.stream.q` | 配信や動画で使ってもいいですか？ | GuidePages |
-| `faq.stream.a` | どうぞ使ってください。申請や連絡はいりません。ほかの人が描いた絵を大きく映すときは、できればニックネームとサイト名を紹介してください。 | GuidePages |
+| `faq.stream.a` | 自由にご利用いただけます。申請等は不要です。 | GuidePages |
 | `faq.official.q` | 公式のサイトですか？ | GuidePages |
-| `faq.official.a` | いいえ。ファンが運営する非公式サイトで、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは関係ありません。 | GuidePages |
+| `faq.official.a` | いいえ。非公式のファンサイトで、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは関係ありません。 | GuidePages |
 | `faq.ads.q` | 広告が出るのはなぜですか？ | GuidePages |
 | `faq.ads.a` | サーバーなどの運営費をまかなうためです。絵を描いている最中の画面や、通報があった絵のページなどには広告を出していません。 | GuidePages |
 
@@ -587,7 +587,7 @@
 | `meta.pokemonCountDesc` | が{n}枚 | pages |
 | `meta.pokemonDesc` | No.{no} {name}{region}をみんなが手描きしたイラスト{count}。お絵描きリレーで描かれた{name}を並べて見比べよう。 | pages |
 | `meta.aboutTitle` | 遊び方・運営者について | pages |
-| `meta.aboutDesc` | {site}の遊び方。前の人の絵の続きとして次のポケモンを描き、みんなで1025匹のリレーをつなぐお絵描きリレーです。モードの説明や運営者情報も。 | pages |
+| `meta.aboutDesc` | {site}の遊び方。前の人の絵の続きとして次のポケモンを描き、みんなで1025匹のリレーをつなぐお絵描きリレーです。 | pages |
 | `meta.faqDesc` | {site}についてのよくある質問。参加方法、描きかけの絵、投稿の削除、通報と非表示、広告などについて。 | pages |
 | `maintenance.title` | メンテナンス中 | pages |
 | `maintenance.heading` | ただいまメンテナンス中です | pages |
