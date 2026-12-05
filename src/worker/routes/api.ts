@@ -204,7 +204,7 @@ api.get("/s/:id/lineage", (c) =>
   }),
 );
 
-/** 穴があいたリレー（非表示になった絵を描き直して埋める） */
+/** 穴があいたリレー（削除された絵を描き直して埋める。通報で確認中の絵は含めない） */
 api.get("/holes", (c) => edgeCached(c, LIST_TTL, async () => c.json({ items: await listHoles(c.var.deps, 48) })));
 
 /** 穴埋めで描くときのお題 */
