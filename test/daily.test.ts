@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { anonToken, get, post, setup } from "./helpers";
 import { notifyDaily } from "../src/worker/lib/alerts";
+import { setStatus } from "../src/worker/services/relay";
 import { addDays, jstDate, resolveDailyDate } from "../src/worker/services/daily";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -60,5 +61,33 @@ describe("1日のまとめ", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toContain("12月1日のまとめ：1枚・1人");
     expect(sent[0]).toContain("https://pokebaton.example/daily/2026-12-01");
+    // X にそのまま貼れる文と、文が入った投稿画面のリンク
+    expect(sent[0]).toContain("```\n12月1日は1枚の絵がつながりました🎨\n今日も続きを待ってます👇\nhttps://pokebaton.example/daily/2026-12-01\n#POKEBATON\n```");
+    expect(sent[0]).toContain("<https://x.com/intent/post?text=" + encodeURIComponent("12月1日は1枚"));
+    expect(sent[0]).not.toContain("穴の募集");
+    expect(sent[0]).not.toContain("いちばん長いバトンが");
+  });
+
+  it("穴があれば募集の文を、いちばん長いバトンが節目をこえたら1回だけお祝いの文を付ける", async () => {
+    const ctx = setup({ NOTIFY_WEBHOOK_URL: "https://hooks.example/x", SITE_ORIGIN: "https://pokebaton.example" });
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)).content);
+      return new Response("ok");
+    });
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const b = await post(ctx, { parentToken: a.body.shareToken, pokemonId: 1 });
+    await post(ctx, { parentToken: b.body.shareToken, pokemonId: 4 });
+    await setStatus(ctx.deps, b.body.id!, "deleted");
+    // 節目の判定を試すため、先端の深さを50匹にしておく
+    await ctx.db.run(`UPDATE submissions SET depth = 50 WHERE depth = 3`);
+    ctx.clock.now = new Date("2026-12-02T03:17:00Z");
+    await notifyDaily(ctx.deps);
+    expect(sent[0]).toContain("バトンの2匹目「フシギダネ」が抜けています");
+    expect(sent[0]).toContain(`https://pokebaton.example/s/${b.body.id}/fill`);
+    expect(sent[0]).toContain("いちばん長いバトンが50匹になりました！");
+    // 同じ節目は2回知らせない
+    await notifyDaily(ctx.deps);
+    expect(sent[1]).not.toContain("いちばん長いバトンが");
   });
 });

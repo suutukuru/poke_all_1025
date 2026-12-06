@@ -1,8 +1,9 @@
 // 運営者向けの自動通知：サーバーエラーと容量の残り
 import type { Deps } from "../env";
-import { countRateLimit } from "../services/relay";
 import { sendWebhook } from "./notify";
 import { addDays, getDaily, jstDate } from "../services/daily";
+import { countRateLimit, listHoles } from "../services/relay";
+import { HASHTAG } from "../../shared/constants";
 
 /** エラー通知は10分に1回まで（続けて起きたぶんは件数だけ次の通知に載せる） */
 export const ERROR_NOTIFY_WINDOW_SEC = 600;
@@ -48,9 +49,24 @@ export async function checkStorage(deps: Deps) {
   return rate;
 }
 
+/** 節目（いちばん長いバトンが何匹ごとに知らせるか） */
+export const MILESTONE_STEP = 50;
+
+/** X の投稿画面を、文が入った状態で開くリンク */
+export function xIntentUrl(text: string) {
+  return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+}
+
+/** Discord で、そのままコピーできる X の投稿文のかたまり（文・投稿画面のリンク） */
+function postBlock(title: string, text: string, note = "") {
+  // Discord は <URL> と書くとリンクのプレビューを出さない（投稿画面のリンクは長いので）
+  return `\n\n**${title}**${note ? `（${note}）` : ""}\n\`\`\`\n${text}\n\`\`\`👉 <${xIntentUrl(text)}>`;
+}
+
 /**
- * 毎日の定期実行で、前の日のまとめ（紹介画像のページ）を知らせる。投稿がなかった日は送らない。
- * 開いて「画像を作る」→ そのまま X などに投稿できる
+ * 毎日の定期実行で、前の日のまとめを知らせる。投稿がなかった日は送らない。
+ * X にそのまま貼れる文と、文が入った投稿画面のリンクも付ける（画像はまとめのページで保存して添える）。
+ * 穴があれば募集の文、いちばん長いバトンが節目（50匹ごと）をこえたらお祝いの文も付ける
  */
 export async function notifyDaily(deps: Deps) {
   const url = deps.config.notifyWebhookUrl;
@@ -58,12 +74,74 @@ export async function notifyDaily(deps: Deps) {
   const date = addDays(jstDate(deps.now()), -1);
   const d = await getDaily(deps, date);
   if (d.count === 0) return null;
+  const origin = deps.config.siteOrigin;
   const [, m, day] = date.split("-").map(Number);
-  const page = deps.config.siteOrigin ? `${deps.config.siteOrigin}/daily/${date}` : `/daily/${date}（変数 SITE_ORIGIN を入れるとリンクになります）`;
-  const msg =
+  const tag = `#${HASHTAG}`;
+  const page = origin ? `${origin}/daily/${date}` : null;
+
+  let msg =
     `📅 ${m}月${day}日のまとめ：${d.count}枚・${d.people}人` +
     (d.holes > 0 ? `・代わりを募集中の穴 ${d.holes}か所` : "") +
-    `\n紹介画像：${page}`;
+    `\n🖼 紹介画像（開いて「保存する」）：${page ?? `/daily/${date}`}`;
+  if (!origin) msg += "\n※ 変数 SITE_ORIGIN にサイトのURLを入れると、リンクと投稿文にURLが入ります";
+
+  const top = d.items[0];
+  msg += postBlock(
+    "Xに投稿する文",
+    [
+      `${m}月${day}日は${d.count}枚の絵がつながりました🎨`,
+      top && top.likeCount > 0 ? `いちばん人気は「${top.pokemon.name}」` : null,
+      "今日も続きを待ってます👇",
+      page,
+      tag,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    "紹介画像を添えて",
+  );
+
+  // 穴の募集（いちばん新しい穴）
+  if (d.holes > 0) {
+    const [hole] = await listHoles(deps, 1);
+    if (hole) {
+      msg += postBlock(
+        "穴の募集の文",
+        [
+          `バトンの${hole.depth}匹目「${hole.pokemon.name}」が抜けています🕳`,
+          "代わりに描いてくれる人を探しています。描くとまたつながります👇",
+          origin ? `${origin}/s/${hole.id}/fill` : null,
+          tag,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      );
+    }
+  }
+
+  // 節目：いちばん長いバトンが 50, 100, 150… 匹をこえたら1回だけ
+  if (d.longest) {
+    const reached = Math.floor(d.longest.length / MILESTONE_STEP) * MILESTONE_STEP;
+    const done = Number((await deps.db.first<{ value: string }>(`SELECT value FROM app_settings WHERE name = 'milestone_longest'`))?.value ?? 0);
+    if (reached > done) {
+      await deps.db.run(
+        `INSERT INTO app_settings (name, value) VALUES ('milestone_longest', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value`,
+        [String(reached)],
+      );
+      msg += postBlock(
+        `🎉 いちばん長いバトンが${reached}匹をこえました`,
+        [
+          `いちばん長いバトンが${d.longest.length}匹になりました！`,
+          `1025匹まで、あと${Math.max(0, 1025 - d.longest.length)}匹👇`,
+          origin ? `${origin}/` : null,
+          tag,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        "バトンのページの📸で一本道の画像を作って添えて",
+      );
+    }
+  }
+
   await sendWebhook(url, msg);
   return msg;
 }
