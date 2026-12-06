@@ -5,6 +5,7 @@ import { parseConfig, type Deps, type Env } from "./env";
 import { verifyTurnstileToken } from "./lib/turnstile";
 import { pruneRateLimits } from "./services/relay";
 import { checkStorage, notifyDaily } from "./lib/alerts";
+import { handleEmail } from "./lib/mail";
 
 function makeDeps(env: Env): Deps {
   const config = parseConfig(env);
@@ -33,6 +34,10 @@ const app = createApp(makeDeps);
 
 export default {
   fetch: app.fetch,
+  // お問い合わせメール（Email Routing で contact@ をこの Worker に回す）
+  async email(message: ForwardableEmailMessage, env: Env) {
+    await handleEmail(message, env);
+  },
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     const deps = makeDeps(env);
     ctx.waitUntil(pruneRateLimits(deps).then(() => undefined));

@@ -4,11 +4,12 @@ import type { Context } from "hono";
 export async function sendWebhook(url: string, message: string) {
   if (!url) return;
   try {
-    // Discord は content、Slack は text を読む（どちらも知らない項目は無視する）
+    // Discord は content、Slack は text を読む（どちらも知らない項目は無視する）。
+    // 文に投稿者やメールの件名が入るので、@everyone などのメンションは鳴らさない
     await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: message, text: message }),
+      body: JSON.stringify({ content: message, text: message, allowed_mentions: { parse: [] } }),
     });
   } catch (e) {
     console.error("通知の送信に失敗しました", e);

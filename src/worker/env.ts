@@ -49,6 +49,8 @@ export interface Env {
   ADMIN_PASSWORD?: string;
   IMAGE_BASE_URL?: string;
   CONTACT_EMAIL?: string;
+  /** お問い合わせメール（Email Routing → Worker）の転送先。Cloudflare で確認済みのアドレスにする */
+  EMAIL_FORWARD_TO?: string;
   /** データベースの容量上限（MB）。管理画面の残り容量の表示に使う。無料プランは500、Workers Paid は10000 */
   DB_LIMIT_MB?: string;
   /** 正規のURL（例 https://example.com）。独自ドメインを使うとき設定すると、canonical・サイトマップに使い、ほかのホスト（workers.dev）からは転送する */

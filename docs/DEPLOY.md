@@ -66,6 +66,7 @@ https://dash.cloudflare.com/sign-up でメールアドレスとパスワード�
 | 広告 | テキスト `ADS_ENABLED`=`true`、`ADSENSE_CLIENT`、`ADSENSE_SLOT` |
 | 広告枠ごとに広告ユニットを分ける（どの位置が稼いでいるか見る） | テキスト `ADSENSE_SLOTS` = `home=123,detail=456,…`（下の「広告枠のキー」。書かなかった枠は `ADSENSE_SLOT` を使う） |
 | アクセス解析 | テキスト `WEB_ANALYTICS_TOKEN`（下の「アクセス解析」） |
+| お問い合わせメールを転送し、届いたことを知らせる | テキスト `EMAIL_FORWARD_TO`（下の「お問い合わせメール」） |
 | 通報・エラー・上限・容量を Discord / Slack に知らせる | シークレット `NOTIFY_WEBHOOK_URL`（下の「運営者への通知」） |
 | 独自ドメインを正規のURLにする | テキスト `SITE_ORIGIN` = `https://（独自ドメイン）`（下の「独自ドメイン」を参照） |
 | ads.txt を自分で書く | テキスト `ADS_TXT`（改行は `\n`。未設定なら `ADSENSE_CLIENT` から自動で作る） |
@@ -175,6 +176,16 @@ Workers & Pages → **uroboe-relay** → 設定 → 変数とシークレット 
 
 確認：自分の絵を1枚「通報」して、チャンネルにメッセージが届けばOK（通報1件では非表示にならない。気になるなら管理画面で通報を消す）。
 Webhook のURLは、知っている人なら誰でもそのチャンネルに書き込めるので、人に見せないでください。
+
+## お問い合わせメール
+
+`contact@（独自ドメイン）` に届いたメールを、Gmail などに転送しつつ Discord / Slack にも「届きました」と知らせます（差出人と件名だけ。本文は転送先で読む）。
+
+1. Cloudflare の **Email Routing** で、転送先のアドレス（Destination addresses）を追加して確認メールのリンクを押しておく
+2. Workers & Pages → **uroboe-relay** → 設定 → 変数とシークレット → 種類 **テキスト**、変数名 `EMAIL_FORWARD_TO`、値に1の転送先 → **デプロイ**
+3. Email Routing → **Routing rules** → `contact` のルールを編集し、Action を **Send to a Worker**、Destination を **uroboe-relay** にして保存
+
+`EMAIL_FORWARD_TO` を入れ忘れると、メールは受け取らずに送り主へエラーを返し、通知で知らせます（黙って消えることはありません）。
 
 ## バックアップ
 
