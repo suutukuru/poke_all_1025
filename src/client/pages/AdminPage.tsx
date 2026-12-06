@@ -94,7 +94,7 @@ function StoragePanel({ info }: { info: StorageInfo }) {
       <progress value={info.imageBytes} max={info.limitBytes} style={{ width: "100%" }} />
       {warn && (
         <p className="error">
-          上限に近づいています。Workers Paid（月5ドル・上限10GB）にして変数 DB_LIMIT_MB=10000 を設定するか、R2 に切り替えてください（docs/DEPLOY.md「容量が足りなくなったら」）。
+          上限に近づいています。Workers Paid（月5ドル・上限10GB）にして変数 WORKERS_PLAN=paid を設定するか、R2 に切り替えてください（docs/DEPLOY.md「容量が足りなくなったら」）。
         </p>
       )}
     </section>

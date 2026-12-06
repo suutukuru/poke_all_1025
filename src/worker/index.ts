@@ -6,6 +6,10 @@ import { verifyTurnstileToken } from "./lib/turnstile";
 import { pruneRateLimits } from "./services/relay";
 import { checkStorage, notifyDaily } from "./lib/alerts";
 import { handleEmail } from "./lib/mail";
+import { checkUsage, reportUsage } from "./lib/usage";
+
+/** 1日1回の定期実行（wrangler.jsonc の crons と合わせる）。それ以外は1時間ごとの使用量の確認 */
+const DAILY_CRON = "17 3 * * *";
 
 function makeDeps(env: Env): Deps {
   const config = parseConfig(env);
@@ -38,8 +42,13 @@ export default {
   async email(message: ForwardableEmailMessage, env: Env) {
     await handleEmail(message, env);
   },
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     const deps = makeDeps(env);
+    // 今日の使用量が上限に近づいていないか（毎時。止まってからでは通知できないので早めに知らせる）
+    ctx.waitUntil(checkUsage(deps).then(() => undefined, (e) => console.error("使用量の確認に失敗しました", e)));
+    if (controller.cron !== DAILY_CRON) return;
+    // 前の日の使用量を知らせる
+    ctx.waitUntil(reportUsage(deps).then(() => undefined, (e) => console.error("使用量の通知に失敗しました", e)));
     ctx.waitUntil(pruneRateLimits(deps).then(() => undefined));
     // 画像の保存容量が上限の8割を超えたら通知する（毎日1回）
     ctx.waitUntil(checkStorage(deps).then(() => undefined, (e) => console.error("容量の確認に失敗しました", e)));

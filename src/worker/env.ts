@@ -51,8 +51,14 @@ export interface Env {
   CONTACT_EMAIL?: string;
   /** お問い合わせメール（Email Routing → Worker）の転送先。Cloudflare で確認済みのアドレスにする */
   EMAIL_FORWARD_TO?: string;
-  /** データベースの容量上限（MB）。管理画面の残り容量の表示に使う。無料プランは500、Workers Paid は10000 */
+  /** データベースの容量上限（MB）。管理画面の残り容量の表示に使う。未設定なら WORKERS_PLAN から（無料500、Paid 10000） */
   DB_LIMIT_MB?: string;
+  /** Workers のプラン。"paid" で使用量の目安と容量の上限を Workers Paid のものにする（既定は無料プラン） */
+  WORKERS_PLAN?: string;
+  /** 使用量の通知用：Cloudflare のアカウントID */
+  CF_ACCOUNT_ID?: string;
+  /** 使用量の通知用：「Account Analytics: Read」だけを許可した API トークン（シークレット） */
+  CF_ANALYTICS_TOKEN?: string;
   /** 正規のURL（例 https://example.com）。独自ドメインを使うとき設定すると、canonical・サイトマップに使い、ほかのホスト（workers.dev）からは転送する */
   SITE_ORIGIN?: string;
   /** ads.txt の中身をそのまま指定したいとき（改行は \n）。未設定なら ADSENSE_CLIENT から作る */
@@ -90,6 +96,9 @@ export interface AppConfig {
   imageBaseUrl: string;
   contactEmail: string;
   dbLimitMb: number;
+  workersPlan: "free" | "paid";
+  cfAccountId: string;
+  cfAnalyticsToken: string;
   siteOrigin: string;
   adsTxt: string;
 }
@@ -146,6 +155,7 @@ function parseOrigin(v: string | undefined) {
 
 export function parseConfig(env: Partial<Env>): AppConfig {
   const isDev = env.ENVIRONMENT === "development";
+  const workersPlan = (env.WORKERS_PLAN ?? "").trim().toLowerCase() === "paid" ? "paid" : "free";
   return {
     isDev,
     maintenance: env.MAINTENANCE_MODE === "true",
@@ -179,7 +189,10 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     adminPassword: env.ADMIN_PASSWORD ?? "",
     imageBaseUrl: (env.IMAGE_BASE_URL ?? "").replace(/\/$/, ""),
     contactEmail: env.CONTACT_EMAIL ?? "",
-    dbLimitMb: int(env.DB_LIMIT_MB, 500),
+    dbLimitMb: int(env.DB_LIMIT_MB, workersPlan === "paid" ? 10000 : 500),
+    workersPlan,
+    cfAccountId: (env.CF_ACCOUNT_ID ?? "").trim(),
+    cfAnalyticsToken: (env.CF_ANALYTICS_TOKEN ?? "").trim(),
     siteOrigin: parseSiteOrigin(env.SITE_ORIGIN),
     adsTxt: env.ADS_TXT ?? "",
   };
