@@ -138,3 +138,13 @@ describe("穴埋めの呼びかけページ", () => {
     expect(hidden.body).not.toContain("探しています");
   });
 });
+
+describe("SITE_ORIGIN の書き方", () => {
+  it("https:// を付け忘れたり、最後に / や空白があっても読める", () => {
+    for (const v of ["pokebaton.com", "https://pokebaton.com/", " https://pokebaton.com ", "pokebaton.com/"]) {
+      expect(setup({ SITE_ORIGIN: v }).config.siteOrigin).toBe("https://pokebaton.com");
+    }
+    expect(setup({ SITE_ORIGIN: "" }).config.siteOrigin).toBe("");
+    expect(setup({ SITE_ORIGIN: "http://localhost:8787" }).config.siteOrigin).toBe("http://localhost:8787");
+  });
+});

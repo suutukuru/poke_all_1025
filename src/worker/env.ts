@@ -121,6 +121,16 @@ function rate(v: string | undefined, fallback: number) {
   return v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 && n <= 1 ? n : fallback;
 }
 
+/**
+ * サイトのURL（SITE_ORIGIN）。"https://example.com/" → "https://example.com"。
+ * "example.com" のように https:// を付け忘れても読めるようにする。読めなければ空
+ */
+function parseSiteOrigin(v: string | undefined) {
+  const s = (v ?? "").trim();
+  if (!s) return "";
+  return parseOrigin(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `https://${s}`);
+}
+
 /** "https://example.com/" → "https://example.com"。URLとして不正なら空 */
 function parseOrigin(v: string | undefined) {
   if (!v) return "";
@@ -168,7 +178,7 @@ export function parseConfig(env: Partial<Env>): AppConfig {
     imageBaseUrl: (env.IMAGE_BASE_URL ?? "").replace(/\/$/, ""),
     contactEmail: env.CONTACT_EMAIL ?? "",
     dbLimitMb: int(env.DB_LIMIT_MB, 500),
-    siteOrigin: parseOrigin(env.SITE_ORIGIN),
+    siteOrigin: parseSiteOrigin(env.SITE_ORIGIN),
     adsTxt: env.ADS_TXT ?? "",
   };
 }
