@@ -21,6 +21,12 @@ describe("公開前の設定", () => {
     expect(html).toContain(`"siteOrigin":"https://relay.example"`);
   });
 
+  it("ADSENSE_CLIENT があれば AdSense のサイト確認用 meta を入れる", async () => {
+    expect(await (await setup().app.request("/", {}, assetsEnv)).text()).not.toContain("google-adsense-account");
+    const html = await (await setup({ ADSENSE_CLIENT: "ca-pub-123" }).app.request("/", {}, assetsEnv)).text();
+    expect(html).toContain(`<meta name="google-adsense-account" content="ca-pub-123">`);
+  });
+
   it("WEB_ANALYTICS_TOKEN があればアクセス解析のスクリプトを入れる", async () => {
     expect(await (await setup().app.request("/", {}, assetsEnv)).text()).not.toContain("cloudflareinsights");
     const html = await (await setup({ WEB_ANALYTICS_TOKEN: "abc123" }).app.request("/", {}, assetsEnv)).text();

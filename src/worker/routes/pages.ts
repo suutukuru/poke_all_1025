@@ -197,6 +197,8 @@ function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) 
   }
   if (meta.noindex) tags.push(`<meta name="robots" content="noindex">`);
   else if (meta.canonical) tags.push(`<link rel="canonical" href="${escapeHtml(origin + meta.canonical)}">`);
+  // AdSense のサイト確認用（広告を出す前の審査でも使う）
+  if (/^ca-pub-\d+$/.test(config.adsenseClient)) tags.push(`<meta name="google-adsense-account" content="${config.adsenseClient}">`);
   tags.push(`<script>window.__APP_CONFIG__=${scriptJson(publicConfig(config))}</script>`);
   if (config.webAnalyticsToken) {
     // Cloudflare Web Analytics（Cookie を使わないアクセス解析。画面の切り替えも数える）
