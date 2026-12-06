@@ -3,6 +3,7 @@ import type { Deps } from "../env";
 import type { DailyData } from "../../shared/types";
 import { themeOf } from "../../shared/themes";
 import { listLongest, OPEN_HOLE_WHERE, SUB_SELECT, toSummary, type SubmissionRow } from "./relay";
+import { getProgress } from "../lib/catalog";
 
 const JST = 9 * 3600_000;
 /** まとめを見られるのは、この日数前まで */
@@ -51,10 +52,7 @@ export async function getDaily(deps: Deps, date: string): Promise<DailyData> {
       [from, to, DAILY_PICKS],
     ),
     listLongest(deps, 1),
-    deps.db.first<{ posted: number; total: number }>(
-      `SELECT COALESCE(SUM(CASE WHEN st.visible_count > 0 THEN 1 ELSE 0 END), 0) AS posted, COUNT(*) AS total
-       FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id WHERE p.is_active = 1`,
-    ),
+    getProgress(deps.db),
     deps.db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM submissions s WHERE ${OPEN_HOLE_WHERE}`),
   ]);
   const prev = addDays(date, -1);
@@ -68,7 +66,7 @@ export async function getDaily(deps: Deps, date: string): Promise<DailyData> {
     people: counts?.people ?? 0,
     items: picks.map((r) => toSummary(deps.config, r)),
     longest: top ? { length: top.depth, themeName: themeOf(top.theme.slug).name } : null,
-    progress: { posted: progress?.posted ?? 0, total: progress?.total ?? 0 },
+    progress,
     holes: holes?.n ?? 0,
   };
 }

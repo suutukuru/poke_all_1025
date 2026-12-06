@@ -3,6 +3,7 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "../app";
 import type { AppConfig } from "../env";
 import { edgeCached, escapeHtml } from "../lib/http";
+import { getPokemonCounts } from "../lib/catalog";
 
 export const seo = new Hono<AppEnv>();
 
@@ -62,9 +63,8 @@ seo.get("/sitemap-pages.xml", (c) =>
   edgeCached(c, SITEMAP_TTL, async () => {
     const origin = siteOrigin(c.var.deps.config, c.req.url);
     // 絵が1枚もないポケモンのページは中身が薄いので載せない
-    const pokemons = await c.var.deps.db.all<{ id: number }>(
-      `SELECT p.id FROM pokemons p JOIN pokemon_stats st ON st.pokemon_id = p.id WHERE st.visible_count > 0 ORDER BY p.id`,
-    );
+    const counts = await getPokemonCounts(c.var.deps.db);
+    const pokemons = [...counts.keys()].sort((x, y) => x - y).map((id) => ({ id }));
     const urls = [...STATIC_PATHS.map((p) => urlEntry(origin + p)), ...pokemons.map((p) => urlEntry(`${origin}/p/${p.id}`))];
     return xml(c, `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`);
   }),

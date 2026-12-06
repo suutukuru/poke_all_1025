@@ -9,6 +9,7 @@ import { buildSeedStatements, parsePokemonCsv } from "../../shared/pokemonCsv";
 import { SONG_VIDEOS, THEMES, THEME_LIST } from "../../shared/themes";
 import type { SongMarkRow, SongMarksData } from "../../shared/types";
 import { themeOrderStatements, themeTotal } from "../services/themes";
+import { invalidateCatalog } from "../lib/catalog";
 
 export const admin = new Hono<AppEnv>();
 
@@ -191,6 +192,8 @@ admin.post("/pokemons/import", async (c) => {
     if (skipped === rows.length) throw new HttpError(400, "先にオールスターズのお題データを読み込んでください", "bad_csv");
     await c.var.deps.db.batch(statements);
   }
+  // 覚えているお題データを捨てる（ほかのデータセンターのキャッシュは最大6時間で入れ替わる）
+  await invalidateCatalog();
   return c.json({ ok: true, count: def.kind === "allstars" ? rows.length : await themeTotal(c.var.deps.db, theme) });
 });
 

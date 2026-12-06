@@ -5,6 +5,7 @@ import { parseConfig, type AppConfig, type Deps, type Env } from "../src/worker/
 import { createApp } from "../src/worker/app";
 import { buildSeedStatements, parsePokemonCsv } from "../src/shared/pokemonCsv";
 import { MIGRATIONS } from "../src/worker/schema.generated";
+import { resetCatalogCache } from "../src/worker/lib/catalog";
 
 /** テスト用：Node 組み込みの SQLite で Db アダプターを実装（D1 と同じ SQL がそのまま動く） */
 export class SqliteDb implements Db {
@@ -84,6 +85,7 @@ export const SAMPLE_CSV = `order,dex,name,generation
 `;
 
 export function setupDb(csv = SAMPLE_CSV) {
+  resetCatalogCache();
   const db = new SqliteDb();
   for (const m of MIGRATIONS) db.raw.exec(m.sql);
   for (const sql of buildSeedStatements(parsePokemonCsv(csv))) db.raw.exec(sql);

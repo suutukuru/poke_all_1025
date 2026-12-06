@@ -20,7 +20,8 @@ import type {
 } from "../../shared/types";
 import { randomToken, ulid } from "../lib/ids";
 import { DEFAULT_THEME, FREE_THEME_SLUGS, SONG_VIDEOS, THEMES, THEME_LIST, isFreeTheme, songMomentUrl, themeOf } from "../../shared/themes";
-import { firstPokemon, nextExpr, nextPokemon, themeTotal } from "./themes";
+import { firstPokemon, nextExpr, nextPokemon } from "./themes";
+import { getCatalog, getPokemonCounts, getProgress, invalidatePokemonCounts, nextInCatalog, themePokemons } from "../lib/catalog";
 import { t } from "../../shared/i18n";
 
 export interface PokemonRow {
@@ -305,11 +306,8 @@ export async function listLongest(deps: Deps, limit = 5): Promise<SubmissionSumm
 }
 
 export async function getHome(deps: Deps): Promise<HomeData> {
-  const [progress, recent, batons, empty, longest, first, holes] = await Promise.all([
-    deps.db.first<{ posted: number; total: number }>(
-      `SELECT COALESCE(SUM(CASE WHEN st.visible_count > 0 THEN 1 ELSE 0 END), 0) AS posted, COUNT(*) AS total
-       FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id WHERE p.is_active = 1`,
-    ),
+  const [progress, recent, batons, empty, longest, catalog, holes] = await Promise.all([
+    getProgress(deps.db),
     listRecent(deps, null, 12),
     listBatons(deps, null, 8),
     deps.config.allowEmptyStart
@@ -319,12 +317,13 @@ export async function getHome(deps: Deps): Promise<HomeData> {
         )
       : Promise.resolve([] as PokemonRef[]),
     listLongest(deps, 5),
-    getFirstPokemon(deps.db),
+    getCatalog(deps.db),
     listHoles(deps, 4),
   ]);
   const [themes, featured] = await Promise.all([listThemes(deps.db), getFeatured(deps, longest[0] ?? null)]);
+  const first = themePokemons(catalog, THEMES[DEFAULT_THEME])[0] ?? null;
   return {
-    progress: { posted: progress?.posted ?? 0, total: progress?.total ?? 0 },
+    progress,
     recent: recent.items,
     batons: batons.items,
     holes,
@@ -366,49 +365,57 @@ async function getFeatured(deps: Deps, longestTip: SubmissionSummary | null): Pr
 
 /** モード一覧：それぞれの1匹目と匹数（CSV未投入のモードは total = 0 で「準備中」） */
 export async function listThemes(db: Db): Promise<ThemeInfo[]> {
-  const all = await db.all<{ id: number; name: string }>(`SELECT id, name FROM pokemons WHERE is_active = 1 ORDER BY id`);
-  const out: ThemeInfo[] = [];
-  for (const t of THEME_LIST) {
-    let first: PokemonRef | null = null;
-    let total = 0;
-    if (t.kind === "dex") {
-      const inRange = all.filter((p) => p.id >= t.from! && p.id <= t.to!);
-      total = inRange.length;
-      first = inRange[0] ?? null;
-    } else {
-      const [f, n] = await Promise.all([firstPokemon(db, t.slug), themeTotal(db, t.slug)]);
-      first = f ? { id: f.id, name: f.name } : null;
-      total = n;
-    }
-    out.push({ slug: t.slug, name: t.name, description: t.description, group: t.group, total, first });
-  }
-  return out;
+  const catalog = await getCatalog(db);
+  return THEME_LIST.map((t) => {
+    const list = themePokemons(catalog, t);
+    // 自由テーマは1匹目が決まっていない（描く人が選ぶ）
+    const f = t.kind === "free" ? null : (list[0] ?? null);
+    return { slug: t.slug, name: t.name, description: t.description, group: t.group, total: list.length, first: f ? { id: f.id, name: f.name } : null };
+  });
 }
 
 /** 全ポケモン一覧（図鑑番号順。お題順は出さない） */
-export function listDex(db: Db) {
-  return db.all<DexEntry>(
-    `SELECT p.id, p.name, p.generation, COALESCE(st.visible_count, 0) AS count
-     FROM pokemons p LEFT JOIN pokemon_stats st ON st.pokemon_id = p.id
-     WHERE p.is_active = 1 ORDER BY p.id`,
-  );
+export async function listDex(db: Db): Promise<DexEntry[]> {
+  const [catalog, counts] = await Promise.all([getCatalog(db), getPokemonCounts(db)]);
+  return catalog.pokemons.map((p) => ({ id: p.id, name: p.name, generation: p.generation, count: counts.get(p.id) ?? 0 }));
 }
 
 // ---------- つながり（系譜） ----------
 
-/** 指定した絵から親をたどって、最初の絵までを古い順に返す（非表示の絵も含む） */
-function ancestors(db: Db, id: string) {
-  return db.all<SubmissionRow>(
-    `WITH RECURSIVE up(id, parent_id) AS (
-       SELECT id, parent_id FROM submissions WHERE id = ?
-       UNION ALL
-       SELECT s.id, s.parent_id FROM submissions s JOIN up ON s.id = up.parent_id
-     )
-     SELECT ${SUB_COLS}
-     FROM up JOIN submissions s ON s.id = up.id JOIN pokemons p ON p.id = s.pokemon_id
-     ORDER BY s.depth`,
-    [id],
+/**
+ * 指定した絵から親をたどって、最初の絵までを古い順に返す（非表示の絵も含む）。
+ * 一本道は長いので、たどるときに列をまとめて持ち運び（読み直さない）、ポケモンの名前と「次のポケモン」は
+ * 覚えてあるお題データから求める（D1 の読む行数を1枚あたり約5行から約2行に減らす）
+ */
+async function ancestors(db: Db, id: string): Promise<SubmissionRow[]> {
+  const [rows, catalog] = await Promise.all([
+    db.all<Omit<SubmissionRow, "pokemon_name" | "pokemon_order" | "next_id" | "next_name">>(
+      `WITH RECURSIVE up AS (
+         SELECT * FROM submissions WHERE id = ?
+         UNION ALL
+         SELECT s.* FROM up JOIN submissions s ON s.id = up.parent_id
+       )
+       SELECT * FROM up`,
+      [id],
+    ),
+    getCatalog(db),
+  ]);
+  rows.sort((a, b) => a.depth - b.depth);
+  // 無効にしたポケモンはお題データに入っていないので、そのぶんだけ読む（ふつうは0件）
+  const missing = [...new Set(rows.map((r) => r.pokemon_id).filter((pid) => !catalog.byId.has(pid)))];
+  const extra = new Map(
+    missing.length
+      ? (await db.all<{ id: number; name: string; order: number }>(`SELECT id, name, "order" FROM pokemons WHERE id IN (${missing.map(() => "?").join(", ")})`, missing)).map(
+          (p) => [p.id, p],
+        )
+      : [],
   );
+  return rows.map((r) => {
+    const p = catalog.byId.get(r.pokemon_id) ?? extra.get(r.pokemon_id);
+    const order = p?.order ?? 0;
+    const next = nextInCatalog(catalog, r.theme, r.pokemon_id, order);
+    return { ...r, pokemon_name: p?.name ?? "", pokemon_order: order, next_id: next?.id ?? null, next_name: next?.name ?? null } as SubmissionRow;
+  });
 }
 
 /**
@@ -805,6 +812,7 @@ export async function createSubmission(deps: Deps, input: CreateInput) {
   }
   try {
     await deps.db.batch(statements);
+    invalidatePokemonCounts();
   } catch (e) {
     await Promise.allSettled([deps.storage.delete(imageKey), input.ogp ? deps.storage.delete(ogpKey(id)) : null, releaseClaim()]);
     throw e;
@@ -916,6 +924,7 @@ export async function setStatus(deps: Deps, id: string, status: SubmissionStatus
     statements.push(recomputeSubtreeDepth(id));
   }
   await deps.db.batch(statements);
+  invalidatePokemonCounts();
   return { ...row, status };
 }
 
