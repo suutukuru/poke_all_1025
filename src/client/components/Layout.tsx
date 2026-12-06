@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { config } from "../config";
-import { DISCLAIMER } from "../../shared/constants";
+import { DISCLAIMER, X_URL } from "../../shared/constants";
 import { UpdatesBanner } from "./UpdatesBanner";
 import { t } from "../i18n";
 
@@ -41,6 +41,9 @@ export function Footer() {
         <Link to="/terms">{t("footer.terms")}</Link>
         <Link to="/privacy">{t("footer.privacy")}</Link>
         <Link to="/terms#contact">{t("footer.contact")}</Link>
+        <a href={X_URL} target="_blank" rel="noopener noreferrer">
+          {t("footer.x")}
+        </a>
       </p>
       <p className="footer-note">{t("footer.note")}</p>
     </footer>

@@ -9,7 +9,7 @@ import { resolveDailyDate } from "../services/daily";
 import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
 import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
 import { STATIC_PATHS, siteOrigin } from "./seo";
-import { DISCLAIMER } from "../../shared/constants";
+import { DISCLAIMER, X_ACCOUNT } from "../../shared/constants";
 import type { PublicConfig } from "../../shared/types";
 import { t } from "../../shared/i18n";
 
@@ -180,6 +180,7 @@ function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) 
     `<meta property="og:description" content="${d}">`,
     `<meta property="og:url" content="${escapeHtml(meta.canonical ? origin + meta.canonical : url)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:site" content="@${X_ACCOUNT}">`,
     `<meta name="twitter:title" content="${t}">`,
     `<meta name="twitter:description" content="${d}">`,
   ];

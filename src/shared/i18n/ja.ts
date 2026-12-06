@@ -72,6 +72,7 @@ export const ja = {
   "footer.terms": "利用規約",
   "footer.privacy": "プライバシーポリシー",
   "footer.contact": "お問い合わせ・削除依頼",
+  "footer.x": "X（旧Twitter）",
   "footer.note": "公式の画像・ロゴは使用していません。",
 
   // ## 共有

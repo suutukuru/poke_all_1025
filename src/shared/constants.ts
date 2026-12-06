@@ -7,6 +7,9 @@ export const OGP_HEIGHT = 630;
 export const OGP_MAX_BYTES = 400 * 1024;
 export const NICKNAME_MAX_LENGTH = 16;
 export const HASHTAG = "POKEBATON";
+/** 公式の X アカウント（@なし） */
+export const X_ACCOUNT = "pokebaton";
+export const X_URL = `https://x.com/${X_ACCOUNT}`;
 // 文言は辞書（src/shared/i18n/ja.ts）にある
 export const DISCLAIMER = t("site.disclaimer");
 
