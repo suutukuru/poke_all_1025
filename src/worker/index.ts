@@ -9,7 +9,7 @@ import { handleEmail } from "./lib/mail";
 import { checkUsage, reportUsage } from "./lib/usage";
 
 /** 1日1回の定期実行（wrangler.jsonc の crons と合わせる）。それ以外は1時間ごとの使用量の確認 */
-const DAILY_CRON = "17 3 * * *";
+const DAILY_CRON = "30 2 * * *";
 
 function makeDeps(env: Env): Deps {
   const config = parseConfig(env);

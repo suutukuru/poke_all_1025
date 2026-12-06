@@ -39,9 +39,9 @@
   //   { "binding": "BUCKET", "bucket_name": "uroboe-relay-images" },
   //   { "binding": "PRIVATE_BUCKET", "bucket_name": "uroboe-relay-private" }
   // ],
-  // 1日1回（17 3 * * *）：古い通報レート制限レコードの掃除・容量の確認・前の日のまとめと使用量の通知。
+  // 1日1回（30 2 * * *＝日本時間11時30分）：古い通報レート制限レコードの掃除・容量の確認・前の日のまとめと使用量の通知。
   // 1時間ごと（47 * * * *）：今日の使用量が上限に近づいていないかの確認（src/worker/index.ts の DAILY_CRON と合わせる）
-  "triggers": { "crons": ["17 3 * * *", "47 * * * *"] },
+  "triggers": { "crons": ["30 2 * * *", "47 * * * *"] },
   "vars": {
     "SITE_NAME": "POKE BATON"
   }
