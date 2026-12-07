@@ -18,7 +18,7 @@ const TAGS: Record<string, (s: string) => ReactNode> = {
 };
 
 const ENACTED = "2026年12月2日";
-const REVISED = "2026年12月5日";
+const REVISED = "2026年12月7日";
 
 interface Section {
   /** 条の番号（キーの一部） */
@@ -38,7 +38,7 @@ interface Section {
 const TERMS: Section[] = [
   { n: 1, items: 3, first: DISCLAIMER },
   { n: 2, items: 3 },
-  { n: 3, items: 4 },
+  { n: 3, items: 6 },
   { n: 4, items: 4 },
   { n: 5, items: 2 },
   { n: 6, lead: true, items: 8 },
