@@ -35,7 +35,7 @@ pages.get("/img/*", (c) =>
 );
 
 /** 既定の共有カード画像（scripts/gen-brand-images.cjs で作る。公式素材は不使用） */
-const DEFAULT_OGP = "/og-default.jpg";
+const DEFAULT_OGP = "/og.jpg";
 
 interface Meta {
   title: string;
