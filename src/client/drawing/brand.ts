@@ -59,13 +59,36 @@ export function paper(c: CanvasRenderingContext2D, w: number, h: number, step = 
   for (let y = step; y < h; y += step) c.fillRect(0, y, w, 1.5);
 }
 
-/** 手書きの題字（POKE BATON）。白い背景が紙になじむよう、乗算で重ねる。読めなければ文字で書く。描いた高さを返す */
+/** アイコンの線と赤い点（public/favicon.svg と同じ形。64×64 の座標） */
+const MARK_PATH = "M14 44c8-20 14-26 18-26s6 10 10 10 6-6 8-8";
+
+/**
+ * 手書きの題字（POKE BATON）と、その左にアイコンの線と点（既定の共有画像 public/og.jpg と同じ並び）。
+ * x, y は左上、width は題字の幅。題字の白い背景が紙になじむよう乗算で重ねる。題字が読めなければ文字で書く。描いた高さを返す
+ */
 export function drawTitle(c: CanvasRenderingContext2D, title: HTMLImageElement | null, x: number, y: number, width: number, fallbackText: string) {
+  // og.html では題字の幅500に対し、マークは幅120・題字の左126px・8px下
+  const s = width / 500;
+  const k = (120 * s) / 50; // マークの座標（幅50ぶん）を画像の大きさに
+  c.save();
+  c.translate(x - 8 * k, y + 8 * s - 12 * k);
+  c.scale(k, k);
+  c.strokeStyle = INK;
+  c.lineWidth = 4;
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.stroke(new Path2D(MARK_PATH));
+  c.fillStyle = RED;
+  c.beginPath();
+  c.arc(46, 44, 5, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+  const tx = x + 126 * s;
   if (title) {
     const h = (width * title.naturalHeight) / title.naturalWidth;
     c.save();
     c.globalCompositeOperation = "multiply";
-    c.drawImage(title, x, y, width, h);
+    c.drawImage(title, tx, y, width, h);
     c.restore();
     return h;
   }
@@ -73,7 +96,7 @@ export function drawTitle(c: CanvasRenderingContext2D, title: HTMLImageElement |
   c.fillStyle = INK;
   c.textBaseline = "top";
   c.font = `800 ${Math.round(width / 7)}px ${FONT}`;
-  c.fillText(fallbackText, x, y);
+  c.fillText(fallbackText, tx, y);
   c.restore();
   return Math.round(width / 6);
 }
