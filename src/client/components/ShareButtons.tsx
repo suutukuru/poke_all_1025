@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { HASHTAG } from "../../shared/constants";
 import { t } from "../i18n";
+import { openExternal } from "./ShareMenu";
 
 export function ShareButtons({ url, text }: { url: string; text: string }) {
   const [copied, setCopied] = useState(false);
@@ -22,20 +23,21 @@ export function ShareButtons({ url, text }: { url: string; text: string }) {
   };
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   return (
-    <div className="share">
-      <div className="share-url">
+    <div className="pass-box">
+      <div className="pass-url">
         <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={t("share.linkLabel")} />
         <button type="button" className="btn btn-small" onClick={copy}>
           {copied ? t("share.copied") : t("share.copy")}
         </button>
       </div>
-      <div className="share-buttons">
-        <a className="btn btn-x" href={x} target="_blank" rel="noopener noreferrer">
+      <div className="pass-row">
+        {/* リンクではなくボタンにする（広告ブロッカーに共有ボタンとして隠されないように。ShareMenu の openExternal を参照） */}
+        <button type="button" className="btn btn-xpost" onClick={() => openExternal(x)}>
           {t("share.xRelay")}
-        </a>
-        <a className="btn btn-line" href={line} target="_blank" rel="noopener noreferrer">
+        </button>
+        <button type="button" className="btn btn-lineapp" onClick={() => openExternal(line)}>
           {t("share.line")}
-        </a>
+        </button>
         {canNativeShare && (
           <button
             type="button"

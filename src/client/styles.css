@@ -85,8 +85,8 @@ html.is-drawing .main { padding-top: 10px; padding-bottom: 8px; }
 .btn-small { padding: 6px 14px; font-size: 0.9rem; min-height: 36px; }
 .btn-ghost { background: var(--surface); color: var(--ink); }
 .btn-danger { background: var(--danger); }
-.btn-x { background: #111; color: #fff; }
-.btn-line { background: #06c755; color: #fff; }
+.btn-xpost { background: #111; color: #fff; }
+.btn-lineapp { background: #06c755; color: #fff; }
 .link-button { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 8px; }
 
 .badge { display: inline-block; background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 8px; font-size: 0.75rem; font-weight: 800; }
@@ -144,11 +144,11 @@ html.is-drawing .main { padding-top: 10px; padding-bottom: 8px; }
 .report-title { font-weight: 800; margin: 0 0 4px; }
 
 /* share */
-.share { max-width: 520px; margin: 12px auto 0; }
-.share-url { display: flex; gap: 8px; }
-.share-url input { flex: 1; min-width: 0; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 12px; font-size: 0.85rem; background: #fffdf5; }
-.share-buttons { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
-.share-buttons .btn { flex: 1 1 140px; }
+.pass-box { max-width: 520px; margin: 12px auto 0; }
+.pass-url { display: flex; gap: 8px; }
+.pass-url input { flex: 1; min-width: 0; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 12px; font-size: 0.85rem; background: #fffdf5; }
+.pass-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+.pass-row .btn { flex: 1 1 140px; }
 .done-title { font-size: 1.5rem; font-weight: 900; margin: 0 0 8px; }
 
 /* draw */
@@ -358,14 +358,14 @@ html.has-sticky-bar .footer { padding-bottom: 120px; }
 .like-btn.big.is-on { background: #fde4ec; border-color: #d81b60; }
 .like-btn.big .like-heart { font-size: 1.3rem; }
 .like-btn.big .like-text { margin-left: 4px; font-size: .85rem; }
-.share-menu { position: relative; display: inline-block; }
-.share-btn { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; color: var(--ink); cursor: pointer; font-weight: 900; font-size: 1rem; padding: 4px 8px; border-radius: 999px; min-height: 32px; }
-.share-btn.big { border: 2px solid var(--ink); background: #fff; padding: 6px 14px; font-size: .95rem; min-height: 44px; }
-.share-pop { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; min-width: 170px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); padding: 4px; display: grid; }
-.detail-actions .share-pop { left: 0; right: auto; }
-.share-menu.below .share-pop { bottom: auto; top: calc(100% + 6px); }
-.share-pop a, .share-pop button { display: block; text-align: left; padding: 10px 12px; border: none; background: none; color: var(--ink); text-decoration: none; font: inherit; font-weight: 700; font-size: .9rem; border-radius: 8px; cursor: pointer; }
-.share-pop a:hover, .share-pop button:hover { background: #fff3c4; }
+.pass-menu { position: relative; display: inline-block; }
+.pass-btn { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; color: var(--ink); cursor: pointer; font-weight: 900; font-size: 1rem; padding: 4px 8px; border-radius: 999px; min-height: 32px; }
+.pass-btn.big { border: 2px solid var(--ink); background: #fff; padding: 6px 14px; font-size: .95rem; min-height: 44px; }
+.pass-pop { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30; min-width: 170px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); padding: 4px; display: grid; }
+.detail-actions .pass-pop { left: 0; right: auto; }
+.pass-menu.below .pass-pop { bottom: auto; top: calc(100% + 6px); }
+.pass-pop button { display: block; text-align: left; padding: 10px 12px; border: none; background: none; color: var(--ink); text-decoration: none; font: inherit; font-weight: 700; font-size: .9rem; border-radius: 8px; cursor: pointer; }
+.pass-pop button:hover { background: #fff3c4; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .detail-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .detail-actions .detail-by { margin: 0 0 0 auto; text-align: right; line-height: 1.4; }
