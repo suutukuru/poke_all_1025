@@ -97,14 +97,15 @@ function adminPassword() {
   }
 }
 
-export async function adminFetch<T>(path: string, init: { method?: string; body?: object | string } = {}): Promise<T> {
+export async function adminFetch<T>(path: string, init: { method?: string; body?: object | string | Blob } = {}): Promise<T> {
   const pw = adminPassword();
   const isText = typeof init.body === "string";
+  const isBlob = init.body instanceof Blob;
   const res = await fetch(`/api/admin${path}`, {
     method: init.method ?? "GET",
-    body: init.body ? (isText ? (init.body as string) : JSON.stringify(init.body)) : undefined,
+    body: init.body ? (isText || isBlob ? (init.body as string | Blob) : JSON.stringify(init.body)) : undefined,
     headers: {
-      "Content-Type": isText ? "text/csv; charset=utf-8" : "application/json",
+      "Content-Type": isBlob ? (init.body as Blob).type || "application/octet-stream" : isText ? "text/csv; charset=utf-8" : "application/json",
       "X-Admin-Request": "1",
       ...(pw ? { Authorization: `Bearer ${pw}` } : {}),
     },

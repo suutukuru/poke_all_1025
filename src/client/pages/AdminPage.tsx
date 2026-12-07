@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { adminFetch, setAdminPassword } from "../api";
+import { adminFetch, apiGet, setAdminPassword } from "../api";
 import { reportReasonLabel } from "../../shared/constants";
-import type { AdminSubmission, SubmissionStatus } from "../../shared/types";
+import type { AdminSubmission, SubmissionDetail, SubmissionStatus } from "../../shared/types";
+import { composeOgp } from "../drawing/export";
+import { loadImage } from "../drawing/brand";
+import { CANVAS_SIZE } from "../drawing/DrawCanvas";
+import { isFreeTheme } from "../../shared/themes";
+import { config } from "../config";
 import { useTitle } from "../hooks";
 
 const FILTERS = [
@@ -62,6 +67,74 @@ function MigratePanel({ info }: { info: StorageInfo }) {
           ✅ すべての画像を R2 に移しました。画像を Worker を通さずに配信するなら、変数 <code>IMAGE_BASE_URL</code> を設定してください（docs/DEPLOY.md）。
         </p>
       )}
+    </section>
+  );
+}
+
+/**
+ * 共有カード（絵ごとのOGP画像）をいまのデザインで作り直す。カードは投稿した人の端末で作るので、
+ * デザインやフォントを変えたら、ここで公開中の絵のぶんをまとめて作り直す（このブラウザで1枚ずつ作って保存する）
+ */
+function OgpPanel() {
+  const [state, setState] = useState<"idle" | "running" | "done" | "error">("idle");
+  const [progress, setProgress] = useState({ done: 0, total: 0, failed: 0 });
+  const [message, setMessage] = useState("");
+  const run = async () => {
+    setState("running");
+    setMessage("");
+    try {
+      const { ids } = await adminFetch<{ ids: string[] }>("/ogp/targets");
+      let done = 0;
+      let failed = 0;
+      setProgress({ done, total: ids.length, failed });
+      for (const id of ids) {
+        try {
+          const d = await apiGet<SubmissionDetail>(`/s/${id}`);
+          const img = await loadImage(d.imageUrl);
+          if (!img) throw new Error("image");
+          const cv = document.createElement("canvas");
+          cv.width = cv.height = CANVAS_SIZE;
+          const c = cv.getContext("2d")!;
+          c.fillStyle = "#fff";
+          c.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          c.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          const ogp = await composeOgp(cv, {
+            pokemonName: d.pokemon.name,
+            nextName: d.next?.name ?? null,
+            freeNext: isFreeTheme(d.theme.slug),
+            themeName: d.theme.name,
+            fromMemory: d.fromMemory,
+            siteName: config.siteName,
+          });
+          await adminFetch(`/ogp/${id}`, { method: "PUT", body: ogp });
+        } catch {
+          failed++;
+        }
+        done++;
+        setProgress({ done, total: ids.length, failed });
+      }
+      setState("done");
+    } catch (e) {
+      setState("error");
+      setMessage(e instanceof Error ? e.message : "失敗しました");
+    }
+  };
+  return (
+    <section className="panel">
+      <h2 className="section-title">共有カード（X などに出る絵ごとの画像）</h2>
+      <p className="small">
+        カードのデザインやフォントを変えたときに、公開中の絵のカードをいまのデザインで作り直します。このページを開いたまま待ってください。
+      </p>
+      <button type="button" className="btn btn-small" disabled={state === "running"} onClick={run}>
+        {state === "running" ? `作り直しています… ${progress.done} / ${progress.total}` : "共有カードを作り直す"}
+      </button>
+      {state === "done" && (
+        <p>
+          ✅ {progress.total - progress.failed} 枚を作り直しました{progress.failed > 0 && `（${progress.failed} 枚は失敗。もう一度押すと全部やり直します）`}。
+          X は古いカードを数日覚えていることがあります。
+        </p>
+      )}
+      {state === "error" && <p className="error">{message}</p>}
     </section>
   );
 }
@@ -235,6 +308,7 @@ export function AdminPage() {
       </p>
 
       {storageInfo && <StoragePanel info={storageInfo} />}
+      <OgpPanel />
 
       <section className={`panel${pokemons && pokemons.active === 0 ? " needs-setup" : ""}`}>
         <h2 className="section-title">お題データ</h2>

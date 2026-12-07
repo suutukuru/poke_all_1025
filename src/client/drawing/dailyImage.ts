@@ -3,13 +3,12 @@ import { DISCLAIMER_SHORT, HASHTAG } from "../../shared/constants";
 import type { DailyData } from "../../shared/types";
 import { columnsFor, fit, loadImage } from "./chainImage";
 import { FONT, roundRect, toBlob } from "./export";
+import { INK, drawTitle, loadBrand, paper } from "./brand";
 import { t } from "../i18n";
 
 const W = 1080;
 const H = 1350;
 const PAD = 48;
-const INK = "#3b2f2f";
-const BG = "#fff7e0";
 const YELLOW = "#ffd84d";
 
 /** "2026-12-04" → { m: 12, d: 4 } */
@@ -20,18 +19,17 @@ export function monthDay(date: string) {
 
 export async function composeDailyImage(o: { siteName: string; host: string; data: DailyData }): Promise<Blob> {
   const { data } = o;
+  const { title } = await loadBrand();
   const cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
   const c = cv.getContext("2d")!;
-  c.fillStyle = BG;
-  c.fillRect(0, 0, W, H);
+  paper(c, W, H);
   c.textBaseline = "alphabetic";
 
   // 見出し：サイト名と日付
+  drawTitle(c, title, PAD - 8, 12, 190, o.siteName);
   c.fillStyle = INK;
-  c.font = `800 32px ${FONT}`;
-  c.fillText(o.siteName, PAD, 74);
   const dateTag = t("daily.dateTag", monthDay(data.date));
   c.font = `800 28px ${FONT}`;
   const tw = c.measureText(dateTag).width + 36;
@@ -44,7 +42,7 @@ export async function composeDailyImage(o: { siteName: string; host: string; dat
   c.fillStyle = INK;
   const head = t("daily.imgHead", { n: data.count });
   fit(c, head, W - PAD * 2, 72, 36, 900);
-  c.fillText(head, PAD, 172);
+  c.fillText(head, PAD, 196);
   const sub = [
     t("daily.imgPeople", { n: data.people }),
     data.longest ? t("daily.imgLongest", { n: data.longest.length }) : "",
@@ -53,11 +51,11 @@ export async function composeDailyImage(o: { siteName: string; host: string; dat
     .filter(Boolean)
     .join("　");
   fit(c, sub, W - PAD * 2, 30, 18, 700);
-  c.fillText(sub, PAD, 234);
+  c.fillText(sub, PAD, 252);
 
   // 絵を並べる（最大3×3）
   const items = data.items;
-  const top = 272;
+  const top = 284;
   const holesBand = data.holes > 0 ? 64 : 0;
   const bottom = 150;
   const areaH = H - top - bottom - holesBand - 20;

@@ -279,6 +279,14 @@ AdSense の審査には、自分で持っているドメインが必要です（
 1. https://search.google.com/search-console でプロパティを追加（独自ドメイン）
 2. 「サイトマップ」に `sitemap.xml` を送信
 
+## 共有画像の見た目
+
+- サイト全体の共有画像（トップなど絵のないページ）：`public/og.jpg`。元データは `scripts/brand/`（手書きの題字 `title-bold.png` と `og.html`）
+- 絵ごとの共有カード・一本道の画像・毎日のまとめ画像：描いた人や見ている人のブラウザで作る（`src/client/drawing/`）。
+  端末のフォントに任せると字形が崩れるので、サイトから日本語フォント（`public/fonts/`。使う字だけ抜き出した M PLUS Rounded 1c）と題字（`public/brand/title.png`）を読み込んで描く。
+  ポケモン名の CSV を差し替えたら `scripts/gen-canvas-fonts.sh` でフォントを作り直す（入っていない字は端末のフォントで描かれる）
+- 絵ごとの共有カードのデザインを変えたら、管理画面の「共有カードを作り直す」で公開中の絵のぶんを作り直し、`src/worker/routes/pages.ts` の `OGP_CARD_VERSION` を上げる（X などが古いカードを読み直すように）
+
 ## 広告（AdSense）の始め方
 
 1. 独自ドメインと `SITE_ORIGIN` を設定しておく

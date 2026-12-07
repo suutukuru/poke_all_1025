@@ -22,7 +22,9 @@
       "!/icon-192.png",
       "!/icon-512.png",
       "!/manifest.webmanifest",
-      "!/og.jpg"
+      "!/og.jpg",
+      "!/fonts/*",
+      "!/brand/*"
     ]
   },
   "d1_databases": [

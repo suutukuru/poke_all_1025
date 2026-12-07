@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { DrawCanvas, type DrawCanvasHandle } from "../drawing/DrawCanvas";
 import { composeOgp, exportDrawing } from "../drawing/export";
+import { loadBrand } from "../drawing/brand";
 import { ApiError, apiGet, apiPost } from "../api";
 import { config } from "../config";
 import { Turnstile } from "../components/Turnstile";
@@ -49,6 +50,10 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
   const navigate = useNavigate();
   const themeParam = search.get("theme") || "allstars";
   const streak = Math.max(Math.floor(Number(search.get("streak"))) || 1, 1);
+  // 共有カード用のフォントと題字を先に読んでおく（投稿ボタンを押したときに待たせない）
+  useEffect(() => {
+    void loadBrand();
+  }, []);
 
   const [phase, setPhase] = useState<Phase>("ready");
   const [topic, setTopic] = useState<Topic | null>(null);

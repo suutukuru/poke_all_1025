@@ -36,6 +36,12 @@ pages.get("/img/*", (c) =>
 
 /** 既定の共有カード画像（scripts/gen-brand-images.cjs で作る。公式素材は不使用） */
 const DEFAULT_OGP = "/og.jpg";
+/**
+ * 絵ごとの共有カードのURLにつける版。カードのデザインを変えて管理画面で作り直したら上げる
+ * （X やブラウザが古いカードを覚えていても、URLが変われば読み直す）
+ */
+const OGP_CARD_VERSION = 2;
+const ogpUrl = (config: AppConfig, id: string) => `${imageUrl(config, ogpKey(id))}?v=${OGP_CARD_VERSION}`;
 
 interface Meta {
   title: string;
@@ -67,7 +73,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     return {
       title: `${next ? t("meta.nextTitle", { name: s.pokemon_name, next: next.name }) : t("meta.goalTitle", { name: s.pokemon_name })} — ${site}`,
       description: next ? t("meta.shareDescNext", { name: s.pokemon_name, next: next.name }) : t("meta.shareDescGoal", { name: s.pokemon_name }),
-      image: imageUrl(config, ogpKey(s.id)),
+      image: ogpUrl(config, s.id),
       noindex: true,
     };
   }
@@ -82,7 +88,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
         name: s.pokemon_name,
         after: next ? t("meta.detailNext", { next: next.name }) : t("meta.detailGoal"),
       }),
-      image: imageUrl(config, ogpKey(s.id)),
+      image: ogpUrl(config, s.id),
       canonical: `/s/${s.id}`,
     };
   }
@@ -98,7 +104,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     return {
       title: `${t("meta.holeTitle", { depth: h.depth, name: h.name })} — ${site}`,
       description: t("meta.holeDesc", { depth: h.depth, name: h.name }),
-      image: h.parent_id && h.parent_visible ? imageUrl(config, ogpKey(h.parent_id)) : undefined,
+      image: h.parent_id && h.parent_visible ? ogpUrl(config, h.parent_id) : undefined,
       noindex: true,
     };
   }

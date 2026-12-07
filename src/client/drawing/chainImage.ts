@@ -2,6 +2,9 @@
 import { DISCLAIMER_SHORT, HASHTAG } from "../../shared/constants";
 import type { LineageItem } from "../../shared/types";
 import { FONT, roundRect, toBlob } from "./export";
+import { INK, drawTitle, loadBrand, loadImage, paper } from "./brand";
+
+export { loadImage };
 import { t } from "../i18n";
 
 /** 1枚に並べる最大の枚数（6×6）。これより長いリレーは何枚かに分ける */
@@ -10,10 +13,8 @@ export const CHAIN_IMAGE_MAX = 36;
 const W = 1080;
 const PAD = 40;
 const GAP = 14;
-const HEADER = 170;
+const HEADER = 220;
 const FOOTER = 120;
-const INK = "#3b2f2f";
-const BG = "#fff7e0";
 
 /** 長いリレーを CHAIN_IMAGE_MAX 枚ずつに分ける（1〜36、37〜72、…） */
 export function chainChunks(total: number, max = CHAIN_IMAGE_MAX): { from: number; to: number }[] {
@@ -54,16 +55,6 @@ export function columnsFor(count: number) {
   return 6;
 }
 
-export function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    // 別ドメイン（R2 の画像用ドメインなど）でも書き出せるように。CORS がなければ読めないので「？」にする
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
 
 export function fit(c: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, minSize: number, weight = 800) {
   let size = maxSize;
@@ -93,6 +84,7 @@ export interface ChainImageOptions {
 }
 
 export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
+  const { title } = await loadBrand();
   const { cols, tile, gap, width: W } = chainLayout(o.items.length);
   const rows = Math.ceil(o.items.length / cols);
   const label = Math.max(o.items.length > CHAIN_IMAGE_MAX ? 12 : 22, Math.round(tile * 0.16));
@@ -108,16 +100,14 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   cv.width = W;
   cv.height = H;
   const c = cv.getContext("2d")!;
-  c.fillStyle = BG;
-  c.fillRect(0, 0, W, H);
+  paper(c, W, H);
 
   // 見出し
   c.save();
   c.scale(k, k);
+  drawTitle(c, title, PAD - 8, 14, 180, o.siteName);
   c.fillStyle = INK;
   c.textBaseline = "alphabetic";
-  c.font = `800 30px ${FONT}`;
-  c.fillText(o.siteName, PAD, 62);
   const tag = `${o.themeName}${o.fromMemory ? t("chainImg.memoryTag") : ""}`;
   c.font = `700 24px ${FONT}`;
   const tw = c.measureText(tag).width + 28;
@@ -130,7 +120,7 @@ export async function composeChainImage(o: ChainImageOptions): Promise<Blob> {
   const range = o.items.length < o.total ? t("chainImg.rangeParen", { from: o.offset + 1, to: o.offset + o.items.length }) : "";
   const headline = o.finished && !range ? t("chainImg.headGoal", { n: o.total }) : t("chainImg.headOngoing", { n: o.total, range });
   fit(c, headline, LW - PAD * 2, 60, 30);
-  c.fillText(headline, PAD, 138);
+  c.fillText(headline, PAD, 196);
   c.restore();
 
   // 絵を並べる（たくさんあるときに一度に読みすぎないよう、16枚ずつ読む）

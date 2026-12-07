@@ -1,5 +1,8 @@
 import { HASHTAG, IMAGE_MAX_BYTES, OGP_HEIGHT, OGP_MAX_BYTES, OGP_WIDTH } from "../../shared/constants";
 import { t } from "../i18n";
+import { FONT, INK, RED, drawTitle, loadBrand, paper } from "./brand";
+
+export { FONT };
 
 export function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
@@ -21,8 +24,6 @@ export async function exportDrawing(canvas: HTMLCanvasElement): Promise<Blob> {
   throw new Error(t("export.tooLarge"));
 }
 
-export const FONT = `"Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif`;
-
 export function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath();
   c.moveTo(x + r, y);
@@ -43,72 +44,70 @@ export function fitText(c: CanvasRenderingContext2D, text: string, maxWidth: num
   return size;
 }
 
-/** SNSカード用のOGP画像（1200x630 JPEG。DB容量を節約するため）。自分の絵＋お題名＋テーマ＋「次は〇〇！」 */
+/**
+ * SNSカード用のOGP画像（1200x630 JPEG。DB容量を節約するため）。
+ * 方眼紙の上に、自分の絵・手書きの題字・お題・ポケモン名・「次は〇〇！」。既定の共有画像（public/og.jpg）と同じ見た目にそろえる
+ */
 export async function composeOgp(
   drawing: HTMLCanvasElement,
   opts: { pokemonName: string; nextName: string | null; themeName: string; siteName: string; fromMemory?: boolean; freeNext?: boolean },
 ) {
+  const { title } = await loadBrand();
   const cv = document.createElement("canvas");
   cv.width = OGP_WIDTH;
   cv.height = OGP_HEIGHT;
   const c = cv.getContext("2d")!;
+  paper(c, OGP_WIDTH, OGP_HEIGHT);
 
-  // 背景
-  c.fillStyle = "#ffcf3f";
-  c.fillRect(0, 0, OGP_WIDTH, OGP_HEIGHT);
-  c.fillStyle = "rgba(255,255,255,0.35)";
-  for (let i = 0; i < 14; i++) {
-    c.beginPath();
-    c.arc((i * 173) % OGP_WIDTH, ((i * 97) % OGP_HEIGHT) + 20, 18 + (i % 4) * 10, 0, Math.PI * 2);
-    c.fill();
-  }
-
-  // 絵
-  const size = 520;
-  const x = 50;
-  const y = (OGP_HEIGHT - size) / 2;
-  c.save();
-  c.shadowColor = "rgba(0,0,0,0.18)";
-  c.shadowBlur = 24;
-  c.shadowOffsetY = 8;
-  roundRect(c, x - 10, y - 10, size + 20, size + 20, 28);
+  // 絵（白いカードに、こげ茶の枠と影）
+  const size = 510;
+  const x = 54;
+  const y = (OGP_HEIGHT - size) / 2 - 4;
+  roundRect(c, x + 8, y + 8, size, size, 22);
+  c.fillStyle = INK;
+  c.fill();
+  roundRect(c, x, y, size, size, 22);
   c.fillStyle = "#fff";
   c.fill();
-  c.restore();
   c.save();
-  roundRect(c, x, y, size, size, 18);
+  roundRect(c, x, y, size, size, 22);
   c.clip();
   c.drawImage(drawing, x, y, size, size);
   c.restore();
+  roundRect(c, x, y, size, size, 22);
+  c.lineWidth = 4;
+  c.strokeStyle = INK;
+  c.stroke();
 
-  // テキスト
+  // 右側
   const tx = 630;
-  const tw = OGP_WIDTH - tx - 50;
-  c.fillStyle = "#3b2f2f";
+  const tw = OGP_WIDTH - tx - 48;
+  drawTitle(c, title, tx - 8, 36, 250, opts.siteName);
+  c.fillStyle = INK;
   c.textBaseline = "alphabetic";
 
-  c.font = `700 30px ${FONT}`;
-  c.fillText(opts.siteName, tx, 92);
+  // 文字が長いときは、横につぶさず小さくする
+  const theme = t("export.theme", { theme: opts.themeName, memory: opts.fromMemory ? t("chainImg.memoryTag") : "" });
+  fitText(c, theme, tw, 30, 500);
+  c.fillText(theme, tx, 240);
 
-  c.font = `700 34px ${FONT}`;
-  c.fillText(t("export.theme", { theme: opts.themeName, memory: opts.fromMemory ? t("chainImg.memoryTag") : "" }), tx, 176, tw);
+  const nameSize = fitText(c, opts.pokemonName, tw, 96);
+  c.fillText(opts.pokemonName, tx, 250 + nameSize + 6);
 
-  const nameSize = fitText(c, opts.pokemonName, tw, 92);
-  c.fillText(opts.pokemonName, tx, 176 + nameSize + 12);
-
-  // 「次は〇〇！」の吹き出し
-  const by = 360;
-  roundRect(c, tx - 6, by, tw + 12, 120, 24);
-  c.fillStyle = "#3b2f2f";
+  // 「次は〇〇！」（赤い札）
+  const by = 386;
+  roundRect(c, tx - 4, by, tw + 8, 112, 22);
+  c.fillStyle = RED;
   c.fill();
   c.fillStyle = "#fff";
   const q = opts.nextName ? t("export.next", { name: opts.nextName }) : opts.freeNext ? t("export.nextFree") : t("export.goal");
-  fitText(c, q, tw - 40, 52);
-  c.fillText(q, tx + 18, by + 80);
+  const qs = fitText(c, q, tw - 44, 54);
+  c.fillText(q, tx + 18, by + 56 + qs * 0.36);
 
-  c.fillStyle = "#3b2f2f";
-  c.font = `700 28px ${FONT}`;
-  c.fillText(`#${HASHTAG}  ${t("export.footer")}`, tx, 560, tw);
+  c.fillStyle = INK;
+  const foot = `#${HASHTAG}  ${t("export.footer")}`;
+  fitText(c, foot, tw, 26, 500);
+  c.fillText(foot, tx, 566);
 
   for (const q of [0.85, 0.7, 0.5]) {
     const blob = await toBlob(cv, "image/jpeg", q);

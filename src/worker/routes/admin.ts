@@ -10,6 +10,8 @@ import { SONG_VIDEOS, THEMES, THEME_LIST } from "../../shared/themes";
 import type { SongMarkRow, SongMarksData } from "../../shared/types";
 import { themeOrderStatements, themeTotal } from "../services/themes";
 import { invalidateCatalog } from "../lib/catalog";
+import { validateImage } from "../lib/image";
+import { OGP_HEIGHT, OGP_MAX_BYTES, OGP_WIDTH } from "../../shared/constants";
 
 export const admin = new Hono<AppEnv>();
 
@@ -107,6 +109,25 @@ admin.get("/image/:id", async (c) => {
   const obj = (await c.var.deps.storage.get(key)) ?? (await c.var.deps.storage.getQuarantined(key));
   if (!obj) throw new HttpError(404, "not found", "not_found");
   return new Response(obj.body, { headers: { "Content-Type": obj.contentType, "Cache-Control": "private, no-store" } });
+});
+
+/** 共有カード（OGP画像）を作り直す対象：公開中の絵（古い順） */
+admin.get("/ogp/targets", async (c) => {
+  const rows = await c.var.deps.db.all<{ id: string }>(`SELECT id FROM submissions WHERE status = 'visible' ORDER BY created_at`);
+  return c.json({ ids: rows.map((r) => r.id) });
+});
+
+/** 管理画面のブラウザで作り直した共有カードを保存する（カードのデザインやフォントを変えたとき用） */
+admin.put("/ogp/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!ULID_RE.test(id)) throw new HttpError(404, "not found", "not_found");
+  const row = await getSubmissionById(c.var.deps.db, id);
+  if (!row) throw new HttpError(404, "not found", "not_found");
+  const buf = await c.req.arrayBuffer();
+  const v = validateImage(buf, { formats: ["jpeg"], width: OGP_WIDTH, height: OGP_HEIGHT, maxBytes: OGP_MAX_BYTES });
+  if (!v.ok) throw new HttpError(400, v.error, "bad_image");
+  await c.var.deps.storage.put(ogpKey(id), buf, "image/jpeg");
+  return c.json({ ok: true });
 });
 
 admin.post("/submissions/:id/status", async (c) => {
