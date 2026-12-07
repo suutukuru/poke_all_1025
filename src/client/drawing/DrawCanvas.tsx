@@ -492,7 +492,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   };
 
   // ---------- ポインター操作（描く／2本指で拡大・移動） ----------
-  const pointers = useRef(new Map<number, { x: number; y: number; type: string }>());
+  const pointers = useRef(new Map<number, { x: number; y: number; type: string; at: number }>());
   const gesture = useRef<{ dist: number; midX: number; midY: number; view: View } | null>(null);
   const pan = useRef<{ x: number; y: number; view: View; pointerId: number } | null>(null);
   const pendingTap = useRef<{ pointerId: number; x: number; y: number; tool: Tool } | null>(null);
@@ -500,8 +500,10 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const xDrag = useRef<{ pointerId: number; x: number; y: number; from: Xform } | null>(null);
   const xGesture = useRef<{ dist: number; midX: number; midY: number; from: Xform } | null>(null);
 
+  /** 今さわっている指（ペン・マウスは入れない。拡大・移動は指だけで行う） */
+  const touchPoints = () => [...pointers.current.values()].filter((p) => p.type === "touch");
   const startGesture = () => {
-    const [a, b] = [...pointers.current.values()];
+    const [a, b] = touchPoints();
     const r = viewportRef.current!.getBoundingClientRect();
     gesture.current = {
       dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
@@ -514,15 +516,37 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   useEffect(() => {
     const vp = viewportRef.current!;
 
+    /** 指の記録を全部捨てる（指が離れた知らせが届かず、記録が残ったままになるのを防ぐ） */
+    const dropTouches = () => {
+      for (const [id, p] of pointers.current) if (p.type === "touch") pointers.current.delete(id);
+      if (stroke.current && !pointers.current.has(stroke.current.pointerId)) cancelStroke();
+      if (pan.current && !pointers.current.has(pan.current.pointerId)) pan.current = null;
+      if (pendingTap.current && !pointers.current.has(pendingTap.current.pointerId)) pendingTap.current = null;
+      gesture.current = null;
+      blocked.current = false;
+    };
+
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
       e.preventDefault();
+      // ペンが画面にふれている（離した知らせが届かず残った古い記録は数えない）
+      const penDown = [...pointers.current.values()].some((p) => p.type === "pen" && e.timeStamp - p.at < 3000);
+      if (e.pointerType === "touch") {
+        // ペンで描いている間の指（手のひら）は無視する
+        if (penDown) return;
+        // その時点で画面にふれている指がほかにない（isPrimary）なら、残っている指の記録は古いので捨てる
+        if (e.isPrimary) dropTouches();
+      } else if (e.pointerType === "pen") {
+        // ペンを置いたら、手のひらなどの指の操作（拡大・移動）より描くのを優先する。前のペンの記録も残っていれば捨てる
+        for (const [id, p] of pointers.current) if (p.type === "pen") pointers.current.delete(id);
+        dropTouches();
+      }
       try {
         vp.setPointerCapture(e.pointerId);
       } catch {
         /* 合成イベントなどでキャプチャできないときは無視 */
       }
-      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, at: e.timeStamp });
       if (e.pointerType === "pen" && !penSeen) setPenSeen(true);
 
       // 絵の大きさ調整中：1本指（マウス）で移動、2本指で拡大縮小
@@ -538,9 +562,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       }
 
       const touchNavOnly = e.pointerType === "touch" && penOnly;
-      const touches = [...pointers.current.values()].filter((p) => p.type === "touch");
-
-      if (touches.length >= 2) {
+      if (touchPoints().length >= 2) {
         // 2本指：描き始めたばかりの線は取り消して、拡大・移動に切り替える
         if (stroke.current) cancelStroke();
         pendingTap.current = null;
@@ -562,7 +584,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
 
     const onMove = (e: PointerEvent) => {
       if (!pointers.current.has(e.pointerId)) return;
-      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, at: e.timeStamp });
       if (xformRef.current) {
         const k = canvasPerPx();
         if (xGesture.current && pointers.current.size >= 2) {
@@ -579,8 +601,8 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
         }
         return;
       }
-      if (gesture.current && pointers.current.size >= 2) {
-        const [a, b] = [...pointers.current.values()];
+      if (gesture.current && e.pointerType === "touch" && touchPoints().length >= 2) {
+        const [a, b] = touchPoints();
         const r = vp.getBoundingClientRect();
         const g = gesture.current;
         const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, g.view.scale * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist)));
@@ -619,10 +641,8 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       }
       if (pan.current?.pointerId === e.pointerId) pan.current = null;
       if (xDrag.current?.pointerId === e.pointerId) xDrag.current = null;
-      if (pointers.current.size < 2) {
-        gesture.current = null;
-        xGesture.current = null;
-      }
+      if (touchPoints().length < 2) gesture.current = null;
+      if (pointers.current.size < 2) xGesture.current = null;
       if (pointers.current.size === 0) blocked.current = false;
     };
 
@@ -647,6 +667,8 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     vp.addEventListener("pointermove", onMove);
     vp.addEventListener("pointerup", onUp);
     vp.addEventListener("pointercancel", onUp);
+    // キャプチャが外れたとき（離した知らせが来ないことがある）も、離したものとして扱う
+    vp.addEventListener("lostpointercapture", onUp);
     vp.addEventListener("wheel", onWheel, { passive: false });
     vp.addEventListener("touchstart", prevent, { passive: false });
     vp.addEventListener("touchmove", prevent, { passive: false });
@@ -656,6 +678,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       vp.removeEventListener("pointermove", onMove);
       vp.removeEventListener("pointerup", onUp);
       vp.removeEventListener("pointercancel", onUp);
+      vp.removeEventListener("lostpointercapture", onUp);
       vp.removeEventListener("wheel", onWheel);
       vp.removeEventListener("touchstart", prevent);
       vp.removeEventListener("touchmove", prevent);
