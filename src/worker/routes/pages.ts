@@ -55,7 +55,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   const site = config.siteName;
   const base: Meta = {
     title: `${site} — ${t("site.tagline")}`,
-    description: t("site.description"),
+    description: t("site.description", { site }),
   };
   let m: RegExpMatchArray | null;
   if ((m = path.match(/^\/r\/([^/]+)\/?$/)) && SHARE_TOKEN_RE.test(m[1])) {
@@ -169,19 +169,19 @@ export function publicConfig(config: AppConfig): PublicConfig {
 }
 
 function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) {
-  const t = escapeHtml(meta.title);
+  const title = escapeHtml(meta.title);
   const d = escapeHtml(meta.description);
   const tags = [
-    `<title>${t}</title>`,
+    `<title>${title}</title>`,
     `<meta name="description" content="${d}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="${escapeHtml(config.siteName)}">`,
-    `<meta property="og:title" content="${t}">`,
+    `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${d}">`,
     `<meta property="og:url" content="${escapeHtml(meta.canonical ? origin + meta.canonical : url)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:site" content="@${X_ACCOUNT}">`,
-    `<meta name="twitter:title" content="${t}">`,
+    `<meta name="twitter:title" content="${title}">`,
     `<meta name="twitter:description" content="${d}">`,
   ];
   // 絵のないページ（ポケモン別・遊び方など）も、既定の共有カードを出す
@@ -194,6 +194,11 @@ function renderHead(meta: Meta, origin: string, url: string, config: AppConfig) 
       `<meta property="og:image:height" content="630">`,
       `<meta name="twitter:image" content="${img}">`,
     );
+  }
+  if (meta.canonical === "/") {
+    // サイト名と読み（カタカナ）を検索エンジンに伝える。検索結果のサイト名にも使われる
+    const site = { "@context": "https://schema.org", "@type": "WebSite", name: config.siteName, alternateName: [t("site.reading"), config.siteName.replace(/\s+/g, "")], url: origin + "/" };
+    tags.push(`<script type="application/ld+json">${scriptJson(site)}</script>`);
   }
   if (meta.noindex) tags.push(`<meta name="robots" content="noindex">`);
   else if (meta.canonical) tags.push(`<link rel="canonical" href="${escapeHtml(origin + meta.canonical)}">`);

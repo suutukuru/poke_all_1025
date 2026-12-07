@@ -63,6 +63,17 @@ describe("サイトマップ", () => {
   });
 });
 
+describe("サイト名の読み", () => {
+  it("トップページだけに、読み（ポケバトン）を別名にした WebSite の構造化データを入れる", async () => {
+    const ctx = setup();
+    const top = (await text(ctx, "http://localhost/", assetsEnv)).body;
+    expect(top).toContain(`<meta name="description" content="POKE BATON（ポケバトン）は、`);
+    const ld = JSON.parse(top.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
+    expect(ld).toMatchObject({ "@type": "WebSite", name: "POKE BATON", alternateName: ["ポケバトン", "POKEBATON"], url: "http://localhost/" });
+    expect((await text(ctx, "http://localhost/about", assetsEnv)).body).not.toContain("application/ld+json");
+  });
+});
+
 describe("正規URLと転送", () => {
   it("詳細・ポケモン別・固定ページに canonical を付け、noindex のページには付けない", async () => {
     const ctx = setup();
