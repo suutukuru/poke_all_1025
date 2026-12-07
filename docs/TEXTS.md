@@ -142,9 +142,9 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `share.textNext` | 「{name}」の絵！次は「{next}」を描いてつなごう👇 | ShareMenu |
-| `share.textFree` | 「{name}」の絵！次はなんでもOK、好きなポケモンを描いてつなごう👇 | ShareMenu |
-| `share.textGoal` | 「{name}」の絵！このバトンはゴールまでつながりました | ShareMenu |
+| `share.textNext` | 「{name}」のイラスト！次は「{next}」にバトンをつなごう👇 | ShareMenu |
+| `share.textFree` | 「{name}」のイラスト！次はなんでもOK、好きなポケモンでバトンをつなごう👇 | ShareMenu |
+| `share.textGoal` | 「{name}」のイラスト！このバトンはゴールまでつながりました | ShareMenu |
 | `share.textFeatured` | {length}匹つながっているバトン！{text} | FeaturedRelays |
 | `share.textHole` | バトンの{depth}匹目「{name}」の絵が抜けています！代わりに描いてつなげてください👇 | HoleCard |
 | `share.button` | 共有 | ShareMenu |
@@ -392,10 +392,10 @@
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
 | `donePage.title` | 投稿できました | DonePage |
-| `donePage.textFilled` | 削除されていた「{name}」を代わりに描いたよ！バトンがまたつながった👇 | DonePage |
-| `donePage.textNext` | 「{name}」を描いたよ！次は「{next}」！続きを描いてつなごう👇 | DonePage |
-| `donePage.textFree` | 「{name}」を描いたよ！次はなんでもOK、好きなポケモンを描いてつなごう👇 | DonePage |
-| `donePage.textGoal` | 「{name}」を描いたよ！ | DonePage |
+| `donePage.textFilled` | 抜けていた「{name}」を描きました！バトンがまたつながりました👇 | DonePage |
+| `donePage.textNext` | 「{name}」を描きました！次は「{next}」にバトンをつなごう👇 | DonePage |
+| `donePage.textFree` | 「{name}」を描きました！次はなんでもOK、好きなポケモンでバトンをつなごう👇 | DonePage |
+| `donePage.textGoal` | 「{name}」を描きました！ | DonePage |
 | `donePage.heading` | 🎉 投稿できました！ | DonePage |
 | `donePage.parentRemoved` | 描いているあいだに前の絵が削除されていました。あなたの絵はそのままつながっていて、前の絵のところは、ほかの人が代わりに描ける穴になります。 | DonePage |
 | `donePage.filled` | 抜けていたところに入って、バトンがまたつながりました！ | DonePage |

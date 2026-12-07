@@ -76,9 +76,9 @@ export const ja = {
   "footer.note": "公式の画像・ロゴは使用していません。",
 
   // ## 共有
-  "share.textNext": "「{name}」の絵！次は「{next}」を描いてつなごう👇",
-  "share.textFree": "「{name}」の絵！次はなんでもOK、好きなポケモンを描いてつなごう👇",
-  "share.textGoal": "「{name}」の絵！このバトンはゴールまでつながりました",
+  "share.textNext": "「{name}」のイラスト！次は「{next}」にバトンをつなごう👇",
+  "share.textFree": "「{name}」のイラスト！次はなんでもOK、好きなポケモンでバトンをつなごう👇",
+  "share.textGoal": "「{name}」のイラスト！このバトンはゴールまでつながりました",
   "share.textFeatured": "{length}匹つながっているバトン！{text}",
   "share.textHole": "バトンの{depth}匹目「{name}」の絵が抜けています！代わりに描いてつなげてください👇",
   "share.button": "共有",
@@ -285,10 +285,10 @@ export const ja = {
 
   // ## 投稿できました
   "donePage.title": "投稿できました",
-  "donePage.textFilled": "削除されていた「{name}」を代わりに描いたよ！バトンがまたつながった👇",
-  "donePage.textNext": "「{name}」を描いたよ！次は「{next}」！続きを描いてつなごう👇",
-  "donePage.textFree": "「{name}」を描いたよ！次はなんでもOK、好きなポケモンを描いてつなごう👇",
-  "donePage.textGoal": "「{name}」を描いたよ！",
+  "donePage.textFilled": "抜けていた「{name}」を描きました！バトンがまたつながりました👇",
+  "donePage.textNext": "「{name}」を描きました！次は「{next}」にバトンをつなごう👇",
+  "donePage.textFree": "「{name}」を描きました！次はなんでもOK、好きなポケモンでバトンをつなごう👇",
+  "donePage.textGoal": "「{name}」を描きました！",
   "donePage.heading": "🎉 投稿できました！",
   "donePage.parentRemoved": "描いているあいだに前の絵が削除されていました。あなたの絵はそのままつながっていて、前の絵のところは、ほかの人が代わりに描ける穴になります。",
   "donePage.filled": "抜けていたところに入って、バトンがまたつながりました！",
