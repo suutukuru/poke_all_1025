@@ -515,8 +515,6 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     const vp = viewportRef.current!;
 
     const onDown = (e: PointerEvent) => {
-      // 確認ボックスの上の操作は、描画としては扱わない
-      if ((e.target as HTMLElement).closest?.(".clear-confirm")) return;
       if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
       e.preventDefault();
       try {
@@ -768,8 +766,12 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
         </div>
         {xform && <div className="xform-banner">{t("draw.xformBanner")}</div>}
         {notice && <div className="studio-notice">{notice}</div>}
-        {confirmClear && (
-          <div className="clear-confirm" role="alertdialog" aria-label={t("draw.clearConfirm")}>
+      </div>
+      {/* キャンバス（viewport）の外に置く：キャンバスはタッチの既定動作を止めているので、中に置くとスマホでボタンが押せない。
+          覆いでキャンバスを触れなくし、覆いを押したら「やめる」と同じ */}
+      {confirmClear && (
+        <div className="clear-backdrop" onClick={(e) => e.target === e.currentTarget && setConfirmClear(false)}>
+          <div className="clear-confirm" role="alertdialog" aria-modal="true" aria-label={t("draw.clearConfirm")}>
             <p>{t("draw.clearQ")}</p>
             <p className="fine">{t("draw.clearHint")}</p>
             <div className="row">
@@ -781,8 +783,8 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
               </button>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
       {showBrush && !xform && (
         <div className="brush-panel" role="dialog" aria-label={t("draw.brushPanel")}>
           <div className="studio-row">
