@@ -76,9 +76,9 @@ export const ja = {
   "footer.note": "公式の画像・ロゴは使用していません。",
 
   // ## 共有
-  "share.textNext": "「{name}」の絵！次は「{next}」にバトンをつなごう👇",
-  "share.textFree": "「{name}」の絵！次はなんでもOK、好きなポケモンでバトンをつなごう👇",
-  "share.textGoal": "「{name}」の絵！このバトンはゴールまでつながりました",
+  "share.textNext": "「{name}」のイラスト！次は「{next}」にバトンをつなごう👇",
+  "share.textFree": "「{name}」のイラスト！次はなんでもOK、好きなポケモンでバトンをつなごう👇",
+  "share.textGoal": "「{name}」のイラスト！このバトンはゴールまでつながりました",
   "share.textFeatured": "{length}匹つながっているバトン！{text}",
   "share.textHole": "バトンの{depth}匹目「{name}」の絵が抜けています！代わりに描いてつなげてください👇",
   "share.button": "共有",

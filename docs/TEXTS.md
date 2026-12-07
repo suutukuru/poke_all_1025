@@ -142,9 +142,9 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `share.textNext` | 「{name}」の絵！次は「{next}」にバトンをつなごう👇 | ShareMenu |
-| `share.textFree` | 「{name}」の絵！次はなんでもOK、好きなポケモンでバトンをつなごう👇 | ShareMenu |
-| `share.textGoal` | 「{name}」の絵！このバトンはゴールまでつながりました | ShareMenu |
+| `share.textNext` | 「{name}」のイラスト！次は「{next}」にバトンをつなごう👇 | ShareMenu |
+| `share.textFree` | 「{name}」のイラスト！次はなんでもOK、好きなポケモンでバトンをつなごう👇 | ShareMenu |
+| `share.textGoal` | 「{name}」のイラスト！このバトンはゴールまでつながりました | ShareMenu |
 | `share.textFeatured` | {length}匹つながっているバトン！{text} | FeaturedRelays |
 | `share.textHole` | バトンの{depth}匹目「{name}」の絵が抜けています！代わりに描いてつなげてください👇 | HoleCard |
 | `share.button` | 共有 | ShareMenu |
