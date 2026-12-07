@@ -8,7 +8,8 @@ import { getProgress } from "../lib/catalog";
 const JST = 9 * 3600_000;
 /** まとめを見られるのは、この日数前まで */
 export const DAILY_DAYS = 90;
-export const DAILY_PICKS = 9;
+/** まとめに載せる絵の数の上限（6×6）。これより多い日は人気の順に選ぶ */
+export const DAILY_PICKS = 36;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** 日本時間の日付（YYYY-MM-DD） */

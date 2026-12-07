@@ -8,6 +8,7 @@ import { composeDailyImage, monthDay } from "../drawing/dailyImage";
 import { HASHTAG } from "../../shared/constants";
 import type { DailyData } from "../../shared/types";
 import { t } from "../i18n";
+import { openExternal } from "../components/ShareMenu";
 
 type Made = { url: string; file: File };
 
@@ -34,7 +35,7 @@ export function DailyPage() {
         <>
           <p className="daily-stats">{t("daily.stats", { n: data.count, people: data.people })}</p>
           <DailyImage key={data.date} data={data} />
-          <h2 className="section-title">{t("daily.picks")}</h2>
+          <h2 className="section-title">{data.count > data.items.length ? t("daily.picksTop", { n: data.items.length }) : t("daily.picks")}</h2>
           <SubmissionGrid items={data.items} />
           <p className="center">
             <Link to="/recent" className="btn btn-ghost">
@@ -98,14 +99,14 @@ function DailyImage({ data }: { data: DailyData }) {
         <a className="btn btn-ghost" href={made.url} download={made.file.name}>
           {t("chainImg.save")}
         </a>
-        <a
+        {/* リンクではなくボタン（広告ブロッカーに隠されないように。ShareMenu の openExternal を参照） */}
+        <button
+          type="button"
           className="btn btn-ghost"
-          href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          onClick={() => openExternal(`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`)}
         >
           {t("chainImg.postX")}
-        </a>
+        </button>
       </div>
     </div>
   );

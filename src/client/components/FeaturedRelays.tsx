@@ -44,7 +44,7 @@ function Card({ f, badges }: { f: FeaturedRelay; badges: string[] }) {
         </span>
       </Link>
       {/* リンクの中に入れるとメニューのリンクが入れ子になるので、カードの外に重ねる */}
-      <div className="featured-share">
+      <div className="featured-pass">
         <ShareMenu
           url={shareUrlForSubmission(f.tip.id)}
           text={t("share.textFeatured", {

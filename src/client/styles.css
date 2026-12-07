@@ -457,7 +457,7 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .featured.one .featured-card img { grid-row: 1 / span 4; grid-column: 1; }
 .featured.one .featured-badges, .featured.one .featured-stats, .featured.one .featured-tip, .featured.one .featured-next { grid-column: 2; }
 .featured-item { position: relative; min-width: 0; display: grid; }
-.featured-share { position: absolute; right: 10px; bottom: 10px; }
+.featured-pass { position: absolute; right: 10px; bottom: 10px; }
 .featured-card { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: 3px 3px 0 var(--ink); padding: 8px; color: var(--ink); text-decoration: none; min-width: 0; }
 .featured-card img { width: 100%; aspect-ratio: 1; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
 .featured-badges { display: flex; flex-wrap: wrap; gap: 4px; }

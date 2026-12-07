@@ -4,6 +4,7 @@ import { HASHTAG } from "../../shared/constants";
 import type { LineageData } from "../../shared/types";
 import { CHAIN_IMAGE_MAX, chainChunks, composeChainImage } from "../drawing/chainImage";
 import { t } from "../i18n";
+import { openExternal } from "./ShareMenu";
 
 type Made = { url: string; file: File; label: string };
 type Choice = { key: string; label: string; from: number; to: number };
@@ -126,14 +127,14 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
                 <a className="btn btn-ghost" href={made.url} download={made.file.name}>
                   {t("chainImg.save")}
                 </a>
-                <a
+                {/* リンクではなくボタン（広告ブロッカーに隠されないように。ShareMenu の openExternal を参照） */}
+                <button
+                  type="button"
                   className="btn btn-ghost"
-                  href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(chainUrl)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  onClick={() => openExternal(`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(chainUrl)}`)}
                 >
                   {t("chainImg.postX")}
-                </a>
+                </button>
               </div>
             </div>
           )}
