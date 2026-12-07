@@ -11,6 +11,14 @@ import { t } from "../shared/i18n";
 
 export type AppEnv = { Bindings: Env; Variables: { deps: Deps; adminEmail: string } };
 
+/** データベースの書き出し（バックアップ）中で一時的に使えないときのエラーか */
+export function isDbBusy(err: unknown) {
+  return /long-running export/i.test(err instanceof Error ? err.message : String(err));
+}
+
+/** 書き出し中に断ったとき、何秒後にやり直してほしいか */
+export const DB_BUSY_RETRY_SEC = 60;
+
 export function createApp(makeDeps: (env: Env) => Deps) {
   const app = new Hono<AppEnv>();
 
@@ -49,6 +57,15 @@ export function createApp(makeDeps: (env: Env) => Deps) {
 
   app.onError((err, c) => {
     if (err instanceof HttpError) return c.json({ ...err.extra, error: err.message, code: err.code }, err.status);
+    // 毎週のバックアップ（D1 の書き出し）の数十秒間は、データベースが読み書きを受け付けない。
+    // サーバーエラーとして通知せず、「少し待って」と返す（描きかけの絵はブラウザに残っている）
+    if (isDbBusy(err)) {
+      console.warn("データベースの書き出し中のため断りました", c.req.method, c.req.path);
+      const headers = { "Retry-After": String(DB_BUSY_RETRY_SEC) };
+      if (c.req.path.startsWith("/api/")) return c.json({ error: t("err.dbBusy"), code: "db_busy" }, 503, headers);
+      const deps = c.get("deps") as Deps | undefined;
+      return c.html(maintenancePage(deps?.config.siteName ?? "", deps?.config.contactEmail ?? ""), 503, headers);
+    }
     console.error(err);
     const deps = c.get("deps") as Deps | undefined;
     if (deps) {

@@ -563,6 +563,7 @@ export const ja = {
   "err.notStartable": "ここからは描き始められません",
   "err.maintenance": "メンテナンス中です",
   "err.internal": "サーバーでエラーが発生しました",
+  "err.dbBusy": "データのバックアップ中です。1分ほどしてから、もう一度お試しください（描きかけの絵は残っています）",
   "start.noTheme": "このモードはありません",
   "start.inactive": "このポケモンは現在お題に含まれていません",
   "start.preparing": "このモードは準備中です",

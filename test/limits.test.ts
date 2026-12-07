@@ -119,3 +119,19 @@ describe("ボット対策", () => {
     expect((r.body as any).siteKey).toBe("0x4AAAA-test");
   });
 });
+
+describe("データベースの書き出し中", () => {
+  it("バックアップの書き出し中は、サーバーエラーとして通知せず 503 で「少し待って」と返す", async () => {
+    const ctx = setup({ NOTIFY_WEBHOOK_URL: HOOK });
+    const orig = ctx.db.all.bind(ctx.db);
+    ctx.db.all = async () => {
+      throw new Error("D1_ERROR: Currently processing a long-running export.");
+    };
+    const res = await ctx.app.request("/api/recent", {}, {} as Env);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Retry-After")).toBe("60");
+    expect(((await res.json()) as { code: string }).code).toBe("db_busy");
+    expect(sent).toHaveLength(0);
+    ctx.db.all = orig;
+  });
+});
