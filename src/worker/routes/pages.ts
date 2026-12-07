@@ -3,9 +3,9 @@ import { Hono, type Context } from "hono";
 import type { AppEnv } from "../app";
 import type { AppConfig } from "../env";
 import { isFreeTheme, regionOf } from "../../shared/themes";
-import { getPokemon, getSubmissionById, getSubmissionByToken, imageUrl, ogpKey, resolveReplacement } from "../services/relay";
+import { getLineage, getPokemon, getSubmissionById, getSubmissionByToken, imageUrl, ogpKey, resolveReplacement } from "../services/relay";
 import { IMAGE_BROWSER_TTL, IMAGE_EDGE_TTL } from "../adapters/storage";
-import { resolveDailyDate } from "../services/daily";
+import { dayRange, resolveDailyDate } from "../services/daily";
 import { edgeCached, escapeHtml, scriptJson } from "../lib/http";
 import { SHARE_TOKEN_RE, ULID_RE } from "../lib/ids";
 import { STATIC_PATHS, siteOrigin } from "./seo";
@@ -108,13 +108,41 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       noindex: true,
     };
   }
+  if ((m = path.match(/^\/s\/([^/]+)\/chain\/?$/)) && ULID_RE.test(m[1])) {
+    // 一本道を大きく見るページ：どこから始まった何匹のバトンかと、先頭の絵のカード
+    const lineage = await getLineage(c.var.deps, m[1]);
+    if (!lineage) return { ...base, noindex: true };
+    const items = lineage.items;
+    const first = items[0].pokemon.name;
+    const last = items[items.length - 1];
+    const n = items.length;
+    const goal = !lineage.lastHasNext;
+    const vars = { first, last: last.pokemon.name, n, theme: lineage.theme.name };
+    return {
+      title: `${t(goal ? "meta.chainTitleGoal" : "meta.chainTitle", vars)} — ${site}`,
+      description: t(goal ? "meta.chainDescGoal" : "meta.chainDesc", vars),
+      image: last.hidden ? undefined : ogpUrl(config, last.id),
+      // 同じバトンのどの絵からも開けるので、検索には出さない
+      noindex: true,
+    };
+  }
   if ((m = path.match(/^\/p\/(\d+)\/?$/))) {
     const p = await getPokemon(db, Number(m[1]));
     if (p) {
       const st = await db.first<{ visible_count: number }>(`SELECT visible_count FROM pokemon_stats WHERE pokemon_id = ?`, [p.id]);
       const n = st?.visible_count ?? 0;
       const region = regionOf(p.id);
+      // カードには、そのポケモンでいちばん「いいね」の多い絵（通報のない公開中の絵）
+      const top =
+        n > 0
+          ? await db.first<{ id: string }>(
+              `SELECT id FROM submissions WHERE pokemon_id = ? AND status = 'visible' AND report_count = 0
+               ORDER BY like_count DESC, created_at ASC LIMIT 1`,
+              [p.id],
+            )
+          : null;
       return {
+        image: top ? ogpUrl(config, top.id) : undefined,
         title: `${t("meta.pokemonTitle", { name: p.name, count: n > 0 ? t("meta.pokemonCount", { n }) : "" })} — ${site}`,
         description: t("meta.pokemonDesc", {
           no: String(p.id).padStart(4, "0"),
@@ -132,7 +160,15 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     const date = resolveDailyDate(c.var.deps, m[1]);
     if (!date) return { ...base, noindex: true };
     const [, mo, d] = date.split("-").map(Number);
+    // カードには、その日いちばん「いいね」の多い絵（まとめ画像と同じ選び方の1枚目）
+    const [from, to] = dayRange(date);
+    const top = await db.first<{ id: string }>(
+      `SELECT id FROM submissions WHERE status = 'visible' AND report_count = 0 AND created_at >= ? AND created_at < ?
+       ORDER BY like_count DESC, view_count DESC, created_at ASC LIMIT 1`,
+      [from, to],
+    );
     return {
+      image: top ? ogpUrl(config, top.id) : undefined,
       title: `${t("daily.title", { m: mo, d })} — ${site}`,
       description: t("meta.dailyDesc", { m: mo, d, site }),
       noindex: true,
@@ -154,6 +190,15 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       canonical: normalized,
     };
   }
+  const listPages: Record<string, { title: string; description: string }> = {
+    "/dex": { title: t("nav.dex"), description: t("meta.dexDesc") },
+    "/recent": { title: t("homePage.recent"), description: t("meta.recentDesc", { site }) },
+    "/batons": { title: t("nav.batons"), description: t("meta.batonsDesc") },
+    "/terms": { title: t("terms.title"), description: t("meta.termsDesc", { site }) },
+    "/privacy": { title: t("privacy.title"), description: t("meta.privacyDesc", { site }) },
+  };
+  const lp = listPages[normalized];
+  if (lp) return { title: `${lp.title} — ${site}`, description: lp.description, canonical: normalized };
   if (STATIC_PATHS.includes(normalized)) return { ...base, canonical: normalized };
   return base;
 }

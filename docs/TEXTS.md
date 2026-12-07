@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 533 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 542 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -43,7 +43,7 @@
 - [1日のまとめ（紹介画像）](#1日のまとめ紹介画像)（18）
 - [利用規約・プライバシーポリシー](#利用規約プライバシーポリシー)（79）
 - [エラーメッセージ（サーバー）](#エラーメッセージサーバー)（49）
-- [検索・SNSの表示（タイトルと説明文）](#検索snsの表示タイトルと説明文)（24）
+- [検索・SNSの表示（タイトルと説明文）](#検索snsの表示タイトルと説明文)（33）
 
 ## 共通
 
@@ -128,8 +128,8 @@
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
 | `nav.home` | ホーム | Layout |
-| `nav.dex` | ずかん | Layout, DexPage |
-| `nav.batons` | 迷子のバトン | Layout, ListPage |
+| `nav.dex` | ずかん | Layout, DexPage, pages |
+| `nav.batons` | 迷子のバトン | Layout, ListPage, pages |
 | `footer.about` | 遊び方 | Layout |
 | `footer.faq` | よくある質問 | Layout |
 | `footer.terms` | 利用規約 | Layout, GuidePages |
@@ -372,7 +372,7 @@
 | `homePage.howto` | はじめての人は <link>遊び方</link> をチェック！ | HomePage |
 | `homePage.continue` | つづきからはじめる | HomePage |
 | `homePage.continueNote` | 絵を開いて、画面の下の「〇〇を描く」からつなげます。 | HomePage |
-| `homePage.recent` | 最近の投稿 | HomePage, ListPage |
+| `homePage.recent` | 最近の投稿 | HomePage, ListPage, pages |
 | `homePage.recentEmpty` | まだ投稿がありません。最初の1枚を描こう！ | HomePage |
 | `homePage.holes` | 穴があいたバトン | HomePage, ListPage |
 | `homePage.holesNote` | 途中の絵が削除されたバトンです。抜けたポケモンを描いて、つなぎ直そう。 | HomePage |
@@ -580,7 +580,7 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `terms.title` | 利用規約 | LegalPages |
+| `terms.title` | 利用規約 | LegalPages, pages |
 | `terms.intro` | この利用規約（以下「本規約」といいます）は、「{site}」（以下「本サイト」といいます）の利用条件を定めるものです。本サイトを利用する方（以下「利用者」といいます）は、本規約に同意したうえで本サイトを利用するものとします。本サイトに絵を投稿した時点で、本規約に同意したものとみなします。 |  |
 | `terms.1.title` | 第1条（本サイトについて） |  |
 | `terms.1.2` | 本サイトは、利用者が手描きしたポケモンのイラストを、所定の順番に従ってリレー形式でつないでいくファン活動の場です。 |  |
@@ -627,7 +627,7 @@
 | `terms.11.lead` | 投稿の削除依頼及び権利者の方からのご連絡は、次の窓口で受け付けます。権利者の方からのご連絡には速やかに対応し、必要に応じて本サイトの提供を停止します。 |  |
 | `terms.12.title` | 第12条（規約の変更） |  |
 | `terms.12.lead` | 運営者は、必要と判断した場合、本規約を変更できるものとします。変更後の本規約は、本サイトに掲載した時点から効力を生じます。 |  |
-| `privacy.title` | プライバシーポリシー | LegalPages |
+| `privacy.title` | プライバシーポリシー | LegalPages, pages |
 | `privacy.intro` | 「{site}」（以下「本サイト」といいます）における利用者情報の取扱いについて、次のとおり定めます。 |  |
 | `privacy.1.title` | 1. 取得する情報 |  |
 | `privacy.1.1` | <b>投稿に関する情報</b>：投稿された絵、ニックネーム（任意）、投稿日時、バトンのモード及びうろ覚えのバトンか否か。 |  |
@@ -723,6 +723,15 @@
 | `meta.goalTitle` | 「{name}」でゴール！ | pages |
 | `meta.shareDescNext` | 「{name}」からバトンが届きました。次は「{next}」を描いてつなごう！目標は1025匹。 | pages |
 | `meta.shareDescGoal` | 「{name}」まで、1025匹つながりました！ | pages |
+| `meta.chainTitle` | 「{first}」から始まった{n}匹のバトン | pages |
+| `meta.chainTitleGoal` | 「{first}」から「{last}」まで{n}匹つながってゴール！ | pages |
+| `meta.chainDesc` | {theme}のバトン。いまの先頭は{n}匹目の「{last}」。続きを描いてつなごう！ | pages |
+| `meta.chainDescGoal` | {theme}のバトン。{n}匹の絵を最初から順に見られます。 | pages |
+| `meta.dexDesc` | 1025匹のポケモンを図鑑番号順に。どのポケモンが描かれたか、みんなの手描きの絵を見られます。 | pages |
+| `meta.recentDesc` | {site}に最近投稿された手描きのポケモンの絵。続きを描いてバトンをつなごう！ | pages |
+| `meta.batonsDesc` | しばらく続きが描かれていないバトン。続きを描いて、もう一度つなげてください。 | pages |
+| `meta.termsDesc` | {site}の利用規約。 | pages |
+| `meta.privacyDesc` | {site}のプライバシーポリシー。 | pages |
 | `meta.dailyDesc` | {m}月{d}日に{site}で描かれた絵のまとめ。 | pages |
 | `meta.holeTitle` | {depth}匹目の「{name}」を描いてくれる人を探しています | pages |
 | `meta.holeDesc` | バトンの{depth}匹目「{name}」の絵が抜けています。代わりに描いて、とぎれたバトンをつなげてください。 | pages |

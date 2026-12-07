@@ -74,6 +74,30 @@ describe("サイト名の読み", () => {
   });
 });
 
+describe("ページごとの共有カード", () => {
+  it("一本道・ポケモン別・毎日のまとめは絵のカード、一覧のページは専用のタイトルと説明を出す", async () => {
+    const ctx = setup();
+    const a = await post(ctx, { start: 25, pokemonId: 25 });
+    const chain = (await text(ctx, `http://localhost/s/${a.body.id}/chain`, assetsEnv)).body;
+    expect(chain).toContain("「ピカチュウ」から始まった1匹のバトン — POKE BATON");
+    expect(chain).toMatch(new RegExp(`og:image" content="[^"]*/img/o/${a.body.id}\\.jpg\\?v=`));
+    expect(chain).toContain(`content="noindex"`);
+
+    const p = (await text(ctx, "http://localhost/p/25", assetsEnv)).body;
+    expect(p).toMatch(new RegExp(`og:image" content="[^"]*/img/o/${a.body.id}\\.jpg`));
+    // 絵のないポケモンは既定の画像
+    expect((await text(ctx, "http://localhost/p/4", assetsEnv)).body).toContain("/og.jpg");
+
+    const daily = (await text(ctx, `http://localhost/daily/${ctx.clock.now.toISOString().slice(0, 10)}`, assetsEnv)).body;
+    expect(daily).toContain("og:image");
+
+    const dex = (await text(ctx, "http://localhost/dex", assetsEnv)).body;
+    expect(dex).toContain("<title>ずかん — POKE BATON</title>");
+    expect(dex).toContain("1025匹のポケモンを図鑑番号順に");
+    expect((await text(ctx, "http://localhost/terms", assetsEnv)).body).toContain("<title>利用規約 — POKE BATON</title>");
+  });
+});
+
 describe("正規URLと転送", () => {
   it("詳細・ポケモン別・固定ページに canonical を付け、noindex のページには付けない", async () => {
     const ctx = setup();

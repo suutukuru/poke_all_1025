@@ -22,7 +22,7 @@ export function addDays(date: string, days: number) {
 }
 
 /** 日本時間のその日の0時〜翌日0時（UTC の ISO 文字列） */
-function dayRange(date: string) {
+export function dayRange(date: string) {
   const start = Date.parse(`${date}T00:00:00Z`) - JST;
   return [new Date(start).toISOString(), new Date(start + 86400_000).toISOString()] as const;
 }
