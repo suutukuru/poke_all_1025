@@ -15,6 +15,15 @@ export function shareTextFor(pokemonName: string, nextName: string | null, theme
   return t("share.textGoal", { name: pokemonName });
 }
 
+/**
+ * X・LINE の共有ページを新しいタブで開く。
+ * 広告ブロッカーは「share」という名前や、共有ページへのリンク（href）を持つ要素をまとめて隠すことがあるので、
+ * クラス名に share を使わず、リンクではなくボタンにして、押したときに開く
+ */
+export function openExternal(url: string) {
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
@@ -49,10 +58,10 @@ export function ShareMenu({ url, text, size = "small" }: { url: string; text: st
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
   return (
-    <div className="share-menu" ref={ref} onClick={stop}>
+    <div className="pass-menu" ref={ref} onClick={stop}>
       <button
         type="button"
-        className={`share-btn ${size}`}
+        className={`pass-btn ${size}`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={(e) => {
@@ -65,13 +74,13 @@ export function ShareMenu({ url, text, size = "small" }: { url: string; text: st
         {size === "big" ? <span>{t("share.button")}</span> : <span className="visually-hidden">{t("share.button")}</span>}
       </button>
       {open && (
-        <div className="share-pop" role="menu">
-          <a role="menuitem" href={x} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+        <div className="pass-pop" role="menu">
+          <button type="button" role="menuitem" onClick={() => (setOpen(false), openExternal(x))}>
             {t("share.x")}
-          </a>
-          <a role="menuitem" href={line} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+          </button>
+          <button type="button" role="menuitem" onClick={() => (setOpen(false), openExternal(line))}>
             {t("share.line")}
-          </a>
+          </button>
           <button
             type="button"
             role="menuitem"
