@@ -43,10 +43,35 @@ interface Props {
   draftKey?: string;
 }
 
+/**
+ * 表示の拡大・回転・移動。画面上の位置 = (tx, ty) + 回転(rot) × scale × キャンバス上の位置（表示の px）。
+ * キャンバスの左上が原点（.stage の transform-origin: 0 0）
+ */
 interface View {
   scale: number;
   tx: number;
   ty: number;
+  /** 回転（ラジアン、時計回り） */
+  rot: number;
+}
+
+const FIT_VIEW: View = { scale: 1, tx: 0, ty: 0, rot: 0 };
+/** 2本指で回したとき、0°・90°・180°・270° にこの角度まで近ければぴったり合わせる */
+const ROT_SNAP = (6 * Math.PI) / 180;
+
+/** 点を rot だけ回す */
+function rotate(x: number, y: number, rot: number) {
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+
+/** 一番近い 90° の倍数に、ROT_SNAP 以内なら合わせる。角度は -180°〜180° にそろえる */
+function snapRot(rot: number) {
+  let r = Math.atan2(Math.sin(rot), Math.cos(rot));
+  const q = Math.round(r / (Math.PI / 2)) * (Math.PI / 2);
+  if (Math.abs(r - q) < ROT_SNAP) r = q;
+  return Math.abs(r) < 1e-9 ? 0 : r;
 }
 
 interface Pt {
@@ -93,7 +118,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const [penSeen, setPenSeen] = useState<boolean>(() => loadSetting("penSeen", false));
   /** 実際に描くのに使った色の履歴（新しい順） */
   const [used, setUsed] = useState<string[]>(() => loadSetting("used", []));
-  const [view, setViewState] = useState<View>({ scale: 1, tx: 0, ty: 0 });
+  const [view, setViewState] = useState<View>(FIT_VIEW);
   const [showSettings, setShowSettings] = useState(false);
   /** 色・太さのパネル（ふだんは閉じて、キャンバスを大きくする） */
   const [showBrush, setShowBrush] = useState(false);
@@ -113,9 +138,18 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     const vp = viewportRef.current;
     const w = vp?.clientWidth ?? 0;
     const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, v.scale));
-    const margin = w * 0.4;
-    const clamp = (t: number) => Math.min(margin, Math.max(w - w * scale - margin, t));
-    const next = scale === 1 ? { scale: 1, tx: 0, ty: 0 } : { scale, tx: clamp(v.tx), ty: clamp(v.ty) };
+    const rot = v.rot;
+    let next: View;
+    if (scale === 1 && rot === 0) next = FIT_VIEW;
+    else {
+      // 絵の中心が画面から大きく外れないようにする（回転していても同じ考え方で、中心の位置で決める）
+      const margin = w * 0.4;
+      const half = rotate((w * scale) / 2, (w * scale) / 2, rot);
+      const clamp = (c: number) => Math.min(margin + (w * scale) / 2, Math.max(w - (w * scale) / 2 - margin, c));
+      const cx = clamp(v.tx + half.x);
+      const cy = clamp(v.ty + half.y);
+      next = { scale, rot, tx: cx - half.x, ty: cy - half.y };
+    }
     viewRef.current = next;
     setViewState(next);
   }, []);
@@ -229,9 +263,27 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     lastW: number | null;
   } | null>(null);
 
+  /** 表示の原点（キャンバスの枠の内側の左上）の画面上の位置 */
+  const stageOrigin = () => {
+    const vp = viewportRef.current!;
+    const r = vp.getBoundingClientRect();
+    return { x: r.left + vp.clientLeft, y: r.top + vp.clientTop };
+  };
+  /** 画面上の位置 → 表示の座標（拡大・回転する前の、枠の内側の px） */
+  const toStage = (clientX: number, clientY: number, v: View = viewRef.current) => {
+    const o = stageOrigin();
+    const p = rotate(clientX - o.x - v.tx, clientY - o.y - v.ty, -v.rot);
+    return { x: p.x / v.scale, y: p.y / v.scale };
+  };
   const toCanvas = (clientX: number, clientY: number) => {
-    const r = mainRef.current!.getBoundingClientRect();
-    return { x: ((clientX - r.left) / r.width) * CANVAS_SIZE, y: ((clientY - r.top) / r.height) * CANVAS_SIZE };
+    const p = toStage(clientX, clientY);
+    const k = CANVAS_SIZE / viewportRef.current!.clientWidth;
+    return { x: p.x * k, y: p.y * k };
+  };
+  /** 表示の座標 local が、画面上の位置 at（原点からの px）に来るような view */
+  const viewKeeping = (local: { x: number; y: number }, at: { x: number; y: number }, scale: number, rot: number): View => {
+    const p = rotate(local.x * scale, local.y * scale, rot);
+    return { scale, rot, tx: at.x - p.x, ty: at.y - p.y };
   };
 
   /**
@@ -475,25 +527,30 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
     endXform();
   };
 
-  /** 画面上のpx → キャンバス座標の倍率 */
-  const canvasPerPx = () => CANVAS_SIZE / mainRef.current!.getBoundingClientRect().width;
+  /** 画面上で動かした量（px） → キャンバス上で動く量（回転・拡大を戻す） */
+  const canvasDelta = (dx: number, dy: number) => {
+    const v = viewRef.current;
+    const k = CANVAS_SIZE / viewportRef.current!.clientWidth / v.scale;
+    const p = rotate(dx, dy, -v.rot);
+    return { x: p.x * k, y: p.y * k };
+  };
 
   // ---------- 拡大縮小 ----------
   const zoomAt = (factor: number, cx?: number, cy?: number) => {
     const vp = viewportRef.current!;
-    const r = vp.getBoundingClientRect();
-    const px = cx === undefined ? r.width / 2 : cx - r.left;
-    const py = cy === undefined ? r.height / 2 : cy - r.top;
+    const o = stageOrigin();
+    const px = cx === undefined ? vp.clientWidth / 2 : cx - o.x;
+    const py = cy === undefined ? vp.clientHeight / 2 : cy - o.y;
     const v = viewRef.current;
     const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, v.scale * factor));
-    const sx = (px - v.tx) / v.scale;
-    const sy = (py - v.ty) / v.scale;
-    setView({ scale, tx: px - sx * scale, ty: py - sy * scale });
+    const local = toStage(px + o.x, py + o.y, v);
+    setView(viewKeeping(local, { x: px, y: py }, scale, v.rot));
   };
 
   // ---------- ポインター操作（描く／2本指で拡大・移動） ----------
   const pointers = useRef(new Map<number, { x: number; y: number; type: string; at: number }>());
-  const gesture = useRef<{ dist: number; midX: number; midY: number; view: View } | null>(null);
+  /** 2本指の操作：始めたときの指の間の距離・角度と、指の真ん中の下にあった表示の座標 */
+  const gesture = useRef<{ dist: number; angle: number; local: { x: number; y: number }; view: View } | null>(null);
   const pan = useRef<{ x: number; y: number; view: View; pointerId: number } | null>(null);
   const pendingTap = useRef<{ pointerId: number; x: number; y: number; tool: Tool } | null>(null);
   const blocked = useRef(false); // 2本指操作のあと、全部の指が離れるまで描かない
@@ -504,11 +561,10 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
   const touchPoints = () => [...pointers.current.values()].filter((p) => p.type === "touch");
   const startGesture = () => {
     const [a, b] = touchPoints();
-    const r = viewportRef.current!.getBoundingClientRect();
     gesture.current = {
       dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-      midX: (a.x + b.x) / 2 - r.left,
-      midY: (a.y + b.y) / 2 - r.top,
+      angle: Math.atan2(b.y - a.y, b.x - a.x),
+      local: toStage((a.x + b.x) / 2, (a.y + b.y) / 2),
       view: viewRef.current,
     };
   };
@@ -586,36 +642,31 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       if (!pointers.current.has(e.pointerId)) return;
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, at: e.timeStamp });
       if (xformRef.current) {
-        const k = canvasPerPx();
         if (xGesture.current && pointers.current.size >= 2) {
           const [a, b] = [...pointers.current.values()];
           const g = xGesture.current;
-          setXform({
-            s: g.from.s * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist),
-            dx: g.from.dx + ((a.x + b.x) / 2 - g.midX) * k,
-            dy: g.from.dy + ((a.y + b.y) / 2 - g.midY) * k,
-          });
+          const d = canvasDelta((a.x + b.x) / 2 - g.midX, (a.y + b.y) / 2 - g.midY);
+          setXform({ s: g.from.s * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist), dx: g.from.dx + d.x, dy: g.from.dy + d.y });
         } else if (xDrag.current && xDrag.current.pointerId === e.pointerId) {
-          const d = xDrag.current;
-          setXform({ s: d.from.s, dx: d.from.dx + (e.clientX - d.x) * k, dy: d.from.dy + (e.clientY - d.y) * k });
+          const x = xDrag.current;
+          const d = canvasDelta(e.clientX - x.x, e.clientY - x.y);
+          setXform({ s: x.from.s, dx: x.from.dx + d.x, dy: x.from.dy + d.y });
         }
         return;
       }
       if (gesture.current && e.pointerType === "touch" && touchPoints().length >= 2) {
+        // 指の間の距離で拡大縮小、指を結ぶ線の向きで回転。始めたときに指の真ん中にあったところが、いまの指の真ん中に来る
         const [a, b] = touchPoints();
-        const r = vp.getBoundingClientRect();
+        const o = stageOrigin();
         const g = gesture.current;
         const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, g.view.scale * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist)));
-        const midX = (a.x + b.x) / 2 - r.left;
-        const midY = (a.y + b.y) / 2 - r.top;
-        const sx = (g.midX - g.view.tx) / g.view.scale;
-        const sy = (g.midY - g.view.ty) / g.view.scale;
-        setView({ scale, tx: midX - sx * scale, ty: midY - sy * scale });
+        const rot = snapRot(g.view.rot + Math.atan2(b.y - a.y, b.x - a.x) - g.angle);
+        setView(viewKeeping(g.local, { x: (a.x + b.x) / 2 - o.x, y: (a.y + b.y) / 2 - o.y }, scale, rot));
         return;
       }
       if (pan.current && pan.current.pointerId === e.pointerId) {
         const p = pan.current;
-        setView({ scale: p.view.scale, tx: p.view.tx + e.clientX - p.x, ty: p.view.ty + e.clientY - p.y });
+        setView({ ...p.view, tx: p.view.tx + e.clientX - p.x, ty: p.view.ty + e.clientY - p.y });
         return;
       }
       if (stroke.current && stroke.current.pointerId === e.pointerId) {
@@ -656,7 +707,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       const isTrackpadPan = !e.ctrlKey && (e.deltaX !== 0 || (e.deltaMode === 0 && Math.abs(e.deltaY) < 40));
       if (isTrackpadPan) {
         const v = viewRef.current;
-        setView({ scale: v.scale, tx: v.tx - e.deltaX, ty: v.ty - e.deltaY });
+        setView({ ...v, tx: v.tx - e.deltaX, ty: v.ty - e.deltaY });
       } else {
         zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
       }
@@ -719,7 +770,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
       else if (k === "]") toolRef.current === "eraser" ? setEraserSize((s) => Math.min(160, s + 2)) : setSize((s) => Math.min(80, s + 1));
       else if (k === "+" || k === "=") zoomAt(1.25);
       else if (k === "-") zoomAt(0.8);
-      else if (k === "0") setView({ scale: 1, tx: 0, ty: 0 });
+      else if (k === "0") setView(FIT_VIEW);
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === " ") spaceRef.current = false;
@@ -755,8 +806,9 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
         <button type="button" className="icon-btn" onClick={() => zoomAt(0.8)} aria-label={t("draw.zoomOut")} title={`${t("draw.zoomOut")} (-)`}>
           −
         </button>
-        <button type="button" className="zoom-label" onClick={() => setView({ scale: 1, tx: 0, ty: 0 })} title={`${t("draw.fit")} (0)`}>
+        <button type="button" className="zoom-label" onClick={() => setView(FIT_VIEW)} title={`${t("draw.fit")} (0)`}>
           {Math.round(view.scale * 100)}%
+          {view.rot !== 0 && <span className="zoom-rot">{Math.round((view.rot * 180) / Math.PI)}°</span>}
         </button>
         <button type="button" className="icon-btn" onClick={() => zoomAt(1.25)} aria-label={t("draw.zoomIn")} title={`${t("draw.zoomIn")} (+)`}>
           ＋
@@ -772,7 +824,7 @@ export const DrawCanvas = forwardRef<DrawCanvasHandle, Props>(function DrawCanva
 
       <div className="canvas-wrap">
       <div ref={viewportRef} className={`viewport tool-${xform ? "xform" : spaceRef.current ? "hand" : tool}`}>
-        <div className="stage" style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}>
+        <div className="stage" style={{ transform: `translate(${view.tx}px, ${view.ty}px) rotate(${view.rot}rad) scale(${view.scale})` }}>
           <canvas ref={mainRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer" aria-label={t("draw.canvas")} />
           <canvas ref={strokeRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="layer stroke-layer" aria-hidden />
           {xform && (
