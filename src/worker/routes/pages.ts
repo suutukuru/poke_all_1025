@@ -35,7 +35,7 @@ pages.get("/img/*", (c) =>
 );
 
 /** 既定の共有カード画像（scripts/gen-brand-images.cjs で作る。公式素材は不使用） */
-const DEFAULT_OGP = "/og.jpg";
+const DEFAULT_OGP = "/og.jpg?v=3"; // 画像を差し替えたら v を上げる（X などが古い画像を読み直すように）
 /**
  * 絵ごとの共有カードのURLにつける版。カードのデザインを変えて管理画面で作り直したら上げる
  * （X やブラウザが古いカードを覚えていても、URLが変われば読み直す）
