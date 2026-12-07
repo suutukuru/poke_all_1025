@@ -43,7 +43,9 @@
   // 1時間ごと（47 * * * *）：今日の使用量が上限に近づいていないかの確認（src/worker/index.ts の DAILY_CRON と合わせる）
   "triggers": { "crons": ["30 2 * * *", "47 * * * *"] },
   "vars": {
-    "SITE_NAME": "POKE BATON"
+    "SITE_NAME": "POKE BATON",
+    // AdSense のサイト運営者 ID（公開情報。/ads.txt に載る）。広告を出すのは ADS_ENABLED=true にしてから
+    "ADSENSE_CLIENT": "ca-pub-7156486212799354"
   }
   // そのほかの設定はダッシュボード（Settings → Variables and Secrets）で追加する。一覧は docs/DEPLOY.md
   // 必須のシークレット：ADMIN_PASSWORD（16文字以上）
