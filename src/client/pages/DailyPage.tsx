@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi, useTitle } from "../hooks";
 import { config } from "../config";
@@ -48,19 +48,54 @@ export function DailyPage() {
   );
 }
 
+/** 画像から外した絵（日付ごと。この端末にだけ覚えておく） */
+const skipKey = (date: string) => `daily-skip:${date}`;
+function loadSkip(date: string): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(skipKey(date)) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 function DailyImage({ data }: { data: DailyData }) {
   const [made, setMade] = useState<Made | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 載せたくない絵（荒らしっぽい絵など）をタップで外せる。外すと次の絵が繰り上がる
+  const [skip, setSkip] = useState<string[]>(() => loadSkip(data.date));
+  const [picking, setPicking] = useState(false);
   const origin = config.siteOrigin || location.origin;
   const host = new URL(origin).host;
   const pageUrl = `${origin}/daily/${data.date}`;
-  const shareText = `${t("daily.shareText", { ...monthDay(data.date), n: data.count })} #${HASHTAG}`;
+  const items = useMemo(() => data.items.filter((s) => !skip.includes(s.id)), [data.items, skip]);
+  const top = items[0];
+  const shareText = [
+    t("daily.shareText", { ...monthDay(data.date), n: data.count }),
+    top && top.likeCount > 0 ? t("daily.shareTop", { name: top.pokemon.name }) : null,
+    `#${HASHTAG}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-  // ページを開いたら自動で作る
+  const toggle = (id: string) => {
+    const next = skip.includes(id) ? skip.filter((x) => x !== id) : [...skip, id];
+    setSkip(next);
+    try {
+      if (next.length) localStorage.setItem(skipKey(data.date), JSON.stringify(next));
+      else localStorage.removeItem(skipKey(data.date));
+    } catch {
+      // 保存できなくても、このページを開いている間は効く
+    }
+  };
+
+  // ページを開いたら自動で作る（外す絵を変えたら作り直す）
   useEffect(() => {
     let alive = true;
     let url: string | null = null;
-    composeDailyImage({ siteName: config.siteName, host, data })
+    setMade(null);
+    setError(null);
+    composeDailyImage({ siteName: config.siteName, host, data: { ...data, items } })
       .then((blob) => {
         if (!alive) return;
         url = URL.createObjectURL(blob);
@@ -71,7 +106,7 @@ function DailyImage({ data }: { data: DailyData }) {
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [data, host]);
+  }, [data, items, host]);
 
   const canShareFile = (f: File) => {
     try {
@@ -81,11 +116,46 @@ function DailyImage({ data }: { data: DailyData }) {
     }
   };
 
+  const picker = (
+    <div className="daily-pick">
+      <button type="button" className="btn btn-ghost btn-small" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+        {picking ? t("daily.pickDone") : t("daily.pick")}
+      </button>
+      {!picking && skip.length > 0 && <span className="muted"> {t("daily.pickOut", { n: skip.length })}</span>}
+      {picking && (
+        <>
+          <p className="muted small">{t("daily.pickNote")}</p>
+          <div className="daily-pick-grid">
+            {data.items.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={skip.includes(s.id) ? "out" : ""}
+                aria-pressed={!skip.includes(s.id)}
+                onClick={() => toggle(s.id)}
+                title={s.pokemon.name}
+              >
+                <img src={s.imageUrl} alt={s.pokemon.name} loading="lazy" width={512} height={512} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   if (error) return <p className="error">{error}</p>;
-  if (!made) return <p className="muted">{t("daily.making")}</p>;
+  if (!made)
+    return (
+      <>
+        <p className="muted">{t("daily.making")}</p>
+        {picker}
+      </>
+    );
   return (
     <div className="chain-image-result daily-image">
       <img src={made.url} alt={t("daily.alt", monthDay(data.date))} width={1080} height={1350} />
+      {picker}
       <div className="row">
         {canShareFile(made.file) && (
           <button

@@ -82,15 +82,14 @@ export async function notifyDaily(deps: Deps) {
   let msg =
     `📅 ${m}月${day}日のまとめ：${d.count}枚・${d.people}人` +
     (d.holes > 0 ? `・代わりを募集中の穴 ${d.holes}か所` : "") +
-    `\n🖼 紹介画像（開いて「保存する」）：${page ?? `/daily/${date}`}`;
+    `\n🖼 紹介画像（開いて「保存する」）：${page ?? `/daily/${date}`}` +
+    "\n　載せたくない絵は、ページの「画像に入れる絵を選ぶ」で外せます（そのページの「X に投稿」の文は、いちばん人気の絵も入れ替わります）";
   if (!origin) msg += "\n※ 変数 SITE_ORIGIN にサイトのURLを入れると、リンクと投稿文にURLが入ります";
 
-  const top = d.items[0];
   msg += postBlock(
     "Xに投稿する文",
     [
       `${m}月${day}日は${d.count}枚の絵がつながりました🎨`,
-      top && top.likeCount > 0 ? `いちばん人気は「${top.pokemon.name}」` : null,
       "今日も続きを待ってます👇",
       page,
       tag,

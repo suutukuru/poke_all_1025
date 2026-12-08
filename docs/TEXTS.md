@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 544 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 549 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -40,7 +40,7 @@
 - [一覧（迷子のバトン・最近の投稿）](#一覧迷子のバトン最近の投稿)（3）
 - [遊び方](#遊び方)（28）
 - [よくある質問](#よくある質問)（28）
-- [1日のまとめ（紹介画像）](#1日のまとめ紹介画像)（20）
+- [1日のまとめ（紹介画像）](#1日のまとめ紹介画像)（25）
 - [利用規約・プライバシーポリシー](#利用規約プライバシーポリシー)（79）
 - [エラーメッセージ（サーバー）](#エラーメッセージサーバー)（49）
 - [検索・SNSの表示（タイトルと説明文）](#検索snsの表示タイトルと説明文)（33）
@@ -574,6 +574,11 @@
 | `daily.imgLongest` | いちばん長いバトン {n}匹 | dailyImage |
 | `daily.imgProgress` | 描かれたポケモン {posted}/{total} | dailyImage |
 | `daily.imgTop` | 人気の{n}枚を掲載 | dailyImage |
+| `daily.shareTop` | いちばん人気は「{name}」 | DailyPage |
+| `daily.pick` | 画像に入れる絵を選ぶ | DailyPage |
+| `daily.pickDone` | 選び終わる | DailyPage |
+| `daily.pickNote` | タップした絵を画像から外します（もう一度タップで戻す）。サイトの絵はそのままです。 | DailyPage |
+| `daily.pickOut` | 外した絵：{n}枚 | DailyPage |
 | `daily.imgHoles` | 代わりに描いてくれる人を募集中の穴が {n}か所あります | dailyImage |
 | `daily.imgFoot` | 前の人の絵の続きを描いて、みんなで1025匹つなごう | dailyImage |
 | `daily.link` | 📅 きのうのまとめ（紹介画像） | HomePage |
