@@ -56,7 +56,7 @@ interface View {
 }
 
 const FIT_VIEW: View = { scale: 1, tx: 0, ty: 0, rot: 0 };
-/** 2本指で回したとき、0°・90°・180°・270° にこの角度まで近ければぴったり合わせる */
+/** 2本指で回したとき、元の向き（0°）にこの角度まで近ければぴったり合わせる */
 const ROT_SNAP = (6 * Math.PI) / 180;
 
 /** 点を rot だけ回す */
@@ -66,12 +66,10 @@ function rotate(x: number, y: number, rot: number) {
   return { x: x * c - y * s, y: x * s + y * c };
 }
 
-/** 一番近い 90° の倍数に、ROT_SNAP 以内なら合わせる。角度は -180°〜180° にそろえる */
+/** 0° に ROT_SNAP 以内なら 0 に合わせる。角度は -180°〜180° にそろえる */
 function snapRot(rot: number) {
-  let r = Math.atan2(Math.sin(rot), Math.cos(rot));
-  const q = Math.round(r / (Math.PI / 2)) * (Math.PI / 2);
-  if (Math.abs(r - q) < ROT_SNAP) r = q;
-  return Math.abs(r) < 1e-9 ? 0 : r;
+  const r = Math.atan2(Math.sin(rot), Math.cos(rot));
+  return Math.abs(r) < ROT_SNAP ? 0 : r;
 }
 
 interface Pt {
