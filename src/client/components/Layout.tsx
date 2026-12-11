@@ -37,6 +37,7 @@ export function Footer() {
       <p className="disclaimer">{DISCLAIMER}</p>
       <p className="footer-links">
         <Link to="/about">{t("footer.about")}</Link>
+        <Link to="/me">{t("footer.me")}</Link>
         <Link to="/faq">{t("footer.faq")}</Link>
         <Link to="/terms">{t("footer.terms")}</Link>
         <Link to="/privacy">{t("footer.privacy")}</Link>

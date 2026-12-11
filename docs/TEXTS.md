@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 549 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 568 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -17,7 +17,7 @@
 - [ポケモンへのリンク](#ポケモンへのリンク)（2）
 - [自分の絵の削除](#自分の絵の削除)（4）
 - [広告](#広告)（4）
-- [ヘッダー・フッター](#ヘッダーフッター)（10）
+- [ヘッダー・フッター](#ヘッダーフッター)（29）
 - [共有](#共有)（13）
 - [通報](#通報)（13）
 - [穴埋め](#穴埋め)（10）
@@ -131,6 +131,25 @@
 | `nav.dex` | ずかん | Layout, DexPage, pages |
 | `nav.batons` | 迷子のバトン | Layout, ListPage, pages |
 | `footer.about` | 遊び方 | Layout |
+| `footer.me` | 自分の絵・引き継ぎ | Layout |
+| `my.title` | 自分の絵・引き継ぎ | MyPage |
+| `my.mineTitle` | この端末で描いた絵（{n}枚） | MyPage |
+| `my.none` | まだありません。描いた絵はここに並びます。 | MyPage |
+| `my.item` | {n}匹目「{name}」 | MyPage |
+| `my.sendTitle` | 別の端末やブラウザで続ける | MyPage |
+| `my.sendBody` | このサイトはアカウントを作らず、ブラウザごとに「同じ人」を見分けています。下の引き継ぎコードを、別の端末やブラウザのこのページに入れると、同じ人として続けられます（自分の絵を消す・いいね・続きが描かれたお知らせ）。 | MyPage |
+| `my.secret` | 引き継ぎコードは、あなたの合言葉です。ほかの人には教えないでください（知っている人は、あなたの絵を消せてしまいます）。 | MyPage |
+| `my.show` | 引き継ぎコードを表示する | MyPage |
+| `my.copy` | コピー | MyPage |
+| `my.codeLabel` | 引き継ぎコード | MyPage |
+| `my.receiveTitle` | 別の端末から引き継ぐ | MyPage |
+| `my.receiveBody` | 前に使っていた端末の、このページに出る引き継ぎコードを入れてください。 | MyPage |
+| `my.receive` | 引き継ぐ | MyPage |
+| `my.badCode` | 引き継ぎコードの形が違います。コピーし直してください。 | MyPage |
+| `my.sameCode` | これはこの端末の引き継ぎコードです。 | MyPage |
+| `my.confirmLose` | この端末で描いた{n}枚は、引き継いだあと、この端末から消せなくなります（絵はサイトに残ります）。引き継ぎますか？ | MyPage |
+| `my.received` | 引き継ぎました。描いた絵 {n}枚を見つけました。 | MyPage |
+| `my.failed` | 引き継げませんでした。時間をおいてもう一度試してください。 | MyPage |
 | `footer.faq` | よくある質問 | Layout |
 | `footer.terms` | 利用規約 | Layout, GuidePages |
 | `footer.privacy` | プライバシーポリシー | Layout, GuidePages |
@@ -152,7 +171,7 @@
 | `share.xRelay` | 𝕏 でつなぐ | ShareButtons |
 | `share.line` | LINE で送る | ShareButtons, ShareMenu |
 | `share.copy` | リンクをコピー | ShareButtons, ShareMenu |
-| `share.copied` | コピーしました！ | ShareButtons, ShareMenu |
+| `share.copied` | コピーしました！ | ShareButtons, ShareMenu, MyPage |
 | `share.other` | ほかのアプリ… | ShareButtons, ShareMenu |
 | `share.linkLabel` | 共有リンク | ShareButtons |
 

@@ -49,7 +49,7 @@ import {
   reportReasonLabel,
 } from "../../shared/constants";
 import { THEMES, isFreeTheme, themeOf } from "../../shared/themes";
-import type { CreateSubmissionResult, LandingData, MyUpdates, NextData, PokemonPageData, StartData } from "../../shared/types";
+import type { CreateSubmissionResult, LandingData, MySync, MyUpdates, NextData, PokemonPageData, StartData } from "../../shared/types";
 import { t } from "../../shared/i18n";
 
 export const api = new Hono<AppEnv>();
@@ -361,6 +361,35 @@ api.post("/my/updates", async (c) => {
   const since = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(sinceRaw) ? sinceRaw : new Date(0).toISOString();
   const items = await listContinuations(deps, ids, since, author);
   return c.json({ items } satisfies MyUpdates, 200, { "Cache-Control": "no-store" });
+});
+
+/**
+ * 自分が描いた絵といいねの一覧（引き継ぎコードで別の端末に移ったとき、ブラウザの控えを作り直す）。
+ * 本人の匿名トークンを持っている人にだけ返す
+ */
+api.post("/my/sync", async (c) => {
+  const { deps } = c.var;
+  const author = await anonHash(c, deps.config.tokenPepper);
+  if (!(await hitRateLimit(deps, `sync:${author}`, 20, 600))) throw new HttpError(429, t("err.rateLimited2"), "rate_limited");
+  const [mine, likes] = await Promise.all([
+    deps.db.all<{ id: string; share_token: string; name: string; depth: number; created_at: string }>(
+      `SELECT s.id, s.share_token, p.name, s.depth, s.created_at FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id
+       WHERE s.author_token_hash = ? AND s.status != 'deleted' ORDER BY s.created_at DESC LIMIT 200`,
+      [author],
+    ),
+    deps.db.all<{ submission_id: string }>(
+      `SELECT submission_id FROM reactions WHERE author_token_hash = ? AND kind = 'like' ORDER BY created_at DESC LIMIT 2000`,
+      [author],
+    ),
+  ]);
+  return c.json(
+    {
+      mine: mine.map((r) => ({ id: r.id, shareToken: r.share_token, pokemonName: r.name, depth: r.depth, createdAt: r.created_at })),
+      likes: likes.map((r) => r.submission_id),
+    } satisfies MySync,
+    200,
+    { "Cache-Control": "no-store" },
+  );
 });
 
 /** 投稿者本人による削除（投稿したブラウザからだけ） */

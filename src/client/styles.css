@@ -533,3 +533,7 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .daily-pick-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .daily-pick-grid button.out img { opacity: 0.25; }
 .daily-pick-grid button.out::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: #ef5a4c; }
+.my-page .my-list { padding-left: 1.2em; }
+.my-page .my-list li { margin: 2px 0; }
+.my-page .warn { background: #fff4e5; border: 2px solid var(--ink); border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; }
+.my-page .ok { color: #2e7d32; font-weight: 700; }

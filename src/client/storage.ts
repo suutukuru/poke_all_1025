@@ -83,3 +83,26 @@ export function loadFromMemory(): boolean {
 export function saveFromMemory(v: boolean) {
   save("uroboe.fromMemory", v ? "1" : "0");
 }
+
+const ANON_RE = /^[A-Za-z0-9_-]{16,128}$/;
+
+/** 引き継ぎコードとして正しい形か（前後の空白は取ってから見る） */
+export function isAnonToken(v: string) {
+  return ANON_RE.test(v);
+}
+
+/** 別の端末の引き継ぎコードを、この端末の匿名トークンにする */
+export function setAnonToken(token: string) {
+  save("uroboe.anon", token);
+}
+
+/** 控えている自分の絵（新しい順） */
+export function mySubmissions(): MySubmission[] {
+  return loadMine();
+}
+
+/** サーバーから受け取った「自分の絵」と「いいね」で、この端末の控えを作り直す（同じ人なので入れ替える） */
+export function applySync(s: { mine: MySubmission[]; likes: string[] }) {
+  save("uroboe.mine", JSON.stringify(s.mine.slice(0, 200)));
+  save("uroboe.likes", JSON.stringify(s.likes.slice(0, 2000).reverse()));
+}

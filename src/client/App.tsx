@@ -13,6 +13,7 @@ import { ListPage } from "./pages/ListPage";
 import { DailyPage } from "./pages/DailyPage";
 import { NotFoundPage, PrivacyPage, TermsPage } from "./pages/LegalPages";
 import { AboutPage, FaqPage } from "./pages/GuidePages";
+import { MyPage } from "./pages/MyPage";
 import { AdminPage } from "./pages/AdminPage";
 import { SongMarksPage } from "./pages/SongMarksPage";
 
@@ -45,6 +46,7 @@ export function App() {
           <Route path="recent" element={<ListPage kind="recent" />} />
           <Route path="daily" element={<DailyPage />} />
           <Route path="daily/:date" element={<DailyPage />} />
+          <Route path="me" element={<MyPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="faq" element={<FaqPage />} />
           <Route path="terms" element={<TermsPage />} />

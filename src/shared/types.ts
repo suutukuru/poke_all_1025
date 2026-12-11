@@ -223,6 +223,12 @@ export interface ContinuationNotice {
   latest: SubmissionSummary;
 }
 
+/** 別の端末に引き継いだとき、その人の絵といいねをブラウザに控え直すためのデータ */
+export interface MySync {
+  mine: { id: string; shareToken: string; pokemonName: string; depth: number; createdAt: string }[];
+  likes: string[];
+}
+
 export interface MyUpdates {
   items: ContinuationNotice[];
 }
