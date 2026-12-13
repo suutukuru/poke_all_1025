@@ -143,3 +143,48 @@ describe("穴埋め", () => {
     expect((await get(ctx, "/api/holes")).body.items).toEqual([]);
   });
 });
+
+describe("前の絵の続きから描いても穴が埋まる", () => {
+  it("穴の前の絵の共有リンクから同じポケモンを描くと、穴埋めになる", async () => {
+    const ctx = setup();
+    const [a, b, c] = await chain(ctx);
+    await setStatus(ctx.deps, b.id, "deleted");
+    expect((await get(ctx, "/api/holes")).body.items.map((h: any) => h.id)).toEqual([b.id]);
+
+    const f = await post(ctx, { parentToken: a.token, pokemonId: 1, anon: anonToken(9) });
+    expect(f.status).toBe(201);
+    expect(f.body.filled).toBe(true);
+    expect(row(ctx, f.body.id!)).toMatchObject({ parent_id: a.id, depth: 2, fills_id: b.id });
+    expect(row(ctx, c.id).parent_id).toBe(f.body.id);
+    expect(row(ctx, b.id).replaced_by).toBe(f.body.id);
+    expect((await get(ctx, "/api/holes?x=1")).body.items).toEqual([]);
+    const lineage = (await get(ctx, `/api/s/${c.id}/lineage`)).body;
+    expect(lineage.items.map((it: any) => it.id)).toEqual([a.id, f.body.id, c.id]);
+
+    // もう埋まっていれば、次に描いた人はふつうの枝
+    const g = await post(ctx, { parentToken: a.token, pokemonId: 1, anon: anonToken(10) });
+    expect(g.body.filled).toBe(false);
+    expect(row(ctx, g.body.id!).fills_id).toBe(null);
+  });
+});
+
+describe("これまでに残っていた穴を直す（0017）", () => {
+  it("穴の横に同じポケモンの続きがあれば、その絵で埋めたことにする", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { splitSql } = await import("../src/worker/lib/schema");
+    const ctx = setup();
+    const [a, b, c] = await chain(ctx);
+    // 前の絵から同じポケモンが描かれたあとに、穴になった（これまではこの形で穴が残っていた）
+    const s = await post(ctx, { parentToken: a.token, pokemonId: 1, anon: anonToken(8) });
+    await setStatus(ctx.deps, b.id, "deleted");
+    expect((await get(ctx, "/api/holes")).body.items.map((h: any) => h.id)).toEqual([b.id]);
+
+    for (const sql of splitSql(readFileSync("migrations/0017_fill_holes_by_sibling.sql", "utf8"))) await ctx.db.run(sql);
+    expect(row(ctx, b.id)).toMatchObject({ replaced_by: s.body.id, child_count: 0 });
+    expect(row(ctx, s.body.id!)).toMatchObject({ fills_id: b.id, child_count: 1 });
+    expect(row(ctx, c.id).parent_id).toBe(s.body.id);
+    expect((await get(ctx, "/api/holes?x=1")).body.items).toEqual([]);
+    const lineage = (await get(ctx, `/api/s/${a.id}/lineage?x=1`)).body;
+    expect(lineage.items.map((it: any) => it.id)).toEqual([a.id, s.body.id, c.id]);
+  });
+});

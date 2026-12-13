@@ -656,6 +656,22 @@ interface Placement {
   parentRemoved?: boolean;
 }
 
+/**
+ * 順番が決まったモードで、前の絵の続きとして描いた絵が、その前の絵のすぐ後ろの穴と同じポケモンなら、その穴を埋めたことにする
+ * （古い共有リンクや前の絵の「続きを描く」から描いた人も、穴埋めのページから描いた人と同じ扱いにする）。
+ * 穴を通報した人の絵では埋めない（ふつうの枝になる）
+ */
+async function holeUnder(db: Db, parent: SubmissionRow, pokemonId: number, authorTokenHash: string) {
+  if (parent.status !== "visible") return null;
+  const hole = await db.first<SubmissionRow>(
+    `${SUB_SELECT} WHERE s.parent_id = ? AND s.pokemon_id = ? AND ${OPEN_HOLE_WHERE}
+       AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.submission_id = s.id AND r.reporter_token_hash = ?)
+     ORDER BY s.subtree_depth DESC, s.created_at ASC LIMIT 1`,
+    [parent.id, pokemonId, authorTokenHash],
+  );
+  return hole ?? null;
+}
+
 /** お題の正しさを検証して、親・深さ・木の起点を決める */
 export async function resolvePlacement(
   db: Db,
@@ -703,13 +719,15 @@ export async function resolvePlacement(
       // なんでもOKモード：描く人が選んだポケモン（有効なものならなんでも）
       const chosen = await getPokemon(db, input.pokemonId);
       if (!chosen || !chosen.is_active) throw new HttpError(400, t("err.badPokemon"), "bad_pokemon");
+      // 描くポケモンを選べるので、穴と同じポケモンでも別の枝のつもりかもしれない。自動では埋めない
       return { parent, pokemon: chosen, depth: parent.depth + 1, rootId: parent.root_id, theme: parent.theme, parentRemoved };
     }
     if (parent.next_id === null) throw new HttpError(409, t("err.chainEnd"), "chain_end");
     if (parent.next_id !== input.pokemonId) throw new HttpError(409, t("err.wrongPokemon"), "wrong_pokemon");
     const next = await getPokemon(db, parent.next_id);
     if (!next) throw new HttpError(404, t("err.notFound"), "not_found");
-    return { parent, pokemon: next, depth: parent.depth + 1, rootId: parent.root_id, theme: parent.theme, parentRemoved };
+    const fill = await holeUnder(db, parent, next.id, input.authorTokenHash);
+    return { parent, pokemon: next, depth: parent.depth + 1, rootId: parent.root_id, theme: parent.theme, parentRemoved, fill };
   }
   if (input.startPokemonId == null || input.startPokemonId !== input.pokemonId) {
     throw new HttpError(400, t("err.badRequest4"), "bad_request");
