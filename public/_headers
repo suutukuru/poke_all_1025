@@ -1,0 +1,9 @@
+# Worker を通さずに配信する静的ファイルの、ブラウザでのキャッシュ期間
+# /assets/ はファイル名にハッシュが入っていて、中身が変わればURLも変わるので、ずっと使い回してよい
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# 共有画像の文字（フォント）と題字。差し替えることはほとんどないので長め
+/fonts/*
+  Cache-Control: public, max-age=2592000
+/brand/*
+  Cache-Control: public, max-age=604800
