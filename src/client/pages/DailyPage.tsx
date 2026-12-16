@@ -5,7 +5,7 @@ import { config } from "../config";
 import { ErrorView, Loading } from "../components/Status";
 import { SubmissionGrid } from "../components/SubmissionGrid";
 import { composeDailyImage, monthDay } from "../drawing/dailyImage";
-import { HASHTAG } from "../../shared/constants";
+import { POST_TAGS } from "../../shared/constants";
 import type { DailyData } from "../../shared/types";
 import { t } from "../i18n";
 import { openExternal } from "../components/ShareMenu";
@@ -73,7 +73,7 @@ function DailyImage({ data }: { data: DailyData }) {
   const shareText = [
     t("daily.shareText", { ...monthDay(data.date), n: data.count }),
     top && top.likeCount > 0 ? t("daily.shareTop", { name: top.pokemon.name }) : null,
-    `#${HASHTAG}`,
+    POST_TAGS,
   ]
     .filter(Boolean)
     .join("\n");

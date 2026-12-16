@@ -7,6 +7,8 @@ export const OGP_HEIGHT = 630;
 export const OGP_MAX_BYTES = 400 * 1024;
 export const NICKNAME_MAX_LENGTH = 16;
 export const HASHTAG = "POKEBATON";
+/** 運営の X 投稿（毎日のまとめ・穴の募集・節目）に付けるハッシュタグ */
+export const POST_TAGS = `#${HASHTAG} #ポケモン #pokemon`;
 /** 公式の X アカウント（@なし） */
 export const X_ACCOUNT = "pokebaton";
 export const X_URL = `https://x.com/${X_ACCOUNT}`;

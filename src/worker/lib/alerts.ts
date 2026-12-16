@@ -3,7 +3,7 @@ import type { Deps } from "../env";
 import { sendWebhook } from "./notify";
 import { addDays, getDaily, jstDate } from "../services/daily";
 import { countRateLimit, listHoles } from "../services/relay";
-import { HASHTAG } from "../../shared/constants";
+import { POST_TAGS } from "../../shared/constants";
 
 /** エラー通知は10分に1回まで（続けて起きたぶんは件数だけ次の通知に載せる） */
 export const ERROR_NOTIFY_WINDOW_SEC = 600;
@@ -57,15 +57,22 @@ export function xIntentUrl(text: string) {
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
 }
 
-/** Discord で、そのままコピーできる X の投稿文のかたまり（文・投稿画面のリンク） */
-function postBlock(title: string, text: string, note = "") {
-  // Discord は <URL> と書くとリンクのプレビューを出さない（投稿画面のリンクは長いので）
-  return `\n\n**${title}**${note ? `（${note}）` : ""}\n\`\`\`\n${text}\n\`\`\`👉 <${xIntentUrl(text)}>`;
+/** X に投稿する文。Discord では1つずつ別のメッセージで送る（長押しでそのままコピーできるように） */
+interface PostText {
+  title: string;
+  note?: string;
+  text: string;
+}
+
+/** 案内のメッセージに並べる、文が入った投稿画面へのリンク（Discord は <URL> と書くとプレビューを出さない） */
+function postLink(p: PostText) {
+  return `\n👉 **${p.title}**${p.note ? `（${p.note}）` : ""}：<${xIntentUrl(p.text)}>`;
 }
 
 /**
  * 毎日の定期実行で、前の日のまとめを知らせる。投稿がなかった日は送らない。
- * X にそのまま貼れる文と、文が入った投稿画面のリンクも付ける（画像はまとめのページで保存して添える）。
+ * 案内のあとに、X にそのまま貼れる文を1つずつ別のメッセージで送る（案内には文が入った投稿画面のリンクも並べる。
+ * 画像はまとめのページで保存して添える）。
  * 穴があれば募集の文、いちばん長いバトンが節目（50匹ごと）をこえたらお祝いの文も付ける
  */
 export async function notifyDaily(deps: Deps) {
@@ -76,7 +83,7 @@ export async function notifyDaily(deps: Deps) {
   if (d.count === 0) return null;
   const origin = deps.config.siteOrigin;
   const [, m, day] = date.split("-").map(Number);
-  const tag = `#${HASHTAG}`;
+  const tag = POST_TAGS;
   const page = origin ? `${origin}/daily/${date}` : null;
 
   let msg =
@@ -86,9 +93,11 @@ export async function notifyDaily(deps: Deps) {
     "\n　載せたくない絵は、ページの「画像に入れる絵を選ぶ」で外せます（そのページの「X に投稿」の文は、いちばん人気の絵も入れ替わります）";
   if (!origin) msg += "\n※ 変数 SITE_ORIGIN にサイトのURLを入れると、リンクと投稿文にURLが入ります";
 
-  msg += postBlock(
-    "Xに投稿する文",
-    [
+  const posts: PostText[] = [];
+  posts.push({
+    title: "Xに投稿する文",
+    note: "紹介画像を添えて",
+    text: [
       `${m}月${day}日は${d.count}枚の絵がつながりました🎨`,
       "今日も続きを待ってます👇",
       page,
@@ -96,16 +105,15 @@ export async function notifyDaily(deps: Deps) {
     ]
       .filter(Boolean)
       .join("\n"),
-    "紹介画像を添えて",
-  );
+  });
 
   // 穴の募集（いちばん新しい穴）
   if (d.holes > 0) {
     const [hole] = await listHoles(deps, 1);
     if (hole) {
-      msg += postBlock(
-        "穴の募集の文",
-        [
+      posts.push({
+        title: "穴の募集の文",
+        text: [
           `バトンの${hole.depth}匹目「${hole.pokemon.name}」が抜けています🕳`,
           "代わりに描いてくれる人を探しています。描くとまたつながります👇",
           origin ? `${origin}/s/${hole.id}/fill` : null,
@@ -113,7 +121,7 @@ export async function notifyDaily(deps: Deps) {
         ]
           .filter(Boolean)
           .join("\n"),
-      );
+      });
     }
   }
 
@@ -126,9 +134,10 @@ export async function notifyDaily(deps: Deps) {
         `INSERT INTO app_settings (name, value) VALUES ('milestone_longest', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value`,
         [String(reached)],
       );
-      msg += postBlock(
-        `🎉 いちばん長いバトンが${reached}匹をこえました`,
-        [
+      posts.push({
+        title: `🎉 いちばん長いバトンが${reached}匹をこえました`,
+        note: "バトンのページの📸で一本道の画像を作って添えて",
+        text: [
           `いちばん長いバトンが${d.longest.length}匹になりました！`,
           `1025匹まで、あと${Math.max(0, 1025 - d.longest.length)}匹👇`,
           origin ? `${origin}/` : null,
@@ -136,11 +145,15 @@ export async function notifyDaily(deps: Deps) {
         ]
           .filter(Boolean)
           .join("\n"),
-        "バトンのページの📸で一本道の画像を作って添えて",
-      );
+      });
     }
   }
 
-  await sendWebhook(url, msg);
-  return msg;
+  msg += "\n\n📋 このあとに、Xにそのまま貼れる文を1つずつ送ります（長押しでコピー）";
+  for (const p of posts) msg += postLink(p);
+  // 案内 → 文の順に届くよう、1つずつ待って送る
+  const messages = [msg, ...posts.map((p) => p.text)];
+  await sendWebhook(url, msg, { noPreview: true });
+  for (const p of posts) await sendWebhook(url, p.text, { noPreview: true });
+  return messages;
 }

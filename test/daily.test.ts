@@ -58,14 +58,16 @@ describe("1日のまとめ", () => {
     await post(ctx, { start: 25, pokemonId: 25 });
     ctx.clock.now = new Date("2026-12-02T03:17:00Z");
     await notifyDaily(ctx.deps);
-    expect(sent).toHaveLength(1);
+    // 案内と、X にそのまま貼れる文（別のメッセージ。長押しでそのままコピーできる）
+    expect(sent).toHaveLength(2);
     expect(sent[0]).toContain("12月1日のまとめ：1枚・1人");
     expect(sent[0]).toContain("https://pokebaton.example/daily/2026-12-01");
-    // X にそのまま貼れる文と、文が入った投稿画面のリンク
-    expect(sent[0]).toContain("```\n12月1日は1枚の絵がつながりました🎨\n今日も続きを待ってます👇\nhttps://pokebaton.example/daily/2026-12-01\n#POKEBATON\n```");
     expect(sent[0]).toContain("<https://x.com/intent/post?text=" + encodeURIComponent("12月1日は1枚"));
-    expect(sent[0]).not.toContain("穴の募集");
-    expect(sent[0]).not.toContain("いちばん長いバトンが");
+    expect(sent[1]).toBe(
+      "12月1日は1枚の絵がつながりました🎨\n今日も続きを待ってます👇\nhttps://pokebaton.example/daily/2026-12-01\n#POKEBATON #ポケモン #pokemon",
+    );
+    expect(sent.join("\n")).not.toContain("穴の募集");
+    expect(sent.join("\n")).not.toContain("いちばん長いバトンが");
   });
 
   it("穴があれば募集の文を、いちばん長いバトンが節目をこえたら1回だけお祝いの文を付ける", async () => {
@@ -83,11 +85,14 @@ describe("1日のまとめ", () => {
     await ctx.db.run(`UPDATE submissions SET depth = 50 WHERE depth = 3`);
     ctx.clock.now = new Date("2026-12-02T03:17:00Z");
     await notifyDaily(ctx.deps);
-    expect(sent[0]).toContain("バトンの2匹目「フシギダネ」が抜けています");
-    expect(sent[0]).toContain(`https://pokebaton.example/s/${b.body.id}/fill`);
-    expect(sent[0]).toContain("いちばん長いバトンが50匹になりました！");
+    expect(sent).toHaveLength(4);
+    expect(sent[2]).toMatch(/^バトンの2匹目「フシギダネ」が抜けています/);
+    expect(sent[2]).toContain(`https://pokebaton.example/s/${b.body.id}/fill`);
+    expect(sent[3]).toMatch(/^いちばん長いバトンが50匹になりました！/);
+    expect(sent[3]).toMatch(/#POKEBATON #ポケモン #pokemon$/);
     // 同じ節目は2回知らせない
+    sent.length = 0;
     await notifyDaily(ctx.deps);
-    expect(sent[1]).not.toContain("いちばん長いバトンが");
+    expect(sent.join("\n")).not.toContain("いちばん長いバトンが");
   });
 });
