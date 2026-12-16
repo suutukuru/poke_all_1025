@@ -5,6 +5,7 @@ import { useTitle } from "../hooks";
 import { Rich, t, type MessageKey } from "../i18n";
 import { DISCLAIMER } from "../../shared/constants";
 import { THEME_LIST } from "../../shared/themes";
+import { FAQ_IDS } from "../../shared/legal";
 
 /** 文中のリンクやタグ（<batons>…</batons> など）を、実際のリンクにする */
 export const LINK_TAGS: Record<string, (s: string) => ReactNode> = {
@@ -81,8 +82,6 @@ export function AboutPage() {
     </article>
   );
 }
-
-const FAQ_IDS = ["cost", "skill", "which", "branch", "draft", "delete", "updates", "hidden", "hole", "nickname", "stream", "official", "ads"] as const;
 
 export function FaqPage() {
   useTitle(`${t("faq.title")} — ${config.siteName}`);

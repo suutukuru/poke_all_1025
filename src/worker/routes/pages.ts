@@ -12,6 +12,9 @@ import { STATIC_PATHS, siteOrigin } from "./seo";
 import { DISCLAIMER, X_ACCOUNT } from "../../shared/constants";
 import type { PublicConfig } from "../../shared/types";
 import { t } from "../../shared/i18n";
+import { getCatalog, getPokemonCounts } from "../lib/catalog";
+import type { Db } from "../adapters/db";
+import { aboutBody, artGrid, detailBody, dexLinks, faqBody, homeBody, legalBody, listBody, pokemonBody, shell, type PrerenderArt } from "../lib/prerender";
 
 export const pages = new Hono<AppEnv>();
 
@@ -50,6 +53,19 @@ interface Meta {
   noindex?: boolean;
   /** 検索エンジンに伝える正規のパス（重複や末尾スラッシュ違いをまとめる） */
   canonical?: string;
+  /** #root に最初から入れておく本文の HTML（JavaScript を動かさなくても読める中身。lib/prerender.ts） */
+  body?: string;
+}
+
+/** 最近の公開中の絵（通報のないもの）。pokemonId を渡すとそのポケモンだけ */
+async function recentArt(db: Db, config: AppConfig, limit: number, pokemonId?: number): Promise<PrerenderArt[]> {
+  const rows = await db.all<{ id: string; image_key: string; nickname: string | null; name: string }>(
+    `SELECT s.id, s.image_key, s.nickname, p.name FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id
+     WHERE s.status = 'visible' AND s.report_count = 0${pokemonId !== undefined ? " AND s.pokemon_id = ?" : ""}
+     ORDER BY s.created_at DESC LIMIT ?`,
+    pokemonId !== undefined ? [pokemonId, limit] : [limit],
+  );
+  return rows.map((r) => ({ id: r.id, imageUrl: imageUrl(config, r.image_key), pokemonName: r.name, nickname: r.nickname }));
 }
 
 function absolute(origin: string, url: string) {
@@ -81,15 +97,32 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
     const s = await getSubmissionById(db, m[1]);
     if (!s || s.status !== "visible") return { ...base, noindex: true };
     const next = s.next_id !== null ? { name: s.next_name! } : isFreeTheme(s.theme) ? { name: t("meta.free") } : null;
+    const description = t("meta.detailDesc", {
+      by: s.nickname ? t("meta.byNickname", { nickname: s.nickname }) : "",
+      name: s.pokemon_name,
+      after: next ? t("meta.detailNext", { next: next.name }) : t("meta.detailGoal"),
+    });
+    const parent = s.parent_id
+      ? await db.first<{ id: string; name: string }>(
+          `SELECT s.id, p.name FROM submissions s JOIN pokemons p ON p.id = s.pokemon_id WHERE s.id = ? AND s.status = 'visible'`,
+          [s.parent_id],
+        )
+      : null;
     return {
       title: `${next ? t("meta.nextTitle", { name: s.pokemon_name, next: next.name }) : t("meta.goalTitle", { name: s.pokemon_name })} — ${site}`,
-      description: t("meta.detailDesc", {
-        by: s.nickname ? t("meta.byNickname", { nickname: s.nickname }) : "",
-        name: s.pokemon_name,
-        after: next ? t("meta.detailNext", { next: next.name }) : t("meta.detailGoal"),
-      }),
+      description,
       image: ogpUrl(config, s.id),
       canonical: `/s/${s.id}`,
+      body: detailBody({
+        title: t("detailPage.title", { name: s.pokemon_name, depth: s.depth }),
+        description,
+        imageUrl: imageUrl(config, s.image_key),
+        pokemonId: s.pokemon_id,
+        pokemonName: s.pokemon_name,
+        nickname: s.nickname,
+        createdAt: s.created_at,
+        parent,
+      }),
     };
   }
   if ((m = path.match(/^\/s\/([^/]+)\/fill\/?$/)) && ULID_RE.test(m[1])) {
@@ -153,6 +186,7 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
         // 絵のないページは中身が薄いので検索に出さない
         noindex: n === 0,
         canonical: `/p/${p.id}`,
+        body: pokemonBody({ name: p.name, region: region?.name ?? null, count: n, items: n > 0 ? await recentArt(db, config, 24, p.id) : [] }),
       };
     }
   }
@@ -176,11 +210,13 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
   }
   if (/^\/(admin|me)|\/done\/?$|\/draw\/?$|\/fill\/?$/.test(path)) return { ...base, noindex: true };
   const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  const prSite = { siteName: site, contactEmail: config.contactEmail };
   if (normalized === "/about") {
     return {
       title: `${t("meta.aboutTitle")} — ${site}`,
       description: t("meta.aboutDesc", { site }),
       canonical: normalized,
+      body: aboutBody(prSite),
     };
   }
   if (normalized === "/faq") {
@@ -188,17 +224,52 @@ async function metaFor(c: Context<AppEnv>, path: string): Promise<Meta> {
       title: `${t("faq.title")} — ${site}`,
       description: t("meta.faqDesc", { site }),
       canonical: normalized,
+      body: faqBody(),
+    };
+  }
+  if (normalized === "/terms" || normalized === "/privacy") {
+    const doc = normalized === "/terms" ? "terms" : "privacy";
+    return {
+      title: `${t(`${doc}.title`)} — ${site}`,
+      description: t(doc === "terms" ? "meta.termsDesc" : "meta.privacyDesc", { site }),
+      canonical: normalized,
+      body: legalBody(prSite, doc),
+    };
+  }
+  if (normalized === "/") {
+    return { ...base, canonical: "/", body: homeBody(prSite, await recentArt(db, config, 12)) };
+  }
+  if (normalized === "/recent") {
+    return {
+      title: `${t("homePage.recent")} — ${site}`,
+      description: t("meta.recentDesc", { site }),
+      canonical: normalized,
+      body: listBody(t("homePage.recent"), t("meta.recentDesc", { site }), artGrid(await recentArt(db, config, 24))),
+    };
+  }
+  if (normalized === "/dex") {
+    // お題データと枚数はキャッシュから読む（D1 の読み取りはほぼ増えない）
+    const [catalog, counts] = await Promise.all([getCatalog(db), getPokemonCounts(db)]);
+    const entries = catalog.pokemons.filter((x) => (counts.get(x.id) ?? 0) > 0).map((x) => ({ id: x.id, name: x.name, count: counts.get(x.id)! }));
+    return {
+      title: `${t("nav.dex")} — ${site}`,
+      description: t("meta.dexDesc"),
+      canonical: normalized,
+      body: listBody(t("nav.dex"), t("meta.dexDesc"), dexLinks(entries)),
     };
   }
   const listPages: Record<string, { title: string; description: string }> = {
-    "/dex": { title: t("nav.dex"), description: t("meta.dexDesc") },
-    "/recent": { title: t("homePage.recent"), description: t("meta.recentDesc", { site }) },
     "/batons": { title: t("nav.batons"), description: t("meta.batonsDesc") },
-    "/terms": { title: t("terms.title"), description: t("meta.termsDesc", { site }) },
-    "/privacy": { title: t("privacy.title"), description: t("meta.privacyDesc", { site }) },
   };
   const lp = listPages[normalized];
-  if (lp) return { title: `${lp.title} — ${site}`, description: lp.description, canonical: normalized };
+  if (lp) {
+    return {
+      title: `${lp.title} — ${site}`,
+      description: lp.description,
+      canonical: normalized,
+      body: listBody(lp.title, lp.description, `<p><a href="/recent">${escapeHtml(t("homePage.recent"))}</a> ・ <a href="/about">${escapeHtml(t("about.title"))}</a></p>`),
+    };
+  }
   if (STATIC_PATHS.includes(normalized)) return { ...base, canonical: normalized };
   return base;
 }
@@ -271,7 +342,11 @@ pages.get("*", async (c) => {
   const url = new URL(c.req.url);
   const origin = siteOrigin(c.var.deps.config, c.req.url);
   const meta = await metaFor(c, url.pathname);
-  const html = (await res.text()).replace("<!--app-head-->", renderHead(meta, origin, origin + url.pathname, c.var.deps.config));
+  let html = (await res.text()).replace("<!--app-head-->", renderHead(meta, origin, origin + url.pathname, c.var.deps.config));
+  if (meta.body && res.status === 200) {
+    const { siteName, contactEmail } = c.var.deps.config;
+    html = html.replace('<div id="root"></div>', `<div id="root">${shell({ siteName, contactEmail }, meta.body)}</div>`);
+  }
   return new Response(html, {
     status: res.status,
     headers: {
