@@ -4,7 +4,7 @@ import { HASHTAG } from "../../shared/constants";
 import type { LineageData } from "../../shared/types";
 import { CHAIN_IMAGE_MAX, chainChunks, composeChainImage } from "../drawing/chainImage";
 import { t } from "../i18n";
-import { openExternal } from "./ShareMenu";
+import { ImageShareSteps } from "./ImageShareSteps";
 
 type Made = { url: string; file: File; label: string };
 type Choice = { key: string; label: string; from: number; to: number };
@@ -67,23 +67,6 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
     }
   };
 
-  const canShareFile = (f: File) => {
-    try {
-      return typeof navigator.canShare === "function" && navigator.canShare({ files: [f] });
-    } catch {
-      return false;
-    }
-  };
-
-  const share = async () => {
-    if (!made) return;
-    try {
-      await navigator.share({ files: [made.file], text: `${shareText}\n${chainUrl}` });
-    } catch {
-      /* キャンセルなど */
-    }
-  };
-
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={t("chainImg.title")} onClick={(e) => e.stopPropagation()}>
@@ -118,24 +101,7 @@ export function ChainImageModal({ data, chainUrl, onClose }: { data: LineageData
             <div className="chain-image-result">
               <img src={made.url} alt={t("chainImg.alt", { label: made.label })} />
               {made.file.size > 5 * 1024 * 1024 && <p className="small muted">{t("chainImg.tooBig")}</p>}
-              <div className="row">
-                {canShareFile(made.file) && (
-                  <button type="button" className="btn" onClick={share}>
-                    {t("chainImg.share")}
-                  </button>
-                )}
-                <a className="btn btn-ghost" href={made.url} download={made.file.name}>
-                  {t("chainImg.save")}
-                </a>
-                {/* リンクではなくボタン（広告ブロッカーに隠されないように。ShareMenu の openExternal を参照） */}
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => openExternal(`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(chainUrl)}`)}
-                >
-                  {t("chainImg.postX")}
-                </button>
-              </div>
+              <ImageShareSteps file={made.file} objectUrl={made.url} text={shareText} url={chainUrl} />
             </div>
           )}
         </div>

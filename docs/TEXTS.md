@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 568 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 573 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -26,7 +26,7 @@
 - [注目のバトン（ホーム上部）](#注目のバトンホーム上部)（7）
 - [続きのお知らせ](#続きのお知らせ)（6）
 - [ボット対策](#ボット対策)（1）
-- [つながりを画像にする](#つながりを画像にする)（22）
+- [つながりを画像にする](#つながりを画像にする)（27）
 - [画像の書き出し（共有カード）](#画像の書き出し共有カード)（7）
 - [お絵描きキャンバス](#お絵描きキャンバス)（43）
 - [サイト全体](#サイト全体)（5）
@@ -171,8 +171,8 @@
 | `share.xRelay` | 𝕏 でつなぐ | ShareButtons |
 | `share.line` | LINE で送る | ShareButtons, ShareMenu |
 | `share.copy` | リンクをコピー | ShareButtons, ShareMenu |
-| `share.copied` | コピーしました！ | ShareButtons, ShareMenu, MyPage |
-| `share.other` | ほかのアプリ… | ShareButtons, ShareMenu |
+| `share.copied` | コピーしました！ | ImageShareSteps, ShareButtons, ShareMenu, MyPage |
+| `share.other` | ほかのアプリで送る… | ShareButtons, ShareMenu |
 | `share.linkLabel` | 共有リンク | ShareButtons |
 
 ## 通報
@@ -275,9 +275,14 @@
 | `chainImg.busy` | 作成中… | ChainImageButton |
 | `chainImg.alt` | バトンのつながり（{label}）の画像 | ChainImageButton |
 | `chainImg.tooBig` | 大きな画像なので、X には載らないことがあります（保存はできます）。 | ChainImageButton |
-| `chainImg.share` | シェアする | ChainImageButton, DailyPage |
-| `chainImg.save` | 保存する | ChainImageButton, DailyPage |
-| `chainImg.postX` | X に投稿（画像は保存してから添付してください） | ChainImageButton, DailyPage |
+| `imgShare.step1` | ① 画像を保存 | ImageShareSteps |
+| `imgShare.saveNative` | 📷 写真に保存する | ImageShareSteps |
+| `imgShare.saveNativeNote` | 出てきたメニューの「画像を保存」を選ぶと、写真に入ります | ImageShareSteps |
+| `imgShare.download` | ⬇ 画像をダウンロード | ImageShareSteps |
+| `imgShare.step2` | ② 投稿する | ImageShareSteps |
+| `imgShare.postX` | 𝕏 に投稿（文とリンク入り） | ImageShareSteps |
+| `imgShare.copyText` | 文とリンクをコピー（ほかのSNS用） | ImageShareSteps |
+| `imgShare.attachNote` | ①で保存した画像を添付してください | ImageShareSteps |
 | `chainImg.memoryTag` | ・うろ覚え | chainImage, export |
 | `chainImg.rangeParen` | （{from}〜{to}匹目） | chainImage |
 | `chainImg.headGoal` | {n}匹つながってゴール！ | chainImage |

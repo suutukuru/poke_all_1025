@@ -8,7 +8,7 @@ import { composeDailyImage, monthDay } from "../drawing/dailyImage";
 import { POST_TAGS } from "../../shared/constants";
 import type { DailyData } from "../../shared/types";
 import { t } from "../i18n";
-import { openExternal } from "../components/ShareMenu";
+import { ImageShareSteps } from "../components/ImageShareSteps";
 
 type Made = { url: string; file: File };
 
@@ -108,14 +108,6 @@ function DailyImage({ data }: { data: DailyData }) {
     };
   }, [data, items, host]);
 
-  const canShareFile = (f: File) => {
-    try {
-      return typeof navigator.canShare === "function" && navigator.canShare({ files: [f] });
-    } catch {
-      return false;
-    }
-  };
-
   const picker = (
     <div className="daily-pick">
       <button type="button" className="btn btn-ghost btn-small" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
@@ -156,28 +148,7 @@ function DailyImage({ data }: { data: DailyData }) {
     <div className="chain-image-result daily-image">
       <img src={made.url} alt={t("daily.alt", monthDay(data.date))} width={1080} height={1350} />
       {picker}
-      <div className="row">
-        {canShareFile(made.file) && (
-          <button
-            type="button"
-            className="btn"
-            onClick={() => navigator.share({ files: [made.file], text: `${shareText}\n${pageUrl}` }).catch(() => undefined)}
-          >
-            {t("chainImg.share")}
-          </button>
-        )}
-        <a className="btn btn-ghost" href={made.url} download={made.file.name}>
-          {t("chainImg.save")}
-        </a>
-        {/* リンクではなくボタン（広告ブロッカーに隠されないように。ShareMenu の openExternal を参照） */}
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => openExternal(`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`)}
-        >
-          {t("chainImg.postX")}
-        </button>
-      </div>
+      <ImageShareSteps file={made.file} objectUrl={made.url} text={shareText} url={pageUrl} />
     </div>
   );
 }
