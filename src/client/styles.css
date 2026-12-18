@@ -541,3 +541,9 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .share-steps { list-style: none; padding: 0; margin: 8px auto 0; width: 100%; max-width: 480px; display: grid; gap: 12px; text-align: left; }
 .share-steps li { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; }
 .share-steps .btn { width: 100%; justify-content: center; }
+
+/* サーバーが HTML に最初から入れておく絵の一覧（src/worker/lib/prerender.ts。React が起動すると置き換わる） */
+.prerender-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.prerender-grid li { display: flex; flex-direction: column; gap: 2px; }
+.prerender-grid img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: #fff; }
+.prerender-dex { columns: 2 180px; padding-left: 1.2em; }

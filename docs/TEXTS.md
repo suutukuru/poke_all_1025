@@ -51,13 +51,13 @@
 | --- | --- | --- |
 | `common.loading` | 読み込み中… | Status, SubmissionGrid, DetailPage |
 | `common.home` | ホームへ | Status, DonePage, LegalPages |
-| `common.loadMore` | もっと見る | SubmissionGrid, HomePage |
-| `common.empty` | まだありません | SubmissionGrid |
-| `common.anonymous` | 名無し | ChainPage, DetailPage, DrawPage |
+| `common.loadMore` | もっと見る | SubmissionGrid, HomePage, prerender |
+| `common.empty` | まだありません | SubmissionGrid, prerender |
+| `common.anonymous` | 名無し | ChainPage, DetailPage, DrawPage, prerender |
 | `common.close` | 閉じる | ChainImageButton, ModeModal, DrawCanvas |
 | `common.fromMemory` | うろ覚え | MemoryTag |
 | `common.fromMemoryTitle` | うろ覚えで描いた絵 | MemoryTag |
-| `common.drawingAlt` | {name}の絵 | FeaturedRelays, HoleCard, Strip, SubmissionGrid, ChainPage, DetailPage |
+| `common.drawingAlt` | {name}の絵 | FeaturedRelays, HoleCard, Strip, SubmissionGrid, ChainPage, DetailPage, prerender |
 | `common.themeTitle` | テーマ：{name} | SubmissionGrid |
 | `common.network` | 通信に失敗しました | hooks |
 | `common.loadFailed` | 読み込みに失敗しました | hooks |
@@ -127,10 +127,10 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `nav.home` | ホーム | Layout |
-| `nav.dex` | ずかん | Layout, DexPage, pages |
-| `nav.batons` | 迷子のバトン | Layout, ListPage, pages |
-| `footer.about` | 遊び方 | Layout |
+| `nav.home` | ホーム | Layout, prerender |
+| `nav.dex` | ずかん | Layout, DexPage, prerender, pages |
+| `nav.batons` | 迷子のバトン | Layout, ListPage, prerender, pages |
+| `footer.about` | 遊び方 | Layout, prerender |
 | `footer.me` | 自分の絵・引き継ぎ | Layout |
 | `my.title` | 自分の絵・引き継ぎ | MyPage |
 | `my.mineTitle` | この端末で描いた絵（{n}枚） | MyPage |
@@ -150,12 +150,12 @@
 | `my.confirmLose` | この端末で描いた{n}枚は、引き継いだあと、この端末から消せなくなります（絵はサイトに残ります）。引き継ぎますか？ | MyPage |
 | `my.received` | 引き継ぎました。描いた絵 {n}枚を見つけました。 | MyPage |
 | `my.failed` | 引き継げませんでした。時間をおいてもう一度試してください。 | MyPage |
-| `footer.faq` | よくある質問 | Layout |
-| `footer.terms` | 利用規約 | Layout, GuidePages |
-| `footer.privacy` | プライバシーポリシー | Layout, GuidePages |
-| `footer.contact` | お問い合わせ・削除依頼 | Layout |
-| `footer.x` | X（旧Twitter） | Layout |
-| `footer.note` | 公式の画像・ロゴは使用していません。 | Layout |
+| `footer.faq` | よくある質問 | Layout, prerender |
+| `footer.terms` | 利用規約 | Layout, GuidePages, prerender |
+| `footer.privacy` | プライバシーポリシー | Layout, GuidePages, prerender |
+| `footer.contact` | お問い合わせ・削除依頼 | Layout, prerender |
+| `footer.x` | X（旧Twitter） | Layout, prerender |
+| `footer.note` | 公式の画像・ロゴは使用していません。 | Layout, prerender |
 
 ## 共有
 
@@ -355,8 +355,8 @@
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
 | `site.reading` | ポケバトン | pages |
-| `site.tagline` | みんなで1025匹つなぐお絵描きバトン | HomePage, pages |
-| `site.description` | {site}（ポケバトン）は、「ポケモンオールスターズ1025」の順番で、1匹ずつ絵を描いて次の人へつなぐ、非公式ファンサイトのお絵描きバトン。目標は1025匹！ | pages |
+| `site.tagline` | みんなで1025匹つなぐお絵描きバトン | HomePage, prerender, pages |
+| `site.description` | {site}（ポケバトン）は、「ポケモンオールスターズ1025」の順番で、1匹ずつ絵を描いて次の人へつなぐ、非公式ファンサイトのお絵描きバトン。目標は1025匹！ | prerender, pages |
 | `site.disclaimer` | 本サイトはファンサイトであり、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは一切関係ありません。 | constants |
 | `site.disclaimerShort` | ファンサイトです（公式とは関係ありません） | constants |
 
@@ -393,10 +393,10 @@
 | --- | --- | --- |
 | `homePage.preparing` | 準備中です | HomePage |
 | `homePage.preparingNote` | もうすぐ遊べるようになります。しばらくお待ちください。 | HomePage |
-| `homePage.howto` | はじめての人は <link>遊び方</link> をチェック！ | HomePage |
+| `homePage.howto` | はじめての人は <link>遊び方</link> をチェック！ | HomePage, prerender |
 | `homePage.continue` | つづきからはじめる | HomePage |
 | `homePage.continueNote` | 絵を開いて、画面の下の「〇〇を描く」からつなげます。 | HomePage |
-| `homePage.recent` | 最近の投稿 | HomePage, ListPage, pages |
+| `homePage.recent` | 最近の投稿 | HomePage, ListPage, prerender, pages |
 | `homePage.recentEmpty` | まだ投稿がありません。最初の1枚を描こう！ | HomePage |
 | `homePage.holes` | 穴があいたバトン | HomePage, ListPage |
 | `homePage.holesNote` | 途中の絵が削除されたバトンです。抜けたポケモンを描いて、つなぎ直そう。 | HomePage |
@@ -464,7 +464,7 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `detailPage.title` | 「{name}」の絵（{depth}匹目） | DetailPage |
+| `detailPage.title` | 「{name}」の絵（{depth}匹目） | DetailPage, pages |
 | `detailPage.lineage` | ここまでの一本道 | DetailPage |
 | `detailPage.lineageCount` | （{n}匹） | DetailPage |
 | `detailPage.big` | 大きく見る ▶ | DetailPage |
@@ -481,13 +481,13 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `pokemonPage.title` | みんなの「{name}」 | PokemonPage |
-| `pokemonPage.count` | <b>{n}</b> 枚の絵が集まっています | PokemonPage |
-| `pokemonPage.introRegion` | {region}地方で初登場した | PokemonPage |
-| `pokemonPage.intro` | {region}「{name}」を、参加者のみんながお手本を思い出しながら手描きした絵です。バトンの中で描かれた絵を開くと、前後のポケモンとのつながりも見られます。 | PokemonPage |
+| `pokemonPage.title` | みんなの「{name}」 | PokemonPage, prerender |
+| `pokemonPage.count` | <b>{n}</b> 枚の絵が集まっています | PokemonPage, prerender |
+| `pokemonPage.introRegion` | {region}地方で初登場した | PokemonPage, prerender |
+| `pokemonPage.intro` | {region}「{name}」を、参加者のみんながお手本を思い出しながら手描きした絵です。バトンの中で描かれた絵を開くと、前後のポケモンとのつながりも見られます。 | PokemonPage, prerender |
 | `pokemonPage.startFirst` | 最初の1枚を描いてバトンを始める | PokemonPage |
 | `pokemonPage.start` | ここから新しいバトンを始める | PokemonPage |
-| `pokemonPage.empty` | まだ誰も描いていません | PokemonPage |
+| `pokemonPage.empty` | まだ誰も描いていません | PokemonPage, prerender |
 
 ## ずかん
 
@@ -515,67 +515,67 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `about.title` | 遊び方 | GuidePages |
-| `about.heading` | {site} の遊び方 | GuidePages |
-| `about.intro` | {site}（ポケバトン）は、ポケモンを1匹ずつ手描きして、次の人へわたしていく「お絵描きバトン」です。スマホでもパソコンでも、ブラウザだけで遊べます。 | GuidePages |
-| `about.step1` | 1. バトンを選ぶ | GuidePages |
-| `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないバトンや、途中の絵が削除されて穴があいたバトンは「<batons>迷子のバトン</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages |
-| `about.step1New` | 新しくバトンを始めるときは、ホームの「さいしょからはじめる」から1匹目を描きます。 | GuidePages |
-| `about.step2` | 2. 絵を描く | GuidePages |
-| `about.step2Body` | お題のポケモンを、思い出しながら描いてみましょう。時間制限はありません。描きかけの絵はブラウザに自動で保存されるので、ページを閉じても続きから描けます。 | GuidePages |
-| `about.tip1` | ペンの太さ・濃さ・色、塗りつぶし、スポイト、やり直しが使えます。 | GuidePages |
-| `about.tip2` | 2本指（パソコンではホイール）で拡大・縮小・移動ができます。 | GuidePages |
-| `about.tip3` | Apple Pencil などのペンだけで描く「ペン専用モード」もあります。 | GuidePages |
-| `about.tip4` | 「大きさ」ボタンで、描いたもの全体を縮小・移動してスペースを作れます。 | GuidePages |
-| `about.step3` | 3. 投稿して、バトンをわたす | GuidePages |
-| `about.step3Body` | 投稿すると、次のポケモンの名前が入った共有リンクができます。X（旧Twitter）や LINE で友だちに送って、続きを描いてもらいましょう。同じ絵から何人も続きを描いた場合は、バトンが枝分かれします。いちばん長くつながったバトンはホームに表示されます。 | GuidePages |
-| `about.modes` | モード（順番の決め方） | GuidePages |
-| `about.regionMode` | <b>地方図鑑</b>：カントーからパルデアまで、その地方で初登場したポケモンを図鑑番号順に | GuidePages |
-| `about.modesNote` | バトンの途中でモードは変わりません。始めた人が選んだモードが最後まで引き継がれます。 | GuidePages |
-| `about.memory` | うろ覚えモード | GuidePages |
-| `about.memoryBody` | お手本を見ずに、記憶だけで描くモードです。うろ覚えで描いた絵には「うろ覚え」のタグが付きます。 | GuidePages |
-| `about.manners` | みんなで気持ちよく遊ぶために | GuidePages |
-| `about.manner1` | 公式の画像をなぞったり写したりした絵は投稿しないでください。 | GuidePages |
-| `about.manner2` | 名前・住所・学校名などの個人情報は書かないでください。 | GuidePages |
-| `about.manner3` | いやな気持ちになる絵を見つけたら、絵のページの「この投稿を通報する」から知らせてください。 | GuidePages |
-| `about.manner4` | 自分が投稿した絵は、投稿したブラウザから絵のページを開くと「自分の絵を削除する」で消すことができます。 | GuidePages |
-| `about.more` | くわしくは<terms>利用規約</terms>と<faq>よくある質問</faq>をご覧ください。 | GuidePages |
-| `about.operator` | 運営者について | GuidePages |
-| `about.operatorBody` | {site}は、非公式のファンサイトです。公式の画像やロゴは使用していません。運営費をまかなうため、ページの一部に広告を表示しています。 | GuidePages |
-| `about.contact` | お問い合わせ・削除のご依頼・権利者の方からのご連絡は、<contact>お問い合わせ窓口</contact>からお願いします。 | GuidePages |
+| `about.title` | 遊び方 | GuidePages, pages |
+| `about.heading` | {site} の遊び方 | GuidePages, prerender |
+| `about.intro` | {site}（ポケバトン）は、ポケモンを1匹ずつ手描きして、次の人へわたしていく「お絵描きバトン」です。スマホでもパソコンでも、ブラウザだけで遊べます。 | GuidePages, prerender |
+| `about.step1` | 1. バトンを選ぶ | GuidePages, prerender |
+| `about.step1Body` | ホームの「つづきからはじめる」から、気になる絵を開いてください。画面の下にある「〇〇を描く」ボタンを押すと、その絵の続きを描けます。しばらく続きが描かれていないバトンや、途中の絵が削除されて穴があいたバトンは「<batons>迷子のバトン</batons>」に集まっているので、ここから助けに行くのもおすすめです。 | GuidePages, prerender |
+| `about.step1New` | 新しくバトンを始めるときは、ホームの「さいしょからはじめる」から1匹目を描きます。 | GuidePages, prerender |
+| `about.step2` | 2. 絵を描く | GuidePages, prerender |
+| `about.step2Body` | お題のポケモンを、思い出しながら描いてみましょう。時間制限はありません。描きかけの絵はブラウザに自動で保存されるので、ページを閉じても続きから描けます。 | GuidePages, prerender |
+| `about.tip1` | ペンの太さ・濃さ・色、塗りつぶし、スポイト、やり直しが使えます。 | GuidePages, prerender |
+| `about.tip2` | 2本指（パソコンではホイール）で拡大・縮小・移動ができます。 | GuidePages, prerender |
+| `about.tip3` | Apple Pencil などのペンだけで描く「ペン専用モード」もあります。 | GuidePages, prerender |
+| `about.tip4` | 「大きさ」ボタンで、描いたもの全体を縮小・移動してスペースを作れます。 | GuidePages, prerender |
+| `about.step3` | 3. 投稿して、バトンをわたす | GuidePages, prerender |
+| `about.step3Body` | 投稿すると、次のポケモンの名前が入った共有リンクができます。X（旧Twitter）や LINE で友だちに送って、続きを描いてもらいましょう。同じ絵から何人も続きを描いた場合は、バトンが枝分かれします。いちばん長くつながったバトンはホームに表示されます。 | GuidePages, prerender |
+| `about.modes` | モード（順番の決め方） | GuidePages, prerender |
+| `about.regionMode` | <b>地方図鑑</b>：カントーからパルデアまで、その地方で初登場したポケモンを図鑑番号順に | GuidePages, prerender |
+| `about.modesNote` | バトンの途中でモードは変わりません。始めた人が選んだモードが最後まで引き継がれます。 | GuidePages, prerender |
+| `about.memory` | うろ覚えモード | GuidePages, prerender |
+| `about.memoryBody` | お手本を見ずに、記憶だけで描くモードです。うろ覚えで描いた絵には「うろ覚え」のタグが付きます。 | GuidePages, prerender |
+| `about.manners` | みんなで気持ちよく遊ぶために | GuidePages, prerender |
+| `about.manner1` | 公式の画像をなぞったり写したりした絵は投稿しないでください。 | GuidePages, prerender |
+| `about.manner2` | 名前・住所・学校名などの個人情報は書かないでください。 | GuidePages, prerender |
+| `about.manner3` | いやな気持ちになる絵を見つけたら、絵のページの「この投稿を通報する」から知らせてください。 | GuidePages, prerender |
+| `about.manner4` | 自分が投稿した絵は、投稿したブラウザから絵のページを開くと「自分の絵を削除する」で消すことができます。 | GuidePages, prerender |
+| `about.more` | くわしくは<terms>利用規約</terms>と<faq>よくある質問</faq>をご覧ください。 | GuidePages, prerender |
+| `about.operator` | 運営者について | GuidePages, prerender |
+| `about.operatorBody` | {site}は、非公式のファンサイトです。公式の画像やロゴは使用していません。運営費をまかなうため、ページの一部に広告を表示しています。 | GuidePages, prerender |
+| `about.contact` | お問い合わせ・削除のご依頼・権利者の方からのご連絡は、<contact>お問い合わせ窓口</contact>からお願いします。 | GuidePages, prerender |
 
 ## よくある質問
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `faq.title` | よくある質問 | GuidePages, pages |
-| `faq.q` | Q. {q} | GuidePages |
-| `faq.cost.q` | お金はかかりますか？ | GuidePages |
-| `faq.cost.a` | かかりません。会員登録も必要ありません。 | GuidePages |
-| `faq.skill.q` | 絵が下手でも参加していいですか？ | GuidePages |
-| `faq.skill.a` | もちろんです。うろ覚えの絵や、ちょっとふしぎな絵もバトンの楽しさのひとつです。思い出しながら、気軽に描いてみてください。 | GuidePages |
-| `faq.which.q` | どのポケモンを描けばいいかわかりません | GuidePages |
-| `faq.which.a` | 絵のページの下にあるボタンに、次に描くポケモンの名前が出ています。姿を確かめたいときは、絵のページにある公式「ポケモンずかん」へのリンクを開いてください。 | GuidePages |
-| `faq.branch.q` | 同じ絵の続きを、ほかの人も描いていました | GuidePages |
-| `faq.branch.a` | 問題ありません。同じ絵から何人も続きを描くと、バトンが枝分かれします。それぞれの枝がゴールを目指します。 | GuidePages |
-| `faq.draft.q` | 描いている途中でページを閉じてしまいました | GuidePages |
-| `faq.draft.a` | 描きかけの絵はブラウザに自動で保存されています。同じお題の「描く」ボタンを押すと、続きから描くことができます。 | GuidePages |
-| `faq.delete.q` | 投稿した絵を消したい | GuidePages |
-| `faq.delete.a` | 投稿したときと同じブラウザで絵のページを開き、「自分の絵を削除する」を押してください。ブラウザのデータを消した場合などでボタンが出ないときは、絵のURLを添えて<contact>お問い合わせ窓口</contact>にご連絡ください。 | GuidePages |
-| `faq.updates.q` | 自分の絵に続きが描かれたか知りたい | GuidePages |
-| `faq.updates.a` | 投稿したときと同じブラウザでサイトを開くと、ページの上に「あなたの絵に続きが描かれました」と表示されます。 | GuidePages |
-| `faq.hidden.q` | 絵が見られなくなりました（「非表示」になっています） | GuidePages |
-| `faq.hidden.a` | その絵を見た人の数に対して通報が一定の割合をこえると、自動で非表示になります。運営者が確認して、問題がなければもとに戻します。後ろに続きの絵がある場合は、つながりに「確認中」と表示され、ほかの人が代わりに描くことはできません。 | GuidePages |
-| `faq.hole.q` | バトンの途中に「？」の穴があいています | GuidePages |
-| `faq.hole.a` | 途中の絵が削除されたところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。穴があいたバトンは<batons>迷子のバトン</batons>のページにまとまっています。 | GuidePages |
-| `faq.nickname.q` | ニックネームは必要ですか？ | GuidePages |
-| `faq.nickname.a` | なくても投稿できます。ニックネームを入れない場合は「名無し」と表示されます。本名は入れないでください。 | GuidePages |
-| `faq.stream.q` | 配信や動画で使ってもいいですか？ | GuidePages |
-| `faq.stream.a` | 自由にご利用いただけます。申請等は不要です。 | GuidePages |
-| `faq.official.q` | 公式のサイトですか？ | GuidePages |
-| `faq.official.a` | いいえ。非公式のファンサイトで、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは関係ありません。 | GuidePages |
-| `faq.ads.q` | 広告が出るのはなぜですか？ | GuidePages |
-| `faq.ads.a` | サーバーなどの運営費をまかなうためです。絵を描いている最中の画面や、通報があった絵のページなどには広告を出していません。 | GuidePages |
+| `faq.title` | よくある質問 | GuidePages, prerender, pages |
+| `faq.q` | Q. {q} | GuidePages, prerender |
+| `faq.cost.q` | お金はかかりますか？ | GuidePages, prerender |
+| `faq.cost.a` | かかりません。会員登録も必要ありません。 | GuidePages, prerender |
+| `faq.skill.q` | 絵が下手でも参加していいですか？ | GuidePages, prerender |
+| `faq.skill.a` | もちろんです。うろ覚えの絵や、ちょっとふしぎな絵もバトンの楽しさのひとつです。思い出しながら、気軽に描いてみてください。 | GuidePages, prerender |
+| `faq.which.q` | どのポケモンを描けばいいかわかりません | GuidePages, prerender |
+| `faq.which.a` | 絵のページの下にあるボタンに、次に描くポケモンの名前が出ています。姿を確かめたいときは、絵のページにある公式「ポケモンずかん」へのリンクを開いてください。 | GuidePages, prerender |
+| `faq.branch.q` | 同じ絵の続きを、ほかの人も描いていました | GuidePages, prerender |
+| `faq.branch.a` | 問題ありません。同じ絵から何人も続きを描くと、バトンが枝分かれします。それぞれの枝がゴールを目指します。 | GuidePages, prerender |
+| `faq.draft.q` | 描いている途中でページを閉じてしまいました | GuidePages, prerender |
+| `faq.draft.a` | 描きかけの絵はブラウザに自動で保存されています。同じお題の「描く」ボタンを押すと、続きから描くことができます。 | GuidePages, prerender |
+| `faq.delete.q` | 投稿した絵を消したい | GuidePages, prerender |
+| `faq.delete.a` | 投稿したときと同じブラウザで絵のページを開き、「自分の絵を削除する」を押してください。ブラウザのデータを消した場合などでボタンが出ないときは、絵のURLを添えて<contact>お問い合わせ窓口</contact>にご連絡ください。 | GuidePages, prerender |
+| `faq.updates.q` | 自分の絵に続きが描かれたか知りたい | GuidePages, prerender |
+| `faq.updates.a` | 投稿したときと同じブラウザでサイトを開くと、ページの上に「あなたの絵に続きが描かれました」と表示されます。 | GuidePages, prerender |
+| `faq.hidden.q` | 絵が見られなくなりました（「非表示」になっています） | GuidePages, prerender |
+| `faq.hidden.a` | その絵を見た人の数に対して通報が一定の割合をこえると、自動で非表示になります。運営者が確認して、問題がなければもとに戻します。後ろに続きの絵がある場合は、つながりに「確認中」と表示され、ほかの人が代わりに描くことはできません。 | GuidePages, prerender |
+| `faq.hole.q` | バトンの途中に「？」の穴があいています | GuidePages, prerender |
+| `faq.hole.a` | 途中の絵が削除されたところです。「〇〇を描いて埋める」から抜けたポケモンを描くと、その絵の代わりに入って、後ろの絵とまたつながります（「代打」のタグが付きます）。穴があいたバトンは<batons>迷子のバトン</batons>のページにまとまっています。 | GuidePages, prerender |
+| `faq.nickname.q` | ニックネームは必要ですか？ | GuidePages, prerender |
+| `faq.nickname.a` | なくても投稿できます。ニックネームを入れない場合は「名無し」と表示されます。本名は入れないでください。 | GuidePages, prerender |
+| `faq.stream.q` | 配信や動画で使ってもいいですか？ | GuidePages, prerender |
+| `faq.stream.a` | 自由にご利用いただけます。申請等は不要です。 | GuidePages, prerender |
+| `faq.official.q` | 公式のサイトですか？ | GuidePages, prerender |
+| `faq.official.a` | いいえ。非公式のファンサイトで、株式会社ポケモン、任天堂、クリーチャーズ、ゲームフリークとは関係ありません。 | GuidePages, prerender |
+| `faq.ads.q` | 広告が出るのはなぜですか？ | GuidePages, prerender |
+| `faq.ads.a` | サーバーなどの運営費をまかなうためです。絵を描いている最中の画面や、通報があった絵のページなどには広告を出していません。 | GuidePages, prerender |
 
 ## 1日のまとめ（紹介画像）
 
@@ -611,7 +611,7 @@
 
 | キー | 文言 | 使っている場所 |
 | --- | --- | --- |
-| `terms.title` | 利用規約 | LegalPages, pages |
+| `terms.title` | 利用規約 | LegalPages |
 | `terms.intro` | この利用規約（以下「本規約」といいます）は、「{site}」（以下「本サイト」といいます）の利用条件を定めるものです。本サイトを利用する方（以下「利用者」といいます）は、本規約に同意したうえで本サイトを利用するものとします。本サイトに絵を投稿した時点で、本規約に同意したものとみなします。 |  |
 | `terms.1.title` | 第1条（本サイトについて） |  |
 | `terms.1.2` | 本サイトは、利用者が手描きしたポケモンのイラストを、所定の順番に従ってリレー形式でつないでいくファン活動の場です。 |  |
@@ -658,7 +658,7 @@
 | `terms.11.lead` | 投稿の削除依頼及び権利者の方からのご連絡は、次の窓口で受け付けます。権利者の方からのご連絡には速やかに対応し、必要に応じて本サイトの提供を停止します。 |  |
 | `terms.12.title` | 第12条（規約の変更） |  |
 | `terms.12.lead` | 運営者は、必要と判断した場合、本規約を変更できるものとします。変更後の本規約は、本サイトに掲載した時点から効力を生じます。 |  |
-| `privacy.title` | プライバシーポリシー | LegalPages, pages |
+| `privacy.title` | プライバシーポリシー | LegalPages |
 | `privacy.intro` | 「{site}」（以下「本サイト」といいます）における利用者情報の取扱いについて、次のとおり定めます。 |  |
 | `privacy.1.title` | 1. 取得する情報 |  |
 | `privacy.1.1` | <b>投稿に関する情報</b>：投稿された絵、ニックネーム（任意）、投稿日時、バトンのモード及びうろ覚えのバトンか否か。 |  |
@@ -683,11 +683,11 @@
 | `privacy.6.lead` | 投稿者は、投稿に使用したブラウザから自らの投稿を削除できます。それ以外の削除等のご依頼は、本サイトが利用者を特定する情報を保有していないため、対象の投稿のURLを添えて次の窓口までご連絡ください。 |  |
 | `privacy.7.title` | 7. 改定 |  |
 | `privacy.7.lead` | 本ポリシーは、必要に応じて改定することがあります。改定後の内容は、本サイトに掲載した時点から効力を生じます。 |  |
-| `legal.enacted` | 制定：{date} | LegalPages |
-| `legal.revised` | 改定：{date} | LegalPages |
-| `legal.mail` | メール：{email} | LegalPages |
-| `legal.noContact` | （連絡先は準備中です） | LegalPages |
-| `legal.adsUrl` | https://policies.google.com/technologies/ads?hl=ja | LegalPages |
+| `legal.enacted` | 制定：{date} | LegalPages, prerender |
+| `legal.revised` | 改定：{date} | LegalPages, prerender |
+| `legal.mail` | メール：{email} | LegalPages, prerender |
+| `legal.noContact` | （連絡先は準備中です） | LegalPages, prerender |
+| `legal.adsUrl` | https://policies.google.com/technologies/ads?hl=ja | LegalPages, prerender |
 | `notFound.title` | ページが見つかりません | LegalPages |
 | `notFound.body` | ページが見つかりません。 | LegalPages |
 
