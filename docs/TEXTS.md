@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 573 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 583 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -26,7 +26,7 @@
 - [注目のバトン（ホーム上部）](#注目のバトンホーム上部)（7）
 - [続きのお知らせ](#続きのお知らせ)（6）
 - [ボット対策](#ボット対策)（1）
-- [つながりを画像にする](#つながりを画像にする)（27）
+- [つながりを画像にする](#つながりを画像にする)（37）
 - [画像の書き出し（共有カード）](#画像の書き出し共有カード)（7）
 - [お絵描きキャンバス](#お絵描きキャンバス)（43）
 - [サイト全体](#サイト全体)（5）
@@ -53,11 +53,11 @@
 | `common.home` | ホームへ | Status, DonePage, LegalPages |
 | `common.loadMore` | もっと見る | SubmissionGrid, HomePage, prerender |
 | `common.empty` | まだありません | SubmissionGrid, prerender |
-| `common.anonymous` | 名無し | ChainPage, DetailPage, DrawPage, prerender |
+| `common.anonymous` | 名無し | DrawAbout, ChainPage, DetailPage, DrawPage, prerender |
 | `common.close` | 閉じる | ChainImageButton, ModeModal, DrawCanvas |
 | `common.fromMemory` | うろ覚え | MemoryTag |
 | `common.fromMemoryTitle` | うろ覚えで描いた絵 | MemoryTag |
-| `common.drawingAlt` | {name}の絵 | FeaturedRelays, HoleCard, Strip, SubmissionGrid, ChainPage, DetailPage, prerender |
+| `common.drawingAlt` | {name}の絵 | DrawAbout, FeaturedRelays, HoleCard, Strip, SubmissionGrid, ChainPage, DetailPage, prerender |
 | `common.themeTitle` | テーマ：{name} | SubmissionGrid |
 | `common.network` | 通信に失敗しました | hooks |
 | `common.loadFailed` | 読み込みに失敗しました | hooks |
@@ -275,6 +275,16 @@
 | `chainImg.busy` | 作成中… | ChainImageButton |
 | `chainImg.alt` | バトンのつながり（{label}）の画像 | ChainImageButton |
 | `chainImg.tooBig` | 大きな画像なので、X には載らないことがあります（保存はできます）。 | ChainImageButton |
+| `drawAbout.title` | このバトンについて | DrawAbout |
+| `drawAbout.before` | 前の人（{n}匹目）は「{name}」を描きました（{nick}）。 | DrawAbout |
+| `drawAbout.yours` | あなたの絵は「{theme}」の{n}匹目になります。 | DrawAbout |
+| `drawAbout.topic` | お題は 図鑑No.{no}「{name}」{region}。 | DrawAbout |
+| `drawAbout.region` | （{region}地方） | DrawAbout |
+| `drawAbout.others` | ほかの人が描いた{name}を見る | DrawAbout |
+| `drawAbout.tipsTitle` | うまく見せるコツ | DrawAbout |
+| `drawAbout.tip1` | 上手さより「らしさ」。耳やしっぽ、色など、そのポケモンだとわかる特徴を1つはっきり描くと伝わります。 | DrawAbout |
+| `drawAbout.tip2` | 線は太めのペンで。小さく表示されても見やすく、一覧やまとめ画像でも目立ちます。 | DrawAbout |
+| `drawAbout.tip3` | うろ覚えのままでもOK。思い出せないところは想像で描くと、見る人の楽しみになります。 | DrawAbout |
 | `imgShare.step1` | ① 画像を保存 | ImageShareSteps |
 | `imgShare.saveNative` | 📷 写真に保存する | ImageShareSteps |
 | `imgShare.saveNativeNote` | 出てきたメニューの「画像を保存」を選ぶと、写真に入ります | ImageShareSteps |

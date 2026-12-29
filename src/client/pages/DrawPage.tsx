@@ -11,7 +11,8 @@ import { THEMES } from "../../shared/themes";
 import { ErrorView, Loading } from "../components/Status";
 import { load, loadFromMemory, rememberMySubmission, save } from "../storage";
 import { NICKNAME_MAX_LENGTH } from "../../shared/constants";
-import type { CreateSubmissionResult, HoleInfo, NextData, PokemonRef, StartData, ThemeRef } from "../../shared/types";
+import type { CreateSubmissionResult, HoleInfo, LandingData, NextData, PokemonRef, StartData, SubmissionSummary, ThemeRef } from "../../shared/types";
+import { DrawAbout } from "../components/DrawAbout";
 import { useTitle } from "../hooks";
 import { AdSlot } from "../components/AdSlot";
 import { Rich, t } from "../i18n";
@@ -57,6 +58,8 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
 
   const [phase, setPhase] = useState<Phase>("ready");
   const [topic, setTopic] = useState<Topic | null>(null);
+  /** 前の人の絵（確認画面の「このバトンについて」に出す） */
+  const [before, setBefore] = useState<SubmissionSummary | null>(null);
   const [startInfo, setStartInfo] = useState<StartData | null>(null);
   const [fatal, setFatal] = useState<{ message: string; status?: number } | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -102,6 +105,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
       try {
         const h = await apiGet<HoleInfo>(`/holes/${holeId}`);
         setTopic({ theme: h.theme, pokemon: h.pokemon, free: false, depth: h.depth, following: h.following });
+        setBefore(h.before);
         setFromMemory(h.fromMemory);
       } catch (e) {
         const err = e as ApiError;
@@ -120,6 +124,7 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
       try {
         const next = await apiGet<NextData>(`/r/${token}/next`);
         setTopic({ theme: next.theme, pokemon: next.pokemon, free: next.free, depth: next.depth, following: next.following });
+        apiGet<LandingData>(`/r/${token}`).then((l) => setBefore(l.parent), () => undefined);
         setFromMemory(next.fromMemory);
       } catch (e) {
         const err = e as ApiError;
@@ -339,6 +344,9 @@ export function DrawPage({ mode }: { mode: "relay" | "start" | "free" | "fill" }
         広告は「できた！」のあとの確認画面だけ。描いている最中はキャンバスやパレットのすぐ近くになり、
         指やペンが当たって誤クリックになりやすい（AdSense の規約違反になりうる）ので出さない
       */}
+      {(phase === "confirm" || phase === "posting") && !blank && (
+        <DrawAbout theme={topic.theme} pokemon={topic.pokemon} depth={topic.depth} before={before} />
+      )}
       {(phase === "confirm" || phase === "posting") && (
         <div className="draw-ad">
           <AdSlot placement="draw_confirm" name="お絵描き：投稿の確認画面の下" />

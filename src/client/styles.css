@@ -547,3 +547,10 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .prerender-grid li { display: flex; flex-direction: column; gap: 2px; }
 .prerender-grid img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: #fff; }
 .prerender-dex { columns: 2 180px; padding-left: 1.2em; }
+.draw-about { margin-top: 16px; text-align: left; }
+.draw-about-row { display: flex; gap: 12px; align-items: center; }
+.draw-about-row img { width: 96px; height: 96px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; object-fit: cover; flex: none; }
+.draw-about-row p { margin: 0; }
+.draw-about-sub { font-size: 0.95rem; margin: 14px 0 4px; }
+.draw-about-tips { margin: 0; padding-left: 1.2em; font-size: 0.9rem; }
+.draw-about-tips li { margin: 4px 0; }
