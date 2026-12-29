@@ -383,9 +383,9 @@
 | `drawPage.topic` | #{depth}（{theme}） | DrawPage |
 | `drawPage.streak` | ・連続 {n}匹目 | DrawPage |
 | `drawPage.memoryTitle` | うろ覚えバトン：お手本を見ずに描こう | DrawPage |
-| `drawPage.normalTitle` | ふつうのバトン：資料を見て描いてもOK | DrawPage |
-| `drawPage.memory` | うろ覚え：お手本を見ないで | DrawPage |
-| `drawPage.normal` | ふつう：資料を見てもOK | DrawPage |
+| `drawPage.normalTitle` | 見ながらOKのバトン：資料を見て描いてもOK | DrawPage |
+| `drawPage.memory` | うろ覚え | DrawPage |
+| `drawPage.normal` | 見ながらOK | DrawPage |
 | `drawPage.done` | できた！ | DrawPage |
 | `drawPage.previewAlt` | 描いた絵 | DrawPage |
 | `drawPage.back` | ← もどって描き足す | DrawPage |
