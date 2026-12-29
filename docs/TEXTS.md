@@ -2,7 +2,7 @@
 
 <!-- このファイルは scripts/gen-texts.mjs が作る。直接は編集しない（文言は src/shared/i18n/ja.ts を直して npm run gen:texts） -->
 
-サイトに出る文言 583 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
+サイトに出る文言 579 件。文言を直すときは `src/shared/i18n/ja.ts` の右側だけを書きかえる。
 
 - `{name}` のような部分には、表示するときに値（ポケモンの名前など）が入る。消したり名前を変えたりしない
 - `<b>…</b>` は太字、`<link>…</link>` `<terms>…</terms>` などはリンクになる部分。タグの名前は変えない
@@ -26,7 +26,7 @@
 - [注目のバトン（ホーム上部）](#注目のバトンホーム上部)（7）
 - [続きのお知らせ](#続きのお知らせ)（6）
 - [ボット対策](#ボット対策)（1）
-- [つながりを画像にする](#つながりを画像にする)（37）
+- [つながりを画像にする](#つながりを画像にする)（33）
 - [画像の書き出し（共有カード）](#画像の書き出し共有カード)（7）
 - [お絵描きキャンバス](#お絵描きキャンバス)（43）
 - [サイト全体](#サイト全体)（5）
@@ -281,10 +281,6 @@
 | `drawAbout.topic` | お題は 図鑑No.{no}「{name}」{region}。 | DrawAbout |
 | `drawAbout.region` | （{region}地方） | DrawAbout |
 | `drawAbout.others` | ほかの人が描いた{name}を見る | DrawAbout |
-| `drawAbout.tipsTitle` | うまく見せるコツ | DrawAbout |
-| `drawAbout.tip1` | 上手さより「らしさ」。耳やしっぽ、色など、そのポケモンだとわかる特徴を1つはっきり描くと伝わります。 | DrawAbout |
-| `drawAbout.tip2` | 線は太めのペンで。小さく表示されても見やすく、一覧やまとめ画像でも目立ちます。 | DrawAbout |
-| `drawAbout.tip3` | うろ覚えのままでもOK。思い出せないところは想像で描くと、見る人の楽しみになります。 | DrawAbout |
 | `imgShare.step1` | ① 画像を保存 | ImageShareSteps |
 | `imgShare.saveNative` | 📷 写真に保存する | ImageShareSteps |
 | `imgShare.saveNativeNote` | 出てきたメニューの「画像を保存」を選ぶと、写真に入ります | ImageShareSteps |

@@ -4,7 +4,7 @@ import type { PokemonRef, SubmissionSummary, ThemeRef } from "../../shared/types
 import { t } from "../i18n";
 
 /**
- * 投稿の確認画面に出す「このバトンについて」。前の人の絵・お題のポケモン・描き方のコツ。
+ * 投稿の確認画面に出す「このバトンについて」。前の人の絵とお題のポケモン。
  * 描く画面を「道具だけの画面」にしない（広告を置くページに運営の中身を入れる）ため
  */
 export function DrawAbout({
@@ -42,12 +42,6 @@ export function DrawAbout({
           </Link>
         </p>
       )}
-      <h3 className="draw-about-sub">{t("drawAbout.tipsTitle")}</h3>
-      <ul className="draw-about-tips">
-        <li>{t("drawAbout.tip1")}</li>
-        <li>{t("drawAbout.tip2")}</li>
-        <li>{t("drawAbout.tip3")}</li>
-      </ul>
     </section>
   );
 }
